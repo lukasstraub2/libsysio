@@ -49,6 +49,8 @@
 #include "sysio.h"
 #include "file.h"
 
+#include "sysio-symbols.h"
+
 int
 dup2(int oldfd, int newfd)
 {
@@ -70,3 +72,9 @@ dup(int oldfd)
 
 	return _sysio_fd_dup2(oldfd, -1);
 }
+
+#ifdef __GLIBC__
+#undef __dup
+sysio_sym_weak_alias(dup, __dup)
+#endif
+
