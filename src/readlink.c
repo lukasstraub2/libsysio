@@ -45,6 +45,7 @@
 #include <errno.h>
 #include <assert.h>
 #include <sys/types.h>
+#include <sys/stat.h>
 #include <sys/queue.h>
 
 #include "sysio.h"
@@ -58,6 +59,7 @@ SYSIO_INTERFACE_NAME(readlink)(const char *path, char *buf, size_t bufsiz)
 	int	err;
 	struct pnode *pno;
 	struct inode *ino;
+	struct intnl_stat stbuf;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER;
@@ -66,6 +68,13 @@ SYSIO_INTERFACE_NAME(readlink)(const char *path, char *buf, size_t bufsiz)
 	if (err)
 		goto out;
 	ino = pno->p_base->pb_ino;
+	err = (*ino->i_ops.inop_getattr)(pno, ino, &stbuf);
+	if (err)
+		goto error;
+	if (!S_ISLNK(stbuf.st_mode)) {
+		err = -EINVAL;
+		goto error;
+	}
 	err = (*ino->i_ops.inop_readlink)(pno, buf, bufsiz);
 	if (err)
 		goto error;
@@ -73,7 +82,7 @@ SYSIO_INTERFACE_NAME(readlink)(const char *path, char *buf, size_t bufsiz)
 error:
 	P_RELE(pno);
 out:
-	SYSIO_INTERFACE_RETURN(err, err >= 0 ? 0 : err);
+	SYSIO_INTERFACE_RETURN(err < 0 ? -1 : err, err >= 0 ? 0 : err);
 }
 
 #ifdef REDSTORM
