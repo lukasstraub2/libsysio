@@ -252,7 +252,7 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 			 S_ISDIR(ino->i_mode) &&
 			 (nd->nd_pno->p_mount->mnt_flags & MOUNT_F_AUTO) &&
 			 nd->nd_amcnt < MAX_MOUNT_DEPTH &&
-			 ino->i_mode & S_ISVTX) {
+			 ino->i_mode & S_ISUID) {
 			struct pnode *pno;
 
 			/*

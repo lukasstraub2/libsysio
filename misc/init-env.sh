@@ -16,9 +16,9 @@ if [ "x${SYSIO_AUTOMOUNT}" == "xyes" ]; then
 	#
 	_extras=" \
 		{mnt,	dev=\"incore:0755+0+0\",dir=\"/mnt\",fl=2} \
-		{creat, ft=dir,nm=\"/mnt/home\",pm=01755,ow=0,gr=0} \
+		{creat, ft=dir,nm=\"/mnt/home\",pm=04755,ow=0,gr=0} \
 		{creat, ft=file,nm=\"/mnt/home/.mount\",pm=0600, \
-			str=\"native:/usr/home\"} \
+			str=\"native:/home\"} \
 	"
 fi
 export SYSIO_NAMESPACE="\

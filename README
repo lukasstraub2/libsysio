@@ -31,7 +31,7 @@ For a full description of this see the "Lustre Book" at:
 	<http://www.lustre.org/docs/lustre.pdf>
 
 In short, though, whenever a component is being looked up in a directory and
-that directory has the "sticky" (IS_VTX) bit set, then the directory is
+that directory has the "set-UID" bit set, then the directory is
 searched for a special file. By default, that file is called ".mount" but
 you may set it to any name using the --with-automount option described
 earlier.
