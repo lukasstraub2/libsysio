@@ -406,9 +406,9 @@ extern void _sysio_sysleave();
 		if ((cc) < 0) \
 			break; \
 		if (!w) \
-			_add_iostats(0, (size_t )(cc)) \
+			_add_iostats(0, (size_t )(cc)); \
 		else \
-			_add_iostats((size_t )(cc), 0) \
+			_add_iostats((size_t )(cc), 0); \
 	} while(0)
 #else
 #define _SYSIO_UPDACCT(w, cc)

@@ -55,7 +55,7 @@
 
 
 #if defined(REDSTORM)
-#include "do_iostats.h"
+#include <catamount/do_iostats.h>
 #endif
 
 
