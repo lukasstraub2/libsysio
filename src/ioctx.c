@@ -225,8 +225,9 @@ _sysio_ioctx_complete(struct ioctx *ioctx)
 		free(entry);
 	}
 
-	I_RELE(ioctx->ioctx_ino);
+	if (ioctx->ioctx_fast)
+		return;
 
-	if (!ioctx->ioctx_fast)
-		free(ioctx);
+	I_RELE(ioctx->ioctx_ino);
+	free(ioctx);
 }
