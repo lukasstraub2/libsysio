@@ -104,6 +104,7 @@ struct stat;
 extern mode_t _sysio_umask;
 
 extern int _sysio_init(void);
+extern void _sysio_shutdown(void);
 
 #ifdef _LARGEFILE64_SOURCE
 #define intnl_statvfs statvfs64
@@ -132,7 +133,7 @@ extern int fcntl(int fd, int cmd, ...);
 extern int fstat(int fd, struct stat *buf);
 extern int fsync(int fd);
 extern int ftruncate(int fd, off_t length);
-extern char *getwd(char *buf);
+extern char *getcwd(char *buf, size_t size);
 extern off_t lseek(int fd, off_t offset, int whence);
 extern int lstat(const char *path, struct stat *buf);
 extern ssize_t getdirentries(int fd, char *buf, size_t nbytes , off_t *basep);

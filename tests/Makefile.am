@@ -1,4 +1,5 @@
-noinst_PROGRAMS = test_copy test_stats test_path test_mounts test_list
+noinst_PROGRAMS = test_copy test_stats test_path test_mounts test_list \
+	test_getcwd
 
 CLEANFILES=drv_data.c
 
@@ -47,6 +48,11 @@ test_list_SOURCES=test_list.c $(CMNSRC)
 test_list_CFLAGS=$(CFL)
 test_list_LDADD=$(LIBS)
 test_list_DEPENDENCIES=$(LIBS)
+
+test_getcwd_SOURCES=test_getcwd.c $(CMNSRC)
+test_getcwd_CFLAGS=$(CFL)
+test_getcwd_LDADD=$(LIBS)
+test_getcwd_DEPENDENCIES=$(LIBS)
 
 EXTRA_DIST=gendrvdata.sh test.h
 

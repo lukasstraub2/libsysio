@@ -153,3 +153,99 @@ getwd(char *buf)
 
         return buf;
 }
+
+/*
+ * Return path tracked by the path ancestor chain.
+ *
+ * If the buf pointer is NULL, a buffer large enough to hold the path
+ * is allocated from the heap.
+ */
+static int
+_sysio_p_path(struct pnode *pno, char **buf, size_t size)
+{
+	struct pnode *cur;
+	size_t	len;
+	size_t	n;
+	char	*cp;
+
+	cur = pno;
+
+	/*
+	 * Walk up the tree to the root, summing the component name
+	 * lengths and counting the vertices.
+	 */
+	len = 0;
+	n = 0;
+	do {
+		/*
+		 * Traverse back through mounts.
+		 */
+		while (pno->p_mount->mnt_root == pno &&
+		       pno != pno->p_mount->mnt_covers)
+			pno = pno->p_mount->mnt_root;
+		/*
+		 * Add length of this component to running sum and
+		 * account for this vertex.
+		 */
+		assert((len >= pno->p_base->pb_name.len &&
+			(size_t )~0 - pno->p_base->pb_name.len > len) ||
+		       (size_t )~0 - len > pno->p_base->pb_name.len);
+		len += pno->p_base->pb_name.len;
+		n++;
+		assert(n);
+		pno = pno->p_parent;
+	} while (pno != pno->p_parent);
+
+	if (!*buf)
+		size = len + n + 1;
+	if (len >= size || n >= size - len)
+		return -ERANGE;
+	if (!*buf) {
+		/*
+		 * Allocate path buffer from the heap.
+		 */
+		*buf = malloc(size * sizeof(char));
+		if (!*buf)
+			return -ENOMEM;
+	}
+
+	/*
+	 * Fill in the path buffer.
+	 */
+	pno = cur;
+	cp = *buf + len + n;
+	*cp = '\0';					/* NUL terminate */
+	do {
+		/*
+		 * Traverse back through mounts.
+		 */
+		while (pno->p_mount->mnt_root == pno &&
+		       pno != pno->p_mount->mnt_covers)
+			pno = pno->p_mount->mnt_root;
+		/*
+		 * Add component and separator.
+		 */
+		cp -= pno->p_base->pb_name.len;
+		if (pno->p_base->pb_name.len)
+			(void )memcpy(cp--,
+				      pno->p_base->pb_name.name,
+				      pno->p_base->pb_name.len);
+		*cp = PATH_SEPARATOR;
+		pno = pno->p_parent;
+	} while (pno != pno->p_parent);
+
+	return 0;
+}
+
+char *
+getcwd(char *buf, size_t size)
+{
+	int	err;
+
+	err = _sysio_p_path(_sysio_cwd, &buf, buf ? size : 0);
+	if (err) {
+		errno = -err;
+		return NULL;
+	}
+	return buf;
+}

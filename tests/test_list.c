@@ -168,12 +168,7 @@ main(int argc, char *const argv[])
 	/*
 	 * Clean up.
 	 */
-	err = _sysio_unmount_all();
-	if (err) {
-		errno = -err;
-		perror("can't unmount");
-		return 1;
-	}
+	_sysio_shutdown();
 
 	return 0;
 }

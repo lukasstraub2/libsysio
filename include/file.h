@@ -100,3 +100,4 @@ extern int _sysio_fd_close(int fd);
 extern struct file *_sysio_fd_find(int fd);
 extern int _sysio_fd_set(struct file *fil, int fd);
 extern int _sysio_fd_dup2(int oldfd, int newfd);
+extern int _sysio_fd_close_all(void);

@@ -120,6 +120,11 @@ main(int argc, char * const argv[])
 	while (optind < argc)
 		do_stats(argv[optind++]);
 
+	/*
+	 * Clean up.
+	 */
+	_sysio_shutdown();
+
 	return 0;
 }
 

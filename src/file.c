@@ -266,3 +266,32 @@ _sysio_fd_dup2(int oldfd, int newfd)
 		F_REF(fil);
 	return err;
 }
+
+int
+_sysio_fd_close_all()
+{
+	int	fd;
+	struct file **filp;
+
+	/*
+	 * Close all open descriptors.
+	 */
+	for (fd = 0, filp = _sysio_oftab;
+	     (size_t )fd < _sysio_oftab_size;
+	     fd++, filp++) {
+		if (!*filp)
+			continue;
+		F_RELE(*filp);
+		*filp = NULL;
+	}
+
+	/*
+	 * Release current working directory.
+	 */
+	if (_sysio_cwd) {
+		P_RELE(_sysio_cwd);
+		_sysio_cwd = NULL;
+	}
+
+	return 0;
+}

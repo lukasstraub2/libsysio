@@ -41,6 +41,7 @@
  * lee@sandia.gov
  */
 
+#include <stdlib.h>
 #include <errno.h>
 #include <sys/types.h>
 #include <sys/queue.h>
@@ -48,6 +49,7 @@
 #include "sysio.h"
 #include "inode.h"
 #include "mount.h"
+#include "file.h"
 
 /*
  * Sysio library initialization. Must be called before anything else in the
@@ -77,4 +79,16 @@ out:
 	 * set. It also returns the error, as usual.
 	 */
 	return err;
+}
+
+/*
+ * Sysio library shutdown.
+ */
+void
+_sysio_shutdown()
+{
+
+	if (!(_sysio_fd_close_all() == 0 &&
+	      _sysio_unmount_all() == 0))
+			abort();
 }

@@ -136,7 +136,11 @@ main(int argc, char * const argv[])
 	if (argc - optind)
 		usage();
 
-	return copy_file(spath, dpath);
+	err = copy_file(spath, dpath);
+
+	_sysio_shutdown();
+
+	return err;
 }
 
 void
