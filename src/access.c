@@ -52,10 +52,9 @@ access(const char *path, int amode)
 {
 	gid_t	*list, *entry;
 	size_t	n;
-	int	err;
+	int	err = 0;
 	unsigned mask, mode;
 	struct stat stbuf;
-	int	oerrno;
 
 	err = 0;
 
@@ -69,7 +68,7 @@ access(const char *path, int amode)
 		}
 	}
 	err = getgroups(n, list);
-	if (err)
+	if (err != (int ) n)
 		goto out;
 
 	err = stat(path, &stbuf);
@@ -85,36 +84,27 @@ access(const char *path, int amode)
 		mask |= S_IXUSR;
 
 	mode = stbuf.st_mode;
-	if (stbuf.st_uid == getuid() && (mode & mask) != mask) {
-		err = -1;
+	if (stbuf.st_uid == getuid() && (mode & mask) == mask) 
 		goto out;
-	}
+
 	mask >>= 3;
+	if (stbuf.st_gid == getgid() && (mode & mask) == mask)
+		goto out;
+
 	entry = list;
-	while (n--) {
-		if (stbuf.st_gid == *entry++) {
-			if ((mode & mask) != mask) {
-				err = -1;
-				goto out;
-			}
-			break;
-		}
-	}
-	if (stbuf.st_gid == getgid() && (mode & mask) != mask) {
-		err = -1;
-		goto out;
-	}
+	while (n--)
+		if (stbuf.st_gid == *entry++ && (mode & mask) == mask)
+			goto out;
+
 	mask >>= 3;
-	if ((mode & mask) != mask) {
-		err = -1;
+	if ((mode & mask) == mask)
 		goto out;
-	}
+
+	err = -1;
 
 out:
-	oerrno = errno;
 	if (list)
 		free(list);
-	errno = oerrno;
 
 	return err;
 }
