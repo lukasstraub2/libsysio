@@ -1,0 +1,214 @@
+/*
+ *    This Cplant(TM) source code is the property of Sandia National
+ *    Laboratories.
+ *
+ *    This Cplant(TM) source code is copyrighted by Sandia National
+ *    Laboratories.
+ *
+ *    The redistribution of this Cplant(TM) source code is subject to the
+ *    terms of the GNU Lesser General Public License
+ *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
+ *
+ *    Cplant(TM) Copyright 1998-2003 Sandia Corporation. 
+ *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
+ *    license for use of this work by or on behalf of the US Government.
+ *    Export of this program may require a license from the United States
+ *    Government.
+ */
+
+/*
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 2.1 of the License, or (at your option) any later version.
+ * 
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ * 
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, write to the Free Software
+ * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
+ *
+ * Questions or comments about this library should be sent to:
+ *
+ * Lee Ward
+ * Sandia National Laboratories, New Mexico
+ * P.O. Box 5800
+ * Albuquerque, NM 87185-1110
+ *
+ * lee@sandia.gov
+ */
+
+#include <stdlib.h>
+#include <string.h>
+#include <errno.h>
+#include <assert.h>
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <fcntl.h>
+#include <sys/queue.h>
+
+#include "sysio.h"
+#include "file.h"
+#include "inode.h"
+
+/*
+ * Open file support.
+ */
+
+mode_t	_sysio_umask = 0;				/* process umask. */
+
+/*
+ * Internal form of open.
+ */
+static int
+_sysio_open(struct pnode *pno, int flags, mode_t mode)
+{
+	int	err;
+
+	if ((flags & (O_WRONLY|O_RDWR)) == (O_WRONLY|O_RDWR)) {
+		/*
+		 * Huh?
+		 */
+		errno = -EINVAL;
+		return -1;
+	}
+	if ((flags & O_CREAT) && !pno->p_base->pb_ino) {
+		struct pnode *parent;
+
+		/*
+		 * Must create it.
+		 */
+		parent = pno->p_parent;
+		P_REF(parent);
+		err = _sysio_p_validate(parent, NULL, NULL);
+		if (!err)
+			err =
+			    (*parent->p_base->pb_ino->i_ops.inop_open)(pno,
+								       flags,
+								       mode);
+		P_RELE(parent);
+	} else if ((flags & (O_CREAT|O_EXCL)) == (O_CREAT|O_EXCL))
+		err = -EEXIST;
+	else {
+		/*
+		 * Simple open of pre-existing file.
+		 */
+		err = (*pno->p_base->pb_ino->i_ops.inop_open)(pno, flags, mode);
+	}
+
+	return err;
+}
+
+int
+open(const char *path, int flags, ...)
+{
+	mode_t	mode;
+	unsigned ndflags;
+	struct intent intent;
+	int	err;
+	struct pnode *pno;
+	struct file *fil;
+
+	/*
+	 * Get mode argument and determine parameters for namei
+	 */
+	mode = 0;
+	ndflags = 0;
+	intent.int_opmask = INT_OPEN;
+	if (flags & O_CREAT) {
+		va_list	ap;
+
+		/*
+		 * Set ndflags to indicate return of negative alias is OK.
+		 */
+		ndflags |= ND_NEGOK;
+
+		/*
+		 * Will need mode too.
+		 */
+		va_start(ap, flags);
+		mode = va_arg(ap, mode_t);
+		va_end(ap);
+		mode &= ~_sysio_umask;			/* apply umask */
+
+		if (flags & O_EXCL) {
+			/*
+			 * Tell others we intend to create this file.
+			 */
+			intent.int_opmask |= INT_CREAT;
+		}
+	}
+
+	/*
+	 * Find the file.
+	 */
+	fil = NULL;
+	INTENT_INIT(&intent, intent.int_opmask, &mode, NULL);
+	pno = NULL;
+	err = _sysio_namei(_sysio_cwd, path, ndflags, &intent, &pno);
+	if (err) {
+		errno = -err;
+		goto error;
+	}
+	/*
+	 * Ask for the open/creat.
+	 */
+	err = _sysio_open(pno, flags, mode);
+	if (err)
+		goto error;
+	/*
+	 * Get a file descriptor.
+	 */
+	fil = _sysio_fnew(pno->p_base->pb_ino, flags);
+	if (!fil) {
+		err = -ENOMEM;
+		goto error;
+	}
+	pno = NULL;					/* captured by fil */
+	err = _sysio_fd_set(fil, -1);
+	if (err < 0)
+		goto error;
+
+	goto out;
+
+error:
+	if (fil)
+		F_RELE(fil);
+	if (pno)
+		P_RELE(pno);
+	errno = -err;
+
+out:
+	return err;
+}
+
+int
+close(int fd)
+{
+	int	err;
+
+	err = _sysio_fd_close(fd);
+	if (err)
+		errno = -err;
+	return err ? -1 : 0;
+}
+
+int
+creat(const char *path, mode_t mode)
+{
+
+	return open(path, O_CREAT|O_WRONLY|O_TRUNC, mode);
+}
+
+mode_t
+umask(mode_t mask)
+{
+	mode_t	omask;
+
+	omask = _sysio_umask;
+	_sysio_umask = mask & 0777;
+	return omask;
+}

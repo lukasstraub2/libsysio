@@ -1,0 +1,18 @@
+To bootstrap configuration:
+
+sh autogen.sh
+./configure [options]
+
+Without the supported "--with" options only the core sysio library is
+built.
+
+Option --with-native-driver=yes will cause the "native" host name space test
+driver to be enabled and made available in drivers/native/libsysio_native.a
+when built.
+
+Option --with-tests=yes will cause the test programs in the tests directory
+to be enabled.
+
+To build:
+
+Just `make' it.

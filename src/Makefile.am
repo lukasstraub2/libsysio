@@ -1,0 +1,8 @@
+lib_LIBRARIES = libsysio.a
+
+libsysio_a_SOURCES = chdir.c chmod.c chown.c dup.c fcntl.c file.c fs.c \
+	fsync.c init.c inode.c ioctl.c ioctx.c iowait.c lseek.c mkdir.c \
+	mount.c namei.c open.c read.c rmdir.c stat.c statvfs.c \
+	symlink.c truncate.c unlink.c write.c
+
+include $(top_srcdir)/Rules.make
