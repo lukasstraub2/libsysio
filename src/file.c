@@ -275,7 +275,7 @@ _sysio_fd_dup2(int oldfd, int newfd)
 	fd = _sysio_fd_set(fil, newfd);
 	if (fd >= 0)
 		F_REF(fil);
-	return err;
+	return fd;
 }
 
 int
