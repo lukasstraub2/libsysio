@@ -121,7 +121,7 @@ struct inode_ops {
 #define SETATTR_ATIME       0x04
 #define SETATTR_UID         0x08
 #define SETATTR_GID         0x10
-#define SETATTR_LEN         0x11
+#define SETATTR_LEN         0x20
 
 /*
  * An i-node record is maintained for each file object in the system.

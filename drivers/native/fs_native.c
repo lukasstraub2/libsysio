@@ -722,7 +722,7 @@ native_inop_setattr(struct pnode *pno,
 	}
 	if (err)
 		mask &= ~(SETATTR_UID|SETATTR_GID);
-	if (mask & SETATTR_LEN) {
+	else if (mask & SETATTR_LEN) {
 		/*
 		 * Do the truncate last. It can't be undone.
 		 */
