@@ -112,14 +112,18 @@ ipreadv(int fd, const struct iovec *iov, size_t count, _SYSIO_OFF_T offset)
 {
 	struct file *fil;
 	struct ioctx *ioctxp;
+	ioid_t rc;
+	SYSIO_ENTER;
 
 	fil = _sysio_fd_find(fd);
 	if (!fil) {
 		errno = -EBADF;
+		SYSIO_LEAVE;
 		return IOID_FAIL;
 	}
 
 	ioctxp = do_ixreadv(fil, iov, count, offset, NULL);
+	SYSIO_LEAVE;
 	return ioctxp ? ioctxp->ioctx_id : IOID_FAIL;
 }
 
@@ -189,16 +193,22 @@ ireadv(int fd, const struct iovec *iov, int count)
 {
 	struct file *fil;
 	struct ioctx *ioctxp;
+	ioid_t rc;
+	SYSIO_ENTER;
 
 	fil = _sysio_fd_find(fd);
 	if (!fil) {
 		errno = -EBADF;
+		SYSIO_LEAVE;
 		return IOID_FAIL;
 	}
 
 	ioctxp = do_ixreadv(fil, iov, count, fil->f_pos, _sysio_fcompletio);
-	if (!ioctxp)
+	if (!ioctxp) {
+		SYSIO_LEAVE;
 		return IOID_FAIL;
+	}
+	SYSIO_LEAVE;
 	return ioctxp->ioctx_id;
 }
 

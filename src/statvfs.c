@@ -88,6 +88,7 @@ statvfs(const char *path, struct statvfs *buf)
 	struct intnl_statvfs _call_buffer;
 	struct intnl_statvfs *_call_buf = &_call_buffer;
 #endif
+	SYSIO_ENTER;
 
 	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
 	if (err)
@@ -105,6 +106,7 @@ err:
 	errno = -err;
 	err = -1;
 out:
+	SYSIO_LEAVE;
 	return err;
 }
 
@@ -119,6 +121,7 @@ fstatvfs(int fd, struct statvfs *buf)
 	struct intnl_statvfs _call_buffer;
 	struct intnl_statvfs *_call_buf = &_call_buffer;
 #endif
+	SYSIO_ENTER;
 
 	err = 0;
 	filp = _sysio_fd_find(fd);
@@ -138,6 +141,7 @@ err:
 	errno = -err;
 	err = -1;
 out:
+	SYSIO_LEAVE;
 	return err;
 }
 #endif /* if !(defined(BSD) || defined(REDSTORM)) */

@@ -115,8 +115,13 @@ out:
 static int
 __mknod(const char *path, mode_t mode, dev_t dev)
 {
+	int rc;
+	SYSIO_ENTER;
 
-	return __xmknod(_MKNOD_VER, path, mode, &dev);
+	rc = __xmknod(_MKNOD_VER, path, mode, &dev);
+
+	SYSIO_LEAVE;
+	return rc;
 }
 
 sysio_sym_weak_alias(__mknod, mknod)

@@ -119,15 +119,20 @@ lseek(int fd, off_t offset, int whence)
 {
 	_SYSIO_OFF_T off;
 	off_t	rtn;
+	SYSIO_ENTER;
 
 	off = _sysio_lseek(fd, offset, whence);
-	if (off < 0)
+	if (off < 0) {
+		SYSIO_LEAVE;
 		return -1;
+	}
 	rtn = (off_t )off;
 	if ((_SYSIO_OFF_T )rtn != off) {
 		errno = EINVAL;
+		SYSIO_LEAVE;
 		return -1;
 	}
+	SYSIO_LEAVE;
 	return rtn;
 }
 

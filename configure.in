@@ -122,6 +122,17 @@ AC_ARG_WITH(cplant_tests,
     [with_cplant_tests=no])
 AM_CONDITIONAL(WITH_CPLANT_TESTS, test x$with_cplant_tests != xno)
 
+AC_ARG_WITH(sockets,
+  AC_HELP_STRING([--with-sockets],
+    [build sockets interface driver]),
+  [	case "${withval}" in
+	 yes) ;;
+	 no) ;;
+	 *) AC_MSG_ERROR(bad value ${withval} for --with-sockets) ;;
+	esac],
+  [with_sockets=no])
+AM_CONDITIONAL(WITH_SOCKETS_DRIVER, test x$with_sockets = xyes)
+
 # We keep the original values in `$config_*' and never modify them, so we
 # can write them unchanged into config.make.  Everything else uses
 # $machine, $vendor, and $os, and changes them whenever convenient.

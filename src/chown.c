@@ -59,6 +59,7 @@ _do_chown(struct pnode *pno, struct inode *ino, uid_t owner, gid_t group)
 	int	err;
 	struct intnl_stat stbuf;
 	unsigned mask;
+	SYSIO_ENTER;
 
 	(void )memset(&stbuf, 0, sizeof(struct intnl_stat));
 	mask = 0;
@@ -91,6 +92,7 @@ out:
 		errno = -err;
 		err = -1;
 	}
+	SYSIO_LEAVE;
 	return err;
 }
 

@@ -58,6 +58,7 @@ symlink(const char *oldpath, const char *newpath)
 	int	err;
 	struct intent intent;
 	struct pnode *pno;
+	SYSIO_ENTER;
 
 	INTENT_INIT(&intent, INT_CREAT, NULL, NULL);
 	err = _sysio_namei(_sysio_cwd, newpath, ND_NEGOK, &intent, &pno);
@@ -81,5 +82,6 @@ out:
 		errno = -err;
 		err = -1;
 	}
+	SYSIO_LEAVE;
 	return err;
 }

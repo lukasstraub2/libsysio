@@ -1337,15 +1337,34 @@ native_inop_iodone(struct ioctx *ioctxp __IS_UNUSED)
 }
 
 static int
-native_inop_fcntl(struct inode *ino __IS_UNUSED,
-		  int cmd __IS_UNUSED,
-		  va_list ap __IS_UNUSED)
+native_inop_fcntl(struct inode *ino,
+		  int cmd,
+		  va_list ap)
 {
+	struct native_inode *nino = I2NI(ino);
+	long arg;
 
-	/*
-	 * I'm lazy. Maybe implemented later.
-	 */
-	errno = ENOTTY;
+	if (nino->ni_fd < 0)
+		abort();
+
+	switch (cmd) {
+	case F_GETFD:
+	case F_GETFL:
+	case F_GETOWN:
+		return syscall(SYS_fcntl, nino->ni_fd, cmd);
+	case F_DUPFD:
+	case F_SETFD:
+	case F_SETFL:
+	case F_GETLK:
+	case F_SETLK:
+	case F_SETLKW:
+	case F_SETOWN:
+		arg = va_arg(ap, long);
+		return syscall(SYS_fcntl, nino->ni_fd, cmd, arg);
+	default:
+		printf("uncatched cmd %d\n", cmd);
+		abort();
+	}
 	return -1;
 }
 

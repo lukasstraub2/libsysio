@@ -96,6 +96,7 @@ getdirentries(int fd,
 	size_t	n;
 	size_t	reclen;
 	char	*cp;
+	SYSIO_ENTER;
 
 #define _dbaselen	((size_t )&((struct dirent *)0)->d_name[0])
 #ifdef __GLIBC__
@@ -128,6 +129,7 @@ getdirentries(int fd,
 	ibuf = _fast_alloc(inbytes);
 	if (!ibuf) {
 		errno = ENOMEM;
+		SYSIO_LEAVE;
 		return -1;
 	}
 
@@ -199,6 +201,7 @@ out:
 
 	if (dp == (struct dirent *)buf && cc < 0) {
 		errno = (int )-cc;
+		SYSIO_LEAVE;
 		return -1;
 	}
 	cc = (char *)dp - buf;
@@ -209,6 +212,7 @@ out:
 #else
 		    off;
 #endif
+	SYSIO_LEAVE;
 	return cc;
 
 #ifdef __GLIBC__

@@ -119,14 +119,19 @@ chdir(const char *path)
 {
         int     err;
         struct pnode *pno;
+	SYSIO_ENTER;
 
         err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
         if (err) {
                 errno = -err;
+		SYSIO_LEAVE;
                 return -1;
         }
 
-	return _sysio_p_chdir(pno);
+	err = _sysio_p_chdir(pno);
+
+	SYSIO_LEAVE;
+	return err;
 }
 
 /*
@@ -219,12 +224,15 @@ char *
 getcwd(char *buf, size_t size)
 {
 	int	err;
+	SYSIO_ENTER;
 
 	err = _sysio_p_path(_sysio_cwd, &buf, buf ? size : 0);
 	if (err) {
 		errno = -err;
+		SYSIO_LEAVE;
 		return NULL;
 	}
+	SYSIO_LEAVE;
 	return buf;
 }
 

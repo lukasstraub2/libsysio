@@ -13,17 +13,61 @@ include $(top_srcdir)/dev/stdfd/module.mk
 include $(top_srcdir)/drivers/incore/module.mk 
 include $(top_srcdir)/drivers/native/module.mk 
 include $(top_srcdir)/drivers/yod/module.mk
+include $(top_srcdir)/drivers/sockets/module.mk
 
 lib_LIBRARIES = ${LIBBUILD_DIR}/libsysio.a
 
-__LIBBUILD_DIR__libsysio_a_SOURCES = $(SRCDIR_SRCS) $(STDFD_SRCS) \
-	$(INCORE_SRCS) $(NATIVE_SRCS) $(YOD_SRCS)
+if WITH_STDFD_DEV
+OPTIONAL_STDFD_SRCS = $(STDFD_SRCS)
+else
+OPTIONAL_STDFD_SRCS =
+endif
+
+if WITH_INCORE_DRIVER
+OPTIONAL_INCORE_SRCS = $(INCORE_SRCS)
+else
+OPTIONAL_INCORE_SRCS =
+endif
+
+if WITH_NATIVE_DRIVER
+OPTIONAL_NATIVE_SRCS = $(NATIVE_SRCS)
+else
+OPTIONAL_NATIVE_SRCS =
+endif
+
+if WITH_SOCKETS_DRIVER
+OPTIONAL_SOCKETS_SRCS = $(SOCKETS_SRCS)
+else
+OPTIONAL_SOCKETS_SRCS =
+endif
+
+if WITH_CPLANT_YOD
+OPTIONAL_YOD_SRCS = $(YOD_SRCS)
+else
+OPTIONAL_YOD_SRCS =
+endif
+
+__LIBBUILD_DIR__libsysio_a_SOURCES = \
+	$(SRCDIR_SRCS) \
+	$(OPTIONAL_STDFD_SRCS) \
+	$(OPTIONAL_INCORE_SRCS) \
+	$(OPTIONAL_SOCKETS_SRCS) \
+	$(OPTIONAL_NATIVE_SRCS) \
+	$(OPTIONAL_YOD_SRCS)
+
+#
+# Cygwin related? Configure seems to do this for us when appropriate. Why
+# was this here?
+#
+# Commented out by Lee; Wed Jan 21 08:21:33 EST 2004
+#
+#__LIBBUILD_DIR__libsysio_a_CFLAGS = -fPIC
 
 include $(top_srcdir)/Rules.make
 
 EXTRA_DIST = Rules.make $(TESTS_EXTRA) $(SRCDIR_EXTRA) \
 	$(INCLUDE_EXTRA) $(STDFD_EXTRA) $(INCORE_EXTRA) \
-	$(NATIVE_EXTRA) $(YOD_EXTRA)
+	$(SOCKETS_EXTRA) $(NATIVE_EXTRA) $(YOD_EXTRA)
 
 AM_CPPFLAGS += ${YOD_DRIVER_FLAGS}
 

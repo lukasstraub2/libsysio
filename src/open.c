@@ -55,6 +55,7 @@
 #include "file.h"
 #include "fs.h"
 #include "mount.h"
+#include "sysio-symbols.h"
 
 #include "sysio-symbols.h"
 
@@ -129,6 +130,7 @@ open(const char *path, int flags, ...)
 	int	err;
 	struct pnode *pno;
 	struct file *fil;
+	SYSIO_ENTER;
 
 	/*
 	 * Get mode argument and determine parameters for namei
@@ -169,7 +171,7 @@ open(const char *path, int flags, ...)
 	 * Find the file.
 	 */
 	fil = NULL;
-	INTENT_INIT(&intent, intent.int_opmask, &mode, NULL);
+	INTENT_INIT(&intent, intent.int_opmask, &mode, &flags);
 	pno = NULL;
 	err = _sysio_namei(_sysio_cwd, path, ndflags, &intent, &pno);
 	if (err) {
@@ -196,6 +198,7 @@ open(const char *path, int flags, ...)
 
 	P_RELE(pno);
 
+	SYSIO_LEAVE;
 	return err;
 
 error:
@@ -204,6 +207,7 @@ error:
 	if (pno)
 		P_RELE(pno);
 	errno = -err;
+	SYSIO_LEAVE;
 	return -1;
 }
 
@@ -225,10 +229,12 @@ int
 close(int fd)
 {
 	int	err;
+	SYSIO_ENTER;
 
 	err = _sysio_fd_close(fd);
 	if (err)
 		errno = -err;
+	SYSIO_LEAVE;
 	return err ? -1 : 0;
 }
 

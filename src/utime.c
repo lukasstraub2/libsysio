@@ -58,14 +58,12 @@
 int
 utime(const char *path, const struct utimbuf *buf)
 {
-	struct intent intent;
 	int	err;
 	struct pnode *pno;
 	struct utimbuf _utbuffer;
 	struct intnl_stat stbuf;
 
-	INTENT_INIT(&intent, INT_SETATTR, NULL, NULL);
-	err = _sysio_namei(_sysio_cwd, path, 0, &intent, &pno);
+	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
 	if (err)
 		goto out;
 	if (!buf) {

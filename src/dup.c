@@ -54,23 +54,44 @@
 int
 dup2(int oldfd, int newfd)
 {
+	int rc;
+	SYSIO_ENTER;
 
 	if (newfd < 0) {
 		errno = EBADF;
+		SYSIO_LEAVE;
 		return -1;
 	}
 
-	if (oldfd == newfd)
+	if (oldfd == newfd) {
+		SYSIO_LEAVE;
 		return newfd;
+	}
 
-	return _sysio_fd_dup2(oldfd, newfd);
+	rc = _sysio_fd_dup2(oldfd, newfd);
+	if (rc < 0) {
+		errno = -rc;
+		rc = -1;
+	}
+
+	SYSIO_LEAVE;
+	return rc;
 }
 
 int
 dup(int oldfd)
 {
+	int rc;
+	SYSIO_ENTER;
 
-	return _sysio_fd_dup2(oldfd, -1);
+	rc = _sysio_fd_dup2(oldfd, -1);
+	if (rc < 0) {
+		errno = -rc;
+		rc = -1;
+	}
+
+	SYSIO_LEAVE;
+	return rc;
 }
 
 #ifdef __GLIBC__

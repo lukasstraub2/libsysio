@@ -129,8 +129,13 @@ out:
 static int
 __fstat(int fd, struct stat *buf)
 {
+	int rc;
+	SYSIO_ENTER;
 
-	return __fxstat(_STAT_VER, fd, buf);
+	rc = __fxstat(_STAT_VER, fd, buf);
+
+	SYSIO_LEAVE;
+	return rc;
 }
 
 sysio_sym_weak_alias(__fstat, fstat)
@@ -186,8 +191,13 @@ out:
 static int
 __stat(const char *filename, struct stat *buf)
 {
+	int rc;
+	SYSIO_ENTER;
 
-	return __xstat(_STAT_VER, filename, buf);
+	rc = __xstat(_STAT_VER, filename, buf);
+
+	SYSIO_LEAVE;
+	return rc;
 }
 
 sysio_sym_weak_alias(__stat, stat)
@@ -243,8 +253,13 @@ out:
 static int
 __lstat(const char *filename, struct stat *buf)
 {
+	int rc;
+	SYSIO_ENTER;
 
-	return __lxstat(_STAT_VER, filename, buf);
+	rc = __lxstat(_STAT_VER, filename, buf);
+
+	SYSIO_LEAVE;
+	return rc;
 }
 
 sysio_sym_weak_alias(__lstat, lstat)

@@ -70,12 +70,11 @@ do_chmod(struct pnode *pno, struct inode *ino, mode_t mode)
 int
 chmod(const char *path, mode_t mode)
 {
-	struct intent intent;
 	int	err;
 	struct pnode *pno;
+	SYSIO_ENTER;
 
-	INTENT_INIT(&intent, INT_SETATTR, NULL, NULL);
-	err = _sysio_namei(_sysio_cwd, path, 0, &intent, &pno);
+	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
 	if (err)
 		goto out;
 	err = do_chmod(pno, pno->p_base->pb_ino, mode);
@@ -85,6 +84,7 @@ out:
 		errno = -err;
 		err = -1;
 	}
+	SYSIO_LEAVE;
 	return err;
 }
 

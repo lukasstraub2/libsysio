@@ -58,6 +58,7 @@ rmdir(const char *path)
 	struct intent intent;
 	int	err;
 	struct pnode *pno;
+	SYSIO_ENTER;
 
 	INTENT_INIT(&intent, INT_UPDPARENT, NULL, NULL);
 	err = _sysio_namei(_sysio_cwd, path, 0, &intent, &pno);
@@ -82,5 +83,6 @@ out:
 		errno = -err;
 		err = -1;
 	}
+	SYSIO_LEAVE;
 	return err;
 }

@@ -258,3 +258,42 @@ extern int mount(const char *source, const char *target,
 		 unsigned long mountflags,
 		 const void *data);
 extern int umount(const char *target);
+
+/* for debugging */
+#if 1
+#define ASSERT(cond)							\
+	if (!(cond)) {							\
+		printf("ASSERTION(" #cond ") failed: " __FILE__ ":"	\
+			__FUNCTION__ ":%d\n", __LINE__);		\
+		abort();						\
+	}
+
+#define ERROR(fmt, a...)						\
+	do {								\
+		printf("ERROR(" __FILE__ ":%d):" fmt, __LINE__, ##a);	\
+	while(0)
+
+#else
+#define ERROR(fmt) 	do{}while(0)
+#define ASSERT		do{}while(0)
+#endif
+
+/* syscall enter/leave hook functions  */
+#if 1
+#define SYSIO_ENTER
+#define SYSIO_LEAVE
+
+#else
+extern void _sysio_sysenter();
+extern void _sysio_sysleave();
+
+#define SYSIO_ENTER							\
+	do {								\
+		_sysio_sysenter();					\
+	} while(0)
+
+#define SYSIO_LEAVE							\
+	do {								\
+		_sysio_sysleave();					\
+	} while(0)
+#endif

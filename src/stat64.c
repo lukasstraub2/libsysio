@@ -91,8 +91,13 @@ out:
 int
 fstat64(int fd, struct stat64 *buf)
 {
+	int rc;
+	SYSIO_ENTER;
 
-	return __fxstat64(_STAT_VER, fd, buf);
+	rc = __fxstat64(_STAT_VER, fd, buf);
+
+	SYSIO_LEAVE;
+	return rc;
 }
 
 int
@@ -127,8 +132,13 @@ out:
 int
 stat64(const char *filename, struct stat64 *buf)
 {
+	int rc;
+	SYSIO_ENTER;
 
-	return __xstat64(_STAT_VER, filename, buf);
+	rc = __xstat64(_STAT_VER, filename, buf);
+
+	SYSIO_LEAVE;
+	return rc;
 }
 
 int
@@ -163,7 +173,12 @@ out:
 int
 lstat64(const char *filename, struct stat64 *buf)
 {
+	int rc;
+	SYSIO_ENTER;
 
-	return __lxstat64(_STAT_VER, filename, buf);
+	rc = __lxstat64(_STAT_VER, filename, buf);
+
+	SYSIO_LEAVE;
+	return rc;
 }
 #endif /* !_LARGEFILE64_SOURCE */

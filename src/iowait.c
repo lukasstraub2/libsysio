@@ -70,13 +70,19 @@ int
 iodone(ioid_t ioid)
 {
 	struct ioctx *ioctx;
+	int rc;
+	SYSIO_ENTER;
 
 	ioctx = lookup_ioid(ioid);
-	if (!ioctx)
+	if (!ioctx) {
+		SYSIO_LEAVE;
 		return -1;
+	}
 
-	return (ioctx->ioctx_done ||
+	rc = (ioctx->ioctx_done ||
 		(*ioctx->ioctx_ino->i_ops.inop_iodone)(ioctx));
+	SYSIO_LEAVE;
+	return rc;
 }
 
 /*
@@ -90,15 +96,19 @@ iowait(ioid_t ioid)
 {
 	struct ioctx *ioctx;
 	ssize_t	cc;
+	SYSIO_ENTER;
 
 	ioctx = lookup_ioid(ioid);
-	if (!ioctx)
+	if (!ioctx) {
+		SYSIO_LEAVE;
 		return -1;
+	}
 
 	cc = _sysio_ioctx_wait(ioctx);
 	if (cc < 0) {
 		errno = -(int )cc;
 		cc = -1;
 	}
+	SYSIO_LEAVE;
 	return cc;
 }

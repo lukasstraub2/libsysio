@@ -84,6 +84,7 @@ _truncate(const char *path, _SYSIO_OFF_T length)
 {
 	int	err;
 	struct pnode *pno;
+	SYSIO_ENTER;
 
 	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
 	if (err)
@@ -96,6 +97,7 @@ out:
 		errno = -err;
 		err = -1;
 	}
+	SYSIO_LEAVE;
 	return err;
 }
 
@@ -120,6 +122,7 @@ _ftruncate(int fd, _SYSIO_OFF_T length)
 {
 	int	err;
 	struct file *fil;
+	SYSIO_ENTER;
 
 	err = 0;
 	fil = _sysio_fd_find(fd);
@@ -133,6 +136,7 @@ out:
 		errno = -err;
 		err = -1;
 	}
+	SYSIO_LEAVE;
 	return err;
 }
 

@@ -59,6 +59,7 @@ fcntl(int fd, int cmd, ...)
 	int	err;
 	struct file *fil;
 	va_list	ap;
+	SYSIO_ENTER;
 
 	err = 0;
 	fil = _sysio_fd_find(fd);
@@ -72,6 +73,7 @@ fcntl(int fd, int cmd, ...)
 	    case F_DUPFD:
 		{
 			long	newfd;
+			int 	rc;
 
 			va_start(ap, cmd);
 			newfd = va_arg(ap, long);
@@ -80,7 +82,10 @@ fcntl(int fd, int cmd, ...)
 				err = -EBADF;
 				goto out;
 			}
-			return _sysio_fd_dup2(fd, (int )newfd);
+			rc = _sysio_fd_dup2(fd, (int )newfd);
+
+			SYSIO_LEAVE;
+			return rc;
 		}
 		break;
 	    default:
@@ -95,6 +100,7 @@ out:
 		errno = -err;
 		err = -1;
 	}
+	SYSIO_LEAVE;
 	return err;
 }
 

@@ -58,6 +58,7 @@ mkdir(const char *path, mode_t mode)
 	int	err;
 	struct intent intent;
 	struct pnode *pno;
+	SYSIO_ENTER;
 
 	INTENT_INIT(&intent, INT_CREAT, &mode, NULL);
 	err = _sysio_namei(_sysio_cwd, path, ND_NEGOK, &intent, &pno);
@@ -80,5 +81,7 @@ out:
 		errno = -err;
 		err = -1;
 	}
+
+	SYSIO_LEAVE;
 	return err;
 }

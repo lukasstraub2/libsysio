@@ -55,17 +55,22 @@ fsync(int fd)
 {
 	struct file *fil;
 	int	err;
+	SYSIO_ENTER;
 
 	fil = _sysio_fd_find(fd);
 	if (!(fil && fil->f_ino)) {
 		errno = -EBADF;
+		SYSIO_LEAVE;
 		return -1;
 	}
 	err = (*fil->f_ino->i_ops.inop_sync)(fil->f_ino);
 	if (err) {
 		errno = -err;
+		SYSIO_LEAVE;
 		return -1;
 	}
+
+	SYSIO_LEAVE;
 	return 0;
 }
 
@@ -74,16 +79,21 @@ fdatasync(int fd)
 {
 	struct file *fil;
 	int	err;
+	SYSIO_ENTER;
 
 	fil = _sysio_fd_find(fd);
 	if (!(fil && fil->f_ino)) {
 		errno = -EBADF;
+		SYSIO_LEAVE;
 		return -1;
 	}
 	err = (*fil->f_ino->i_ops.inop_datasync)(fil->f_ino);
 	if (err) {
 		errno = -err;
+		SYSIO_LEAVE;
 		return -1;
 	}
+
+	SYSIO_LEAVE;
 	return 0;
 }

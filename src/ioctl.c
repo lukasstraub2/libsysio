@@ -58,6 +58,7 @@ ioctl(int fd, unsigned long request, ...)
 	int	err;
 	struct file *fil;
 	va_list	ap;
+	SYSIO_ENTER;
 
 	err = 0;
 	fil = _sysio_fd_find(fd);
@@ -75,6 +76,7 @@ out:
 		errno = -err;
 		err = -1;
 	}
+	SYSIO_LEAVE;
 	return err;
 }
 

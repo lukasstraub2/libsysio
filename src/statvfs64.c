@@ -60,6 +60,7 @@ statvfs64(const char *path, struct statvfs64 *buf)
 {
 	int	err;
 	struct pnode *pno;
+	SYSIO_ENTER;
 
 	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
 	if (err)
@@ -72,6 +73,8 @@ out:
 		errno = -err;
 		err = -1;
 	}
+
+	SYSIO_LEAVE;
 	return err;
 }
 
@@ -80,6 +83,7 @@ fstatvfs64(int fd, struct statvfs64 *buf)
 {
 	int	err;
 	struct file *filp;
+	SYSIO_ENTER;
 
 	err = 0;
 	filp = _sysio_fd_find(fd);
@@ -94,6 +98,8 @@ out:
 		errno = -err;
 		err = -1;
 	}
+
+	SYSIO_LEAVE;
 	return err;
 }
 #endif /* if !(defined(BSD) || defined(REDSTORM)) */
