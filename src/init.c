@@ -300,7 +300,7 @@ do_creat(char *args)
 	if (*cp ||
 	    perms < 0 ||
 	    (perms == LONG_MAX && errno == ERANGE) ||
-	    ((unsigned)perms & ~0777))
+	    ((unsigned)perms & ~07777))
 		return -EINVAL;
 	if (v[3].value) {
 		owner = strtol(v[3].value, (char **)&cp, 0);
@@ -532,7 +532,7 @@ do_chmd(char *args)
 	if (*cp ||
 	    perms < 0 ||
 	    (perms == LONG_MAX && errno == ERANGE) ||
-	    ((unsigned)perms & ~0777))
+	    ((unsigned)perms & ~07777))
 		return -EINVAL;
 	(void )memset(&stbuf, 0, sizeof(stbuf));
 	stbuf.st_mode = (mode_t)perms;

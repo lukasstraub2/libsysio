@@ -62,7 +62,7 @@ do_chmod(struct pnode *pno, struct inode *ino, mode_t mode)
 	unsigned mask;
 
 	(void )memset(&stbuf, 0, sizeof(struct intnl_stat));
-	stbuf.st_mode = mode & 0777;
+	stbuf.st_mode = mode & 07777;
 	mask = SETATTR_MODE;
 	err = _sysio_setattr(pno, ino, mask, &stbuf);
 	return err;

@@ -689,7 +689,7 @@ yod_inop_setattr(struct pnode *pno,
 		/*
 		 * Alter permissions attribute.
 		 */
-		mode = stbuf->st_mode & 0777;
+		mode = stbuf->st_mode & 07777;
 		err = chmod_yod(path, mode);
 	}
 	if (err)
@@ -734,7 +734,7 @@ yod_inop_setattr(struct pnode *pno,
 				    : (gid_t )-1);
 	}
 	if (mask & SETATTR_MODE) {
-		chmod_yod(path, st.st_mode & 0777);
+		chmod_yod(path, st.st_mode & 07777);
 	}
 out:
 	if (path)

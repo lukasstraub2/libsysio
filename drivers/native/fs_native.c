@@ -739,7 +739,7 @@ native_inop_setattr(struct pnode *pno,
 		/*
 		 * Alter permissions attribute.
 		 */
-		mode = stbuf->st_mode & 0777;
+		mode = stbuf->st_mode & 07777;
 		err =
 		    fd < 0
 		      ? syscall(SYS_chmod, path, mode)
@@ -837,8 +837,8 @@ native_inop_setattr(struct pnode *pno,
 	}
 	if (mask & SETATTR_MODE) {
 		fd < 0
-		  ? syscall(SYS_chmod, path, st.st_mode & 0777)
-		  : syscall(SYS_fchmod, fd, st.st_mode & 0777);
+		  ? syscall(SYS_chmod, path, st.st_mode & 07777)
+		  : syscall(SYS_fchmod, fd, st.st_mode & 07777);
 	}
 out:
 	if (path)

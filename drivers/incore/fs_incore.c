@@ -545,11 +545,11 @@ _sysio_incore_fsswop_mount(const char *source,
 	 * <permissions>+<owner>+<group>
 	 */
 	ul = strtoul(source, &cp, 0);
-	mode = (mode_t )ul & 0777;
+	mode = (mode_t )ul & 07777;
 	if (*cp != '+' ||
 	    (ul == ULONG_MAX && errno == ERANGE) ||
 	    (unsigned long)mode != ul ||
-	    mode > 0777)
+	    mode > 07777)
 		return -EINVAL;
 	source = cp;
 	l = strtol(source, &cp, 0);
