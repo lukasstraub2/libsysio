@@ -79,8 +79,7 @@ _sysio_open(struct pnode *pno, int flags, mode_t mode)
 		/*
 		 * Huh?
 		 */
-		errno = -EINVAL;
-		return -1;
+		return -EINVAL;
 	}
 	if (w && ro)
 		return -EROFS;
