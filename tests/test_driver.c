@@ -621,6 +621,9 @@ int add_args(char **cmd, int length, int total, cmd_tree *tree)
 
 	new->val = NULL;
 	new->cmd = build_tree(&cmd[1], &new_len, total);
+	if (new->cmd == NULL) { /* Invalid command */
+	  return length; /* Pretend we used everything up */
+	}
 	total = (length - new_len);
 	DBG(4, fprintf(outfp, "Used %d bytes\n", total));
     }
@@ -659,9 +662,10 @@ cmd_tree* build_tree(char **cmd, int *length, int total)
 {
     int index = 0, used_args = 0;
     cmd_tree *tree;
-    if ((*length < 0) || (!cmd)) 
+    if ((*length < 0) || (!cmd) || (*cmd == NULL)) 
 	return NULL;
 
+   
     DBG(4, fprintf(outfp, "length is %d\n", *length));
     tree = (cmd_tree *)malloc(sizeof(cmd_tree));
     tree->res_name = NULL;
@@ -895,12 +899,15 @@ int main(int argc, char *argv[])
 	}
 	i++;
 	tree = build_tree(&cmd[i], &count, 0);
-	err = run_cmd(tree);
-	store_result((char *)(&cmd[0][1]), last_ret_val);
+	if (tree != NULL) {
+	  err = run_cmd(tree);
+	  store_result((char *)(&cmd[0][1]), last_ret_val);
+	}
       } else {
 	
 	tree = build_tree(cmd, &count, 0);
-	err = run_cmd(tree);
+	if (tree != NULL)
+	  err = run_cmd(tree);
       }
       /* Print out return code and any string from command */
       fprintf(outfp, "%#04x %s\n", err, output);

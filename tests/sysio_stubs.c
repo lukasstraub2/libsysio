@@ -557,14 +557,14 @@ int cmp_bufs(int argc, char **argv)
 
   if (argc != 2) {
     fprintf(outfp, "Need two buffers to compare\n");
-    return -1;
+    return INVALID_ARGS;
   } 
 
   index1 = get_obj(argv[0]);
   if (index1 < 0) {
     fprintf(outfp, "Unable to locate buffer %s\n",
 	   argv[0]);
-    return -1;
+    return INVALID_VAR;
   }
   buf1 = buflist[index1]->buf;
 
@@ -572,14 +572,14 @@ int cmp_bufs(int argc, char **argv)
   if (index2 < 0) {
     fprintf(outfp, "Unable to locate buffer %s\n",
 	   argv[1]);
-    return -1;
+    return INVALID_VAR;
   }
 
   buf2 = buflist[index2]->buf;
-  res = strcmp(buf1, buf2);
+  last_ret_val = strcmp(buf1, buf2);
 
   DBG(3, fprintf(outfp, "strcmp returned %d\n", res));
-  return res;
+  return SUCCESS;
 }
 
 int test_do_chdir(int argc, char **argv) 
@@ -1235,8 +1235,11 @@ int test_do_symlink(int argc, char **argv)
   DBG(3, fprintf(outfp, "Linking %s to %s\n", argv[0], argv[1]));
 
   last_ret_val = symlink(argv[0], argv[1]);
-  if (last_ret_val) 
+  if (last_ret_val) {
+    if (errno < 0) 
+      errno = errno*-1;
     my_perror("symlink");
+  } 
   my_errno = errno;
   last_type = SINT;
 

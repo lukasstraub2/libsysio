@@ -222,7 +222,7 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 			    ino->i_ops.inop_readlink(nd->nd_pno,
 						     lpath,
 						     MAXPATHLEN);
-			if (err) {
+			if (err < 0) {
 				free(lpath);
 				break;
 			}
