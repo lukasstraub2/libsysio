@@ -17,8 +17,8 @@ Option --with-tests=yes will cause the test programs in the tests directory
 to be enabled. This is set by default; Use "no" to disable.
 
 Option --with-automount=<automount-file-name> will cause automount support
-to be included. Normally, this should be set to ".mount", matching the
-documentation.
+to be included. If <automount-file-name> is not supplied, a default value
+of ".mount" will be used, matching the Lustre documentation.
 
 To build:
 
