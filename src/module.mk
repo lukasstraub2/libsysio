@@ -14,9 +14,9 @@ SRCDIR_SRCS = src/access.c src/chdir.c src/chmod.c \
 	src/symlink.c src/readlink.c \
 	src/truncate.c src/unlink.c src/utime.c
 if WITH_LUSTRE_HACK
-SRCDIR_SRCS += src/file_hack.c src/stdlib.c
+LUSTRE_SRCDIR_SRCS = src/file_hack.c src/stdlib.c
 else
-SRCDIR_SRCS += src/file.c
+LUSTRE_SRCDIR_SRCS = src/file.c
 endif
 
 SRCDIR_EXTRA = src/module.mk

@@ -47,18 +47,22 @@ else
 OPTIONAL_YOD_SRCS =
 endif
 
+if WITH_LUSTRE_HACK
+OPTIONAL_LUSTRE_SRCDIR_SRCS = $(LUSTRE_SRCDIR_SRCS)
+# it would be better that let configure script check this
+AM_CFLAGS = -fPIC
+else
+OPTIONAL_LUSTRE_SRCDIR_SRCS = 
+endif
+
 __LIBBUILD_DIR__libsysio_a_SOURCES = \
 	$(SRCDIR_SRCS) \
+	$(OPTIONAL_LUSTRE_SRCDIR_SRCS) \
 	$(OPTIONAL_STDFD_SRCS) \
 	$(OPTIONAL_INCORE_SRCS) \
 	$(OPTIONAL_SOCKETS_SRCS) \
 	$(OPTIONAL_NATIVE_SRCS) \
 	$(OPTIONAL_YOD_SRCS)
-
-if WITH_LUSTRE_HACK
-# it would be better that let configure script check this
-__LIBBUILD_DIR__libsysio_a_CFLAGS = -fPIC
-endif
 
 include $(top_srcdir)/Rules.make
 
