@@ -57,6 +57,9 @@
 
 #include "sysio-symbols.h"
 
+#define IIOXOP_READ(ino)	(ino)->i_ops.inop_read, 0
+#define IIOXOP_WRITE(ino)	(ino)->i_ops.inop_write, 1
+
 /*
  * Decoding the interface routine names:
  *
@@ -82,6 +85,7 @@
  */
 static int
 _sysio_iiox(int (*f)(struct inode *, struct ioctx *),
+	    int wr,
 	    struct file *fil,
 	    const struct iovec *iov,
 	    size_t iov_count,
@@ -116,7 +120,7 @@ _sysio_iiox(int (*f)(struct inode *, struct ioctx *),
 			  _SYSIO_OFF_T_MAX);
 	if (cc < 0)
 		return cc;
-	ioctx = _sysio_ioctx_new(ino, iov, iov_count, xtv, xtv_count);
+	ioctx = _sysio_ioctx_new(ino, wr, iov, iov_count, xtv, xtv_count);
 	if (!ioctx)
 		return -ENOMEM;
 	if ((iov_free &&
@@ -194,6 +198,7 @@ _sysio_sum_iovec(const struct iovec *iov, int count)
  */
 static int
 _sysio_iiov(int (*f)(struct inode *, struct ioctx *),
+	    int wr,
 	    struct file *fil,
 	    const struct iovec *iov,
 	    int count,
@@ -222,6 +227,7 @@ _sysio_iiov(int (*f)(struct inode *, struct ioctx *),
 	}
 	err =
 	    _sysio_iiox(f,
+			wr,
 			fil,
 			iov, count, iov_free,
 			xtv, 1, xtv_free,
@@ -259,7 +265,7 @@ SYSIO_INTERFACE_NAME(ireadv)(int fd, const struct iovec *iov, int count)
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -ENOMEM);
 
 	err =
-	    _sysio_iiov(fil->f_ino->i_ops.inop_read,
+	    _sysio_iiov(IIOXOP_READ(fil->f_ino),
 			fil,
 			iov, count, NULL,
 			xtv, free_xtv,
@@ -287,7 +293,7 @@ SYSIO_INTERFACE_NAME(readv)(int fd, const struct iovec *iov, int count)
 		SYSIO_INTERFACE_RETURN(-1, -EBADF);
 
 	err =
-	    _sysio_iiov(fil->f_ino->i_ops.inop_read,
+	    _sysio_iiov(IIOXOP_READ(fil->f_ino),
 			fil,
 			iov, count, NULL,
 			&xtvector, NULL,
@@ -342,7 +348,7 @@ SYSIO_INTERFACE_NAME(iread)(int fd, void *buf, size_t count)
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -ENOMEM);
 	}
 	err =
-	    _sysio_iiov(fil->f_ino->i_ops.inop_read,
+	    _sysio_iiov(IIOXOP_READ(fil->f_ino),
 			fil,
 			iov, 1, free_iov,
 			xtv, free_xtv,
@@ -374,7 +380,7 @@ SYSIO_INTERFACE_NAME(read)(int fd, void *buf, size_t count)
 	iovector.iov_base = buf;
 	iovector.iov_len = count;
 	err =
-	    _sysio_iiov(fil->f_ino->i_ops.inop_read,
+	    _sysio_iiov(IIOXOP_READ(fil->f_ino),
 			fil,
 			&iovector, 1, NULL,
 			&xtvector, NULL,
@@ -398,6 +404,7 @@ sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(read),
  */
 static int
 _sysio_ipiov(int (*f)(struct inode *, struct ioctx *),
+	     int wr,
 	     struct file *fil,
 	     const struct iovec *iov,
 	     int count,
@@ -420,6 +427,7 @@ _sysio_ipiov(int (*f)(struct inode *, struct ioctx *),
 	xtv->xtv_len = cc;
 	err =
 	    _sysio_iiox(f,
+			wr,
 			fil,
 			iov, count, iov_free,
 			xtv, 1, xtv_free,
@@ -453,7 +461,7 @@ PREPEND(_, SYSIO_INTERFACE_NAME(ipreadv))(int fd,
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -ENOMEM);
 
 	err =
-	    _sysio_ipiov(fil->f_ino->i_ops.inop_read,
+	    _sysio_ipiov(IIOXOP_READ(fil->f_ino),
 			 fil,
 			 iov, count, NULL,
 			 offset,
@@ -504,7 +512,7 @@ PREPEND(_, SYSIO_INTERFACE_NAME(preadv))(int fd,
 		SYSIO_INTERFACE_RETURN(-1, -EBADF);
 
 	err =
-	    _sysio_ipiov(fil->f_ino->i_ops.inop_read,
+	    _sysio_ipiov(IIOXOP_READ(fil->f_ino),
 			 fil,
 			 iov, count, NULL,
 			 offset,
@@ -563,7 +571,7 @@ PREPEND(_, SYSIO_INTERFACE_NAME(ipread))(int fd,
 	iov->iov_base = buf;
 	xtv->xtv_len = iov->iov_len = count;
 	err =
-	    _sysio_ipiov(fil->f_ino->i_ops.inop_read,
+	    _sysio_ipiov(IIOXOP_READ(fil->f_ino),
 			 fil,
 			 iov, 1, free_iov,
 			 offset,
@@ -622,7 +630,7 @@ PREPEND(_, SYSIO_INTERFACE_NAME(pread))(int fd,
 	iovec.iov_base = buf;
 	xtvec.xtv_len = iovec.iov_len = count;
 	err =
-	    _sysio_ipiov(fil->f_ino->i_ops.inop_read,
+	    _sysio_ipiov(IIOXOP_READ(fil->f_ino),
 			 fil,
 			 &iovec, 1, NULL,
 			 offset,
@@ -685,7 +693,7 @@ PREPEND(_, SYSIO_INTERFACE_NAME(ireadx))(int fd,
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF);
 
 	err =
-	    _sysio_iiox(fil->f_ino->i_ops.inop_read,
+	    _sysio_iiox(IIOXOP_READ(fil->f_ino),
 			fil,
 			iov, iov_count, NULL,
 			xtv, xtv_count, NULL,
@@ -732,7 +740,7 @@ SYSIO_INTERFACE_NAME(ireadx)(int fd,
 	}
 
 	err =
-	    _sysio_iiox(fil->f_ino->i_ops.inop_read,
+	    _sysio_iiox(IIOXOP_READ(fil->f_ino),
 			fil,
 			iov, iov_count, NULL,
 			ixtv, xtv_count, free_xtv,
@@ -823,7 +831,7 @@ SYSIO_INTERFACE_NAME(iwritev)(int fd,
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -ENOMEM);
 
 	err =
-	    _sysio_iiov(fil->f_ino->i_ops.inop_write,
+	    _sysio_iiov(IIOXOP_WRITE(fil->f_ino),
 			fil,
 			iov, count, NULL,
 			xtv, free_xtv,
@@ -851,7 +859,7 @@ SYSIO_INTERFACE_NAME(writev)(int fd, const struct iovec *iov, int count)
 		SYSIO_INTERFACE_RETURN(-1, -EBADF);
 
 	err =
-	    _sysio_iiov(fil->f_ino->i_ops.inop_write,
+	    _sysio_iiov(IIOXOP_WRITE(fil->f_ino),
 			fil,
 			iov, count, NULL,
 			&xtvector, NULL,
@@ -898,7 +906,7 @@ SYSIO_INTERFACE_NAME(iwrite)(int fd, const void *buf, size_t count)
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -ENOMEM);
 	}
 	err =
-	    _sysio_iiov(fil->f_ino->i_ops.inop_write,
+	    _sysio_iiov(IIOXOP_WRITE(fil->f_ino),
 			fil,
 			iov, 1, free_iov,
 			xtv, free_xtv,
@@ -930,7 +938,7 @@ SYSIO_INTERFACE_NAME(write)(int fd, const void *buf, size_t count)
 	iovector.iov_base = (void *)buf;
 	iovector.iov_len = count;
 	err =
-	    _sysio_iiov(fil->f_ino->i_ops.inop_write,
+	    _sysio_iiov(IIOXOP_WRITE(fil->f_ino),
 			fil,
 			&iovector, 1, NULL,
 			&xtvector, NULL,
@@ -972,7 +980,7 @@ PREPEND(_, SYSIO_INTERFACE_NAME(ipwritev))(int fd,
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -ENOMEM);
 
 	err =
-	    _sysio_ipiov(fil->f_ino->i_ops.inop_write,
+	    _sysio_ipiov(IIOXOP_WRITE(fil->f_ino),
 			 fil,
 			 iov, count, NULL,
 			 offset,
@@ -1023,7 +1031,7 @@ PREPEND(_, SYSIO_INTERFACE_NAME(pwritev))(int fd,
 		SYSIO_INTERFACE_RETURN(-1, -EBADF);
 
 	err =
-	    _sysio_ipiov(fil->f_ino->i_ops.inop_write,
+	    _sysio_ipiov(IIOXOP_WRITE(fil->f_ino),
 			 fil,
 			 iov, count, NULL,
 			 offset,
@@ -1082,7 +1090,7 @@ PREPEND(_, SYSIO_INTERFACE_NAME(ipwrite))(int fd,
 	iov->iov_base = (void *)buf;
 	xtv->xtv_len = iov->iov_len = count;
 	err =
-	    _sysio_ipiov(fil->f_ino->i_ops.inop_write,
+	    _sysio_ipiov(IIOXOP_WRITE(fil->f_ino),
 			 fil,
 			 iov, 1, free_iov,
 			 offset,
@@ -1141,7 +1149,7 @@ PREPEND(_, SYSIO_INTERFACE_NAME(pwrite))(int fd,
 	iovec.iov_base = (void *)buf;
 	xtvec.xtv_len = iovec.iov_len = count;
 	err =
-	    _sysio_ipiov(fil->f_ino->i_ops.inop_write,
+	    _sysio_ipiov(IIOXOP_WRITE(fil->f_ino),
 			 fil,
 			 &iovec, 1, NULL,
 			 offset,
@@ -1204,7 +1212,7 @@ PREPEND(_, SYSIO_INTERFACE_NAME(iwritex))(int fd,
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF);
 
 	err =
-	    _sysio_iiox(fil->f_ino->i_ops.inop_write,
+	    _sysio_iiox(IIOXOP_WRITE(fil->f_ino),
 			fil,
 			iov, iov_count, NULL,
 			xtv, xtv_count, NULL,
@@ -1251,7 +1259,7 @@ SYSIO_INTERFACE_NAME(iwritex)(int fd,
 	}
 
 	err =
-	    _sysio_iiox(fil->f_ino->i_ops.inop_write,
+	    _sysio_iiox(IIOXOP_WRITE(fil->f_ino),
 			fil,
 			iov, iov_count, NULL,
 			ixtv, xtv_count, free_xtv,

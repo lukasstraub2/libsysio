@@ -619,6 +619,7 @@ _sysio_automount(struct pnode *mntpno)
 	IOCTX_INIT(&iocontext,
 		   1,
 		   (ioid_t )&iocontext,
+		   0,
 		   ino,
 		   &iovec, 1,
 		   &xtvec, 1);

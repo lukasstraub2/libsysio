@@ -103,6 +103,7 @@ _sysio_ioctx_enter(struct ioctx *ioctx)
  */
 struct ioctx *
 _sysio_ioctx_new(struct inode *ino,
+		 int wr,
 		 const struct iovec *iov,
 		 size_t iovlen,
 		 const struct intnl_xtvec *xtv,
@@ -119,6 +120,7 @@ _sysio_ioctx_new(struct inode *ino,
 	IOCTX_INIT(ioctx,
 		   0,
 		   (ioid_t )ioctx,
+		   wr,
 		   ino,
 		   iov, iovlen,
 		   xtv, xtvlen);

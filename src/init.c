@@ -395,6 +395,7 @@ do_creat(char *args)
 			IOCTX_INIT(&io_context,
 				   1,
 				   (ioid_t )&io_context,
+				   1,
 				   ino,
 				   &iovec, 1,
 				   &xtvec, 1);

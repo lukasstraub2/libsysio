@@ -368,7 +368,8 @@ struct ioctx {
     LIST_ENTRY(ioctx) ioctx_link;                       /* AIO list link */
     unsigned
         ioctx_fast                      : 1,		/* from stack space */
-	ioctx_done			: 1;		/* transfer complete */
+	ioctx_done			: 1,		/* transfer complete */
+	ioctx_write			: 1;		/* op is a write */
     ioid_t  ioctx_id;                                   /* unique ident */
     struct inode *ioctx_ino;                            /* i-node */
     const struct iovec *ioctx_iov;                      /* scatter/gather vec */
@@ -384,10 +385,11 @@ struct ioctx {
 /*
  * Init IO context record.
  */
-#define IOCTX_INIT(ioctx, fast, id, ino, iov, iovlen, xtv, xtvlen) \
+#define IOCTX_INIT(ioctx, fast, id, wr, ino, iov, iovlen, xtv, xtvlen) \
     do { \
 	(ioctx)->ioctx_fast = (fast); \
 	(ioctx)->ioctx_done = 0; \
+	(ioctx)->ioctx_write = (wr) ? 1 : 0; \
         (ioctx)->ioctx_id = (id); \
         (ioctx)->ioctx_ino = (ino); \
         (ioctx)->ioctx_iov = (iov); \
@@ -474,6 +476,7 @@ extern int _sysio_p_chdir(struct pnode *pno);
 extern int _sysio_ioctx_init(void);
 extern void _sysio_ioctx_enter(struct ioctx *ioctx);
 extern struct ioctx *_sysio_ioctx_new(struct inode *ino,
+				      int wr,
                                       const struct iovec *iov,
 				      size_t iovlen,
                                       const struct intnl_xtvec *xtv,
