@@ -74,8 +74,10 @@ fcntl(int fd, int cmd, ...)
 			va_start(ap, cmd);
 			newfd = va_arg(ap, long);
 			va_end(ap);
-			if (newfd != (int )newfd || newfd < 0)
-				errno = EBADF;
+			if (newfd != (int )newfd || newfd < 0) {
+				err = -EBADF;
+				goto out;
+			}
 			err = _sysio_fd_dup2(fd, (int )newfd);
 		}
 		break;
