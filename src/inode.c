@@ -41,10 +41,6 @@
  * lee@sandia.gov
  */
 
-#ifdef __linux__
-#define _BSD_SOURCE
-#endif
-
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>

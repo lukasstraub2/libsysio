@@ -41,7 +41,7 @@
  * lee@sandia.gov
  */
 
-#ifdef __linux__
+#if defined(AUTOMOUNT_FILE_NAME) && defined(__linux__)
 #define _BSD_SOURCE
 #endif
 
