@@ -273,7 +273,7 @@ _sysio_fd_dup2(int oldfd, int newfd)
 		return -EBADF;
 
 	err = _sysio_fd_set(fil, newfd);
-	if (!err)
+	if (err >= 0)
 		F_REF(fil);
 	return err;
 }
