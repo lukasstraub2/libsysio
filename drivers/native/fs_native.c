@@ -1426,7 +1426,7 @@ doiov(const struct iovec *iov,
 	 */
 	cc =
 #ifndef REDSTORM
-		count <= MAX_IOVEC
+	    count <= MAX_IOVEC
 	      ? syscall(nio->nio_op == 'r' ? SYS_readv : SYS_writev,
 			nio->nio_nino->ni_fd,
 			iov,
