@@ -4,9 +4,10 @@
 #include <sys/types.h>
 #include <sys/queue.h>
 
-#include "sysio.h"
-
+#include "xtio.h"
 #include "test.h"
+
+#include "sysio.h"
 
 int
 _test_sysio_startup()
@@ -30,4 +31,11 @@ _test_sysio_startup()
 	 * Compatibility with the older tests: They did it all themselves.
 	 */
 	return 0;
+}
+
+void
+_test_sysio_shutdown()
+{
+
+	_sysio_shutdown();
 }

@@ -55,13 +55,12 @@
 #include <fcntl.h>
 #include <sys/queue.h>
 
+#include "xtio.h"
 #include "sysio.h"
 #include "inode.h"
 #include "file.h"
 #include "fs.h"
 #include "mount.h"
-#include "sysio-symbols.h"
-
 #include "sysio-symbols.h"
 
 /*

@@ -51,6 +51,7 @@
 #include <unistd.h>
 #include <sys/queue.h>
 
+#include "xtio.h"
 #include "sysio.h"
 #include "inode.h"
 #include "file.h"

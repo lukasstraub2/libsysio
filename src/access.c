@@ -43,12 +43,14 @@
 
 #include <stdlib.h>
 #include <errno.h>
+#include <unistd.h>
 #include <sys/types.h>
 #include <sys/stat.h>
-#include <unistd.h>
+#include <sys/queue.h>
 
-#include "sysio-symbols.h"
+#include "xtio.h"
 #include "sysio.h"
+#include "sysio-symbols.h"
 
 int
 SYSIO_INTERFACE_NAME(access)(const char *path, int amode)

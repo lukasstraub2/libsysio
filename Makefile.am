@@ -50,10 +50,12 @@ endif
 if WITH_LUSTRE_HACK
 OPTIONAL_LUSTRE_SRCDIR_SRCS = $(LUSTRE_SRCDIR_SRCS)
 # it would be better that let configure script check this
-AM_CFLAGS = -fPIC
+OPTIONAL_LUSTRE_CFLAGS = -fPIC
 else
 OPTIONAL_LUSTRE_SRCDIR_SRCS = 
 endif
+
+AM_CFLAGS = $(OPTIONAL_LUSTRE_CFLAGS)
 
 __LIBBUILD_DIR__libsysio_a_SOURCES = \
 	$(SRCDIR_SRCS) \
