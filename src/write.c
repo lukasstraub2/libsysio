@@ -55,8 +55,6 @@
 
 #include "sysio-symbols.h"
 
-#include "sysio-symbols.h"
-
 /*
  * Schedule asynchronous write of iovec at some file extent.
  */
