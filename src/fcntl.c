@@ -58,16 +58,16 @@
 #include <syscall.h>
 
 static int
-_sysio_fcntl(int fd, int cmd, va_list ap)
+_sysio_fcntl(int fd, int cmd, va_list ap, int *rtn)
 {
-	int	err;
 	long	arg;
 
 	switch (cmd) {
 	case F_GETFD:
 	case F_GETFL:
 	case F_GETOWN:
-		return syscall(SYS_fcntl, fd, cmd);
+		*rtn = syscall(SYS_fcntl, fd, cmd);
+		break;
 	case F_DUPFD:
 	case F_SETFD:
 	case F_SETFL:
@@ -76,11 +76,14 @@ _sysio_fcntl(int fd, int cmd, va_list ap)
 	case F_SETLKW:
 	case F_SETOWN:
 		arg = va_arg(ap, long);
-		return syscall(SYS_fcntl, fd, cmd, arg);
+		*rtn = syscall(SYS_fcntl, fd, cmd, arg);
+		break;
+	default:
+		*rtn = -1;
+		errno = EINVAL;
 	}
 
-	errno = ENOSYS;
-	return -1;
+	return *rtn == -1 ? -errno : 0;
 }
 #endif
 
@@ -99,12 +102,12 @@ SYSIO_INTERFACE_NAME(fcntl)(int fd, int cmd, ...)
 	if (!fil) {
 #ifdef HAVE_LUSTRE_HACK
 		va_start(ap, cmd);
-		err = _sysio_fcntl(fd, cmd, ap);
+		err = _sysio_fcntl(fd, cmd, ap, &rtn);
 		va_end(ap);
-		if (err == -1)
-			err = -errno;
 		goto out;
 #else
+
+		rtn = -1;
 		err = -EBADF;
 		goto out;
 #endif
@@ -120,10 +123,12 @@ SYSIO_INTERFACE_NAME(fcntl)(int fd, int cmd, ...)
 			newfd = va_arg(ap, long);
 			va_end(ap);
 			if (newfd != (int )newfd || newfd < 0) {
+				rtn = -1;
 				err = -EBADF;
 				goto out;
 			}
 			err = _sysio_fd_dup2(fd, (int )newfd);
+			rtn = !err ? (int )newfd : -1;
 		}
 		break;
 	    default:
