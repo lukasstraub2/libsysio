@@ -157,7 +157,7 @@ open(const char *path, int flags, ...)
 		    va_arg(ap, int);
 #endif
 		va_end(ap);
-		mode &= ~_sysio_umask & 0777;		/* apply umask */
+		mode &= ~(_sysio_umask & 0777);		/* apply umask */
 
 		if (flags & O_EXCL) {
 			/*
