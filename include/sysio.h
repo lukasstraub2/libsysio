@@ -160,7 +160,7 @@ extern int fcntl(int fd, int cmd, ...);
 extern int fstat(int fd, struct stat *buf);
 extern int fsync(int fd);
 extern char *getcwd(char *buf, size_t size);
-extern off_t lsee4(int fd, off_t offset, int whence);
+extern off_t lseek(int fd, off_t offset, int whence);
 #if _LARGEFILE64_SOURCE
 extern off64_t lseek64(int fd, off64_t offset, int whence);
 #endif
