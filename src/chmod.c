@@ -51,6 +51,21 @@
 
 #include "sysio.h"
 #include "inode.h"
+#include "file.h"
+
+static int
+do_chmod(struct pnode *pno, struct inode *ino, mode_t mode)
+{
+	int	err;
+	struct intnl_stat stbuf;
+	unsigned mask;
+
+	(void )memset(&stbuf, 0, sizeof(struct intnl_stat));
+	stbuf.st_mode = mode & 0777;
+	mask = SETATTR_MODE;
+	err = _sysio_setattr(pno, ino, mask, &stbuf);
+	return err;
+}
 
 int
 chmod(const char *path, mode_t mode)
@@ -58,18 +73,35 @@ chmod(const char *path, mode_t mode)
 	struct intent intent;
 	int	err;
 	struct pnode *pno;
-	struct intnl_stat stbuf;
-	unsigned mask;
 
 	INTENT_INIT(&intent, INT_SETATTR, NULL, NULL);
 	err = _sysio_namei(_sysio_cwd, path, 0, &intent, &pno);
 	if (err)
 		goto out;
-	(void )memset(&stbuf, 0, sizeof(struct intnl_stat));
-	stbuf.st_mode = mode & 0777;
-	mask = SETATTR_MODE;
-	err = _sysio_setattr(pno, pno->p_base->pb_ino, mask, &stbuf);
+	err = do_chmod(pno, pno->p_base->pb_ino, mode);
 	P_RELE(pno);
+out:
+	if (err) {
+		errno = -err;
+		err = -1;
+	}
+	return err;
+}
+
+int
+fchmod(int fd, mode_t mode)
+{
+	int	err;
+	struct file *fil;
+
+	err = 0;
+	fil = _sysio_fd_find(fd);
+	if (!fil) {
+		err = -EBADF;
+		goto out;
+	}
+
+	err = do_chmod(NULL, fil->f_ino, mode);
 out:
 	if (err) {
 		errno = -err;

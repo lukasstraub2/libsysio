@@ -64,12 +64,13 @@
  */
 
 #include <stdlib.h>
+#include <sys/types.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #include <string.h>
 #include <limits.h>
 #include <errno.h>
 #include <assert.h>
-#include <sys/types.h>
 #include <sys/queue.h>
 
 #include "sysio.h"
@@ -78,6 +79,49 @@
 #include "file.h"
 
 struct pnode *_sysio_cwd = NULL;
+
+/*
+ * Change to directory specified by the given pnode.
+ */
+int
+_sysio_p_chdir(struct pnode *pno)
+{
+	int	err;
+	struct intnl_stat stbuf;
+
+	/*
+	 * Revalidate
+	 */
+	err = _sysio_p_validate(pno, NULL, NULL);
+	if (err)
+		return err;
+	if (!pno->p_base->pb_ino)
+		return -ENOTDIR;
+	/*
+	 * Stat the node and ensure it's a directory.
+	 */
+	err =
+	    pno->p_base->pb_ino->i_ops.inop_getattr(pno,
+						    NULL,
+						    &stbuf);
+	if (err)
+		return err;
+	if (!S_ISDIR(stbuf.st_mode))
+		return -ENOTDIR;
+
+	/*
+	 * Release old if set.
+	 */
+        if (_sysio_cwd)
+                P_RELE(_sysio_cwd);
+
+	/*
+	 * Finally, change to the new.
+	 */
+        _sysio_cwd = pno;
+
+        return 0;
+}
 
 int
 chdir(const char *path)
@@ -91,11 +135,7 @@ chdir(const char *path)
                 return -1;
         }
 
-        if (_sysio_cwd)
-                P_RELE(_sysio_cwd);
-
-        _sysio_cwd = pno;
-        return 0;
+	return _sysio_p_chdir(pno);
 }
 
 /*

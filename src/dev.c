@@ -63,7 +63,9 @@ const struct inode_ops _sysio_nodev_ops = {
 	_sysio_nodev_inop_readlink,
 	_sysio_nodev_inop_open,
 	_sysio_nodev_inop_close,
+	_sysio_nodev_inop_link,
 	_sysio_nodev_inop_unlink,
+	_sysio_nodev_inop_rename,
 	_sysio_nodev_inop_ipreadv,
 	_sysio_nodev_inop_ipwritev,
 	_sysio_nodev_inop_iodone,
@@ -167,45 +169,10 @@ _sysio_dev_lookup(mode_t mode, dev_t dev)
 }
 
 int
-_sysio_dev_e_notdir()
-{
-
-	return -ENOTDIR;
-}
-
-int
-_sysio_dev_e_badf()
-{
-
-	return -EBADF;
-}
-
-int
-_sysio_dev_e_inval()
-{
-
-	return -EINVAL;
-}
-
-int
-_sysio_dev_e_nxio()
-{
-
-	return -ENXIO;
-}
-
-int
-_sysio_dev_e_illop()
+_sysio_dev_illop()
 {
 
 	abort();
-}
-
-int
-_sysio_dev_e_notty()
-{
-
-	return -ENOTTY;
 }
 
 void

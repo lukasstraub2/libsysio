@@ -51,18 +51,15 @@
 
 #include "sysio.h"
 #include "inode.h"
+#include "file.h"
 
-int
-chown(const char *path, uid_t owner, gid_t group)
+static int
+_do_chown(struct pnode *pno, struct inode *ino, uid_t owner, gid_t group)
 {
 	int	err;
-	struct pnode *pno;
 	struct intnl_stat stbuf;
 	unsigned mask;
 
-	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
-	if (err)
-		goto out;
 	(void )memset(&stbuf, 0, sizeof(struct intnl_stat));
 	mask = 0;
 	if (owner != (uid_t )-1) {
@@ -73,11 +70,44 @@ chown(const char *path, uid_t owner, gid_t group)
 		stbuf.st_gid = group;
 		mask |= SETATTR_GID;
 	}
-	if (!mask)
-		goto done;
-	err = _sysio_setattr(pno, pno->p_base->pb_ino, mask, &stbuf);
-done:
+	err = _sysio_setattr(pno, ino, mask, &stbuf);
+	return err;
+}
+
+int
+chown(const char *path, uid_t owner, gid_t group)
+{
+	int	err;
+	struct pnode *pno;
+
+	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
+	if (err)
+		goto out;
+
+	err = _do_chown(pno, pno->p_base->pb_ino, owner, group);
 	P_RELE(pno);
+out:
+	if (err) {
+		errno = -err;
+		err = -1;
+	}
+	return err;
+}
+
+int
+fchown(int fd, uid_t owner, gid_t group)
+{
+	int	err;
+	struct file *fil;
+
+	err = 0;
+	fil = _sysio_fd_find(fd);
+	if (!fil) {
+		err = -EBADF;
+		goto out;
+	}
+
+	err = _do_chown(NULL, fil->f_ino, owner, group);
 out:
 	if (err) {
 		errno = -err;

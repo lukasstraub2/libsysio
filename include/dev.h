@@ -70,71 +70,75 @@ extern const struct inode_ops _sysio_nodev_ops;
 	(int (*)(struct pnode *, \
 		 struct inode **, \
 		 struct intent *, \
-		 const char *))_sysio_dev_e_notdir
+		 const char *))_sysio_dev_illop
 #define _sysio_nodev_inop_getattr \
 	(int (*)(struct pnode *, \
 		 struct inode *, \
-		 struct intnl_stat *))_sysio_dev_e_badf
+		 struct intnl_stat *))_sysio_dev_illop
 #define _sysio_nodev_inop_setattr \
 	(int (*)(struct pnode *, \
 		 struct inode *, \
 		 unsigned , \
-		 struct intnl_stat *))_sysio_dev_e_badf
+		 struct intnl_stat *))_sysio_dev_illop
 #define _sysio_nodev_getdirentries \
 	(ssize_t (*)(struct inode *, \
 		     char *, \
 		     size_t , \
-		     off64_t *))_sysio_dev_e_notdir
+		     off64_t *))_sysio_dev_illop
 #define _sysio_nodev_inop_mkdir \
 	(int (*)(struct pnode *, \
-		 mode_t))_sysio_dev_e_notdir
+		 mode_t))_sysio_dev_illop
 #define _sysio_nodev_inop_rmdir \
-	(int (*)(struct pnode *))_sysio_dev_e_notdir
+	(int (*)(struct pnode *))_sysio_dev_illop
 #define _sysio_nodev_inop_symlink \
 	(int (*)(struct pnode *, \
-		 const char *))_sysio_dev_e_notdir
+		 const char *))_sysio_dev_illop
 #define _sysio_nodev_inop_readlink \
 	(int (*)(struct pnode *, \
 		 char *, \
-		 size_t))_sysio_dev_e_inval
+		 size_t))_sysio_dev_illop
 #define _sysio_nodev_inop_open \
 	(int (*)(struct pnode *, \
 		 int, \
-		 mode_t))_sysio_dev_e_nxio
+		 mode_t))_sysio_dev_illop
 #define _sysio_nodev_inop_close \
-	(int (*)(struct inode *))_sysio_dev_e_badf
+	(int (*)(struct inode *))_sysio_dev_illop
+#define _sysio_nodev_inop_link \
+	(int (*)(struct pnode *, struct pnode *))_sysio_dev_illop
 #define _sysio_nodev_inop_unlink \
-	(int (*)(struct pnode *))_sysio_dev_e_notdir
+	(int (*)(struct pnode *))_sysio_dev_illop
+#define _sysio_nodev_inop_rename \
+	(int (*)(struct pnode *, struct pnode *))_sysio_dev_illop
 #define _sysio_nodev_inop_ipreadv \
 	(int (*)(struct inode *, \
 		 struct io_arguments *, \
-		 struct ioctx **))_sysio_dev_e_inval
+		 struct ioctx **))_sysio_dev_illop
 #define _sysio_nodev_inop_ipwritev \
 	(int (*)(struct inode *, \
 		 struct io_arguments *, \
-		 struct ioctx **))_sysio_dev_e_inval
+		 struct ioctx **))_sysio_dev_illop
 #define _sysio_nodev_inop_iodone \
-	(int (*)(struct ioctx *))_sysio_dev_e_illop
+	(int (*)(struct ioctx *))_sysio_dev_illop
 #define _sysio_nodev_inop_fcntl \
 	(int (*)(struct inode *, \
 		 int, \
-		 va_list))_sysio_dev_e_inval
+		 va_list))_sysio_dev_illop
 #define _sysio_nodev_inop_sync \
-	(int (*)(struct inode *))_sysio_dev_e_inval
+	(int (*)(struct inode *))_sysio_dev_illop
 #define _sysio_nodev_inop_datasync \
-	(int (*)(struct inode *))_sysio_dev_e_inval
+	(int (*)(struct inode *))_sysio_dev_illop
 #define _sysio_nodev_inop_ioctl \
 	(int (*)(struct inode *, \
 		 unsigned long int, \
-		 va_list))_sysio_dev_e_notty
+		 va_list))_sysio_dev_illop
 #define _sysio_nodev_inop_mknod \
 	(int (*)(struct pnode *, \
 		 mode_t, \
-		 dev_t))_sysio_dev_e_notdir
+		 dev_t))_sysio_dev_illop
 #define _sysio_nodev_inop_statvfs \
 	(int (*)(struct pnode *, \
 		 struct inode *, \
-		 struct intnl_statvfs *))_sysio_dev_e_inval
+		 struct intnl_statvfs *))_sysio_dev_illop
 #define _sysio_nodev_inop_gone \
 	(void (*)(struct inode *ino))_sysio_dev_noop
 
@@ -144,10 +148,5 @@ extern struct inode_ops *_sysio_dev_lookup(mode_t mode, dev_t dev);
 extern int _sysio_char_dev_register(int major,
 				    const char *name,
 				    struct inode_ops *ops);
-extern int _sysio_dev_e_notdir(void);
-extern int _sysio_dev_e_badf(void);
-extern int _sysio_dev_e_inval(void);
-extern int _sysio_dev_e_nxio(void);
-extern int _sysio_dev_e_illop(void);
-extern int _sysio_dev_e_notty(void);
+extern int _sysio_dev_illop(void);
 extern void _sysio_dev_noop(void);

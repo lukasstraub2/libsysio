@@ -68,6 +68,13 @@ rmdir(const char *path)
 		goto error;
 	}
 	err = pno->p_base->pb_ino->i_ops.inop_rmdir(pno);
+	if (err)
+		goto error;
+	/*
+	 * Invalide the path-base node. The inode reference was dropped
+	 * by the driver.
+	 */
+	pno->p_base->pb_ino = NULL;
 error:
 	P_RELE(pno);
 out:

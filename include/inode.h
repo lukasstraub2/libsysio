@@ -94,7 +94,9 @@ struct inode_ops {
     int (*inop_readlink)(struct pnode *pno, char *buf, size_t bufsiz);
     int (*inop_open)(struct pnode *pno, int flags, mode_t mode);
     int (*inop_close)(struct inode *ino);
+    int (*inop_link)(struct pnode *old, struct pnode *new);
     int (*inop_unlink)(struct pnode *pno);
+    int (*inop_rename)(struct pnode *old, struct pnode *new);
     int (*inop_ipreadv)(struct inode *ino,
                         struct io_arguments *ioargs,
                         struct ioctx **ioctxp);
@@ -441,6 +443,7 @@ extern int _sysio_namei(struct pnode *pno,
                         unsigned flags,
                         struct intent *intnt,
                         struct pnode **pnop);
+extern int _sysio_p_chdir(struct pnode *pno);
 extern int _sysio_ioctx_init(void);
 extern struct ioctx *_sysio_ioctx_new(struct inode *ino,
                                       struct io_arguments *ioargs);

@@ -110,6 +110,8 @@ struct stat;
 struct statvfs;
 struct iovec;
 
+struct utimbuf;
+
 struct pnode;
 
 extern struct pnode *_sysio_cwd;
@@ -127,7 +129,9 @@ extern void _sysio_shutdown(void);
 extern int access(const char *path, int amode);
 extern int chdir(const char *path);
 extern int chmod(const char *path, mode_t mode);
+extern int fchmod(int fd, mode_t mode);
 extern int chown(const char *path, uid_t owner, gid_t group);
+extern int fchown(int fd, uid_t owner, gid_t group);
 extern int close(int d);
 extern int dup(int oldfd);
 extern int dup2(int oldfd, int newfd);
@@ -148,7 +152,9 @@ extern int truncate(const char *path, off_t length);
 extern int fstatvfs(int fd, struct statvfs *buf);
 extern int rmdir(const char *path);
 extern int symlink(const char *path1, const char *path2);
+extern int link(const char *oldpath, const char *newpath);
 extern int unlink(const char *path);
+extern int rename(const char *oldpath, const char *newpath);
 extern int fdatasync(int fd);
 extern int ioctl(int fd, unsigned long request, ...);
 extern mode_t umask(mode_t mask);
@@ -176,6 +182,7 @@ extern ioid_t iwrite(int fd, const void *buf, size_t count);
 extern ssize_t writev(int fd, const struct iovec *iov, int count);
 extern ssize_t write(int fd, const void *buf, size_t count);
 extern int mknod(const char *path, mode_t mode, dev_t dev);
+extern int utime(const char *path, const struct utimbuf *buf);
 extern int mount(const char *source, const char *target,
 		 const char *filesystemtype,
 		 unsigned long mountflags,

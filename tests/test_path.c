@@ -187,7 +187,7 @@ statit(const char *path)
 	/*
 	 * Get file attrs.
 	 */
-	err = stat(path, &stbuf);
+	err = lstat(path, &stbuf);
 	if (err) {
 		perror(path);
 		return -1;

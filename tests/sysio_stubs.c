@@ -1245,6 +1245,7 @@ int do_symlink(int argc, char **argv)
 
 
 struct cmd_map ioctl_cmds[] = {
+#if 0
   { "BLKROSET", BLKROSET, 3 },
   { "BLKROGET", BLKROGET, 3 },
   { "BLKRRPART", BLKRRPART, 3 },
@@ -1260,6 +1261,7 @@ struct cmd_map ioctl_cmds[] = {
   { "BLKBSZSET", BLKBSZSET, 3 },
   { "FIBMAP", FIBMAP, 3 },
   { "FIGETBSZ", FIGETBSZ, 3},
+#endif
   { NULL, -1, 0 }
 };
 
