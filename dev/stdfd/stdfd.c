@@ -78,6 +78,7 @@ static int stdfd_read(struct inode *ino, struct ioctx *ioctx);
 static int stdfd_write(struct inode *ino, struct ioctx *ioctx);
 static int stdfd_iodone(struct ioctx *ioctx);
 static int stdfd_datasync(struct inode *ino);
+static int stdfd_fcntl(struct inode *ino, int cmd, va_list ap, int *rtn);
 static int stdfd_ioctl(struct inode *ino,
 		       unsigned long int request,
 		       va_list ap);
@@ -93,6 +94,7 @@ _sysio_stdfd_init()
 	stdfd_operations.inop_read = stdfd_read;
 	stdfd_operations.inop_write = stdfd_write;
 	stdfd_operations.inop_iodone = stdfd_iodone;
+	stdfd_operations.inop_fcntl = stdfd_fcntl;
 	stdfd_operations.inop_datasync = stdfd_datasync;
 	stdfd_operations.inop_ioctl = stdfd_ioctl;
 
@@ -192,6 +194,17 @@ stdfd_iodone(struct ioctx *iocp __IS_UNUSED)
 	 * It's always done in this driver. It completed when posted.
 	 */
 	return 1;
+}
+
+static int
+stdfd_fcntl(struct inode *ino __IS_UNUSED,
+	    int cmd __IS_UNUSED,
+	    va_list ap __IS_UNUSED,
+	    int *rtn)
+{
+
+	*rtn = -1;
+	return -EINVAL;
 }
 
 static int

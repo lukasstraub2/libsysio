@@ -254,6 +254,7 @@ _sysio_i_new(struct filesys *fs,
 		operations.inop_write = o->inop_write;
 		operations.inop_pos = o->inop_pos;
 		operations.inop_iodone = o->inop_iodone;
+		operations.inop_fcntl = o->inop_fcntl;
 		operations.inop_datasync = o->inop_datasync;
 		operations.inop_ioctl = o->inop_ioctl;
 	}
