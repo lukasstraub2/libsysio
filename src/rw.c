@@ -102,6 +102,14 @@ _sysio_iiox(int (*f)(struct inode *, struct ioctx *),
 	int	err;
 	struct ioctx_callback *cb;
 
+	/*
+	 * Check that it was opened with flags supporting the operation.
+	 */
+	if (!(wr
+	        ? (fil->f_flags & (O_RDWR | O_WRONLY))
+		: !(fil->f_flags & O_WRONLY)))
+		return -EBADF;
+
 	ino = fil->f_ino;
 	if (!ino) {
 		/*
@@ -153,21 +161,6 @@ _sysio_iiox(int (*f)(struct inode *, struct ioctx *),
 	}
 	*ioctxp = ioctx;
 	return 0;
-}
-
-/*
- * Find file record from descriptor and return it if capable based on the
- * bit-mask of cleared flag bits.
- */
-struct file *
-_sysio_fd_find_capable(int fd, int clear)
-{
-	struct file *fil;
-
-	fil = _sysio_fd_find(fd);
-	if (!fil || fil->f_flags & clear)
-		return NULL;
-	return fil;
 }
 
 /*
@@ -256,7 +249,7 @@ SYSIO_INTERFACE_NAME(ireadv)(int fd, const struct iovec *iov, int count)
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER;
-	fil = _sysio_fd_find_capable(fd, O_WRONLY);
+	fil = _sysio_fd_find(fd);
 	if (!fil)
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF);
 
@@ -288,7 +281,7 @@ SYSIO_INTERFACE_NAME(readv)(int fd, const struct iovec *iov, int count)
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER;
-	fil = _sysio_fd_find_capable(fd, O_WRONLY);
+	fil = _sysio_fd_find(fd);
 	if (!fil)
 		SYSIO_INTERFACE_RETURN(-1, -EBADF);
 
@@ -332,7 +325,7 @@ SYSIO_INTERFACE_NAME(iread)(int fd, void *buf, size_t count)
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER;
-	fil = _sysio_fd_find_capable(fd, O_WRONLY);
+	fil = _sysio_fd_find(fd);
 	if (!fil)
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF);
 
@@ -373,7 +366,7 @@ SYSIO_INTERFACE_NAME(read)(int fd, void *buf, size_t count)
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER;
-	fil = _sysio_fd_find_capable(fd, O_WRONLY);
+	fil = _sysio_fd_find(fd);
 	if (!fil)
 		SYSIO_INTERFACE_RETURN(-1, -EBADF);
 
@@ -452,7 +445,7 @@ PREPEND(_, SYSIO_INTERFACE_NAME(ipreadv))(int fd,
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER;
-	fil = _sysio_fd_find_capable(fd, O_WRONLY);
+	fil = _sysio_fd_find(fd);
 	if (!fil)
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF);
 
@@ -507,7 +500,7 @@ PREPEND(_, SYSIO_INTERFACE_NAME(preadv))(int fd,
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER;
-	fil = _sysio_fd_find_capable(fd, O_WRONLY);
+	fil = _sysio_fd_find(fd);
 	if (!fil)
 		SYSIO_INTERFACE_RETURN(-1, -EBADF);
 
@@ -557,7 +550,7 @@ PREPEND(_, SYSIO_INTERFACE_NAME(ipread))(int fd,
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER;
-	fil = _sysio_fd_find_capable(fd, O_WRONLY);
+	fil = _sysio_fd_find(fd);
 	if (!fil)
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF);
 
@@ -622,7 +615,7 @@ PREPEND(_, SYSIO_INTERFACE_NAME(pread))(int fd,
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER;
-	fil = _sysio_fd_find_capable(fd, O_WRONLY);
+	fil = _sysio_fd_find(fd);
 	if (!fil)
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF);
 
@@ -688,7 +681,7 @@ PREPEND(_, SYSIO_INTERFACE_NAME(ireadx))(int fd,
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER;
-	fil = _sysio_fd_find_capable(fd, O_WRONLY);
+	fil = _sysio_fd_find(fd);
 	if (!(fil && xtv_count))
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF);
 
@@ -723,7 +716,7 @@ SYSIO_INTERFACE_NAME(ireadx)(int fd,
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER;
-	fil = _sysio_fd_find_capable(fd, O_WRONLY);
+	fil = _sysio_fd_find(fd);
 	if (!(fil && xtv_count))
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF);
 
@@ -822,7 +815,7 @@ SYSIO_INTERFACE_NAME(iwritev)(int fd,
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER;
-	fil = _sysio_fd_find_capable(fd, O_RDONLY);
+	fil = _sysio_fd_find(fd);
 	if (!fil)
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF);
 
@@ -854,7 +847,7 @@ SYSIO_INTERFACE_NAME(writev)(int fd, const struct iovec *iov, int count)
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER;
-	fil = _sysio_fd_find_capable(fd, O_RDONLY);
+	fil = _sysio_fd_find(fd);
 	if (!fil)
 		SYSIO_INTERFACE_RETURN(-1, -EBADF);
 
@@ -890,7 +883,7 @@ SYSIO_INTERFACE_NAME(iwrite)(int fd, const void *buf, size_t count)
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER;
-	fil = _sysio_fd_find_capable(fd, O_RDONLY);
+	fil = _sysio_fd_find(fd);
 	if (!fil)
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF);
 
@@ -931,7 +924,7 @@ SYSIO_INTERFACE_NAME(write)(int fd, const void *buf, size_t count)
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER;
-	fil = _sysio_fd_find_capable(fd, O_RDONLY);
+	fil = _sysio_fd_find(fd);
 	if (!fil)
 		SYSIO_INTERFACE_RETURN(-1, -EBADF);
 
@@ -971,7 +964,7 @@ PREPEND(_, SYSIO_INTERFACE_NAME(ipwritev))(int fd,
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER;
-	fil = _sysio_fd_find_capable(fd, O_RDONLY);
+	fil = _sysio_fd_find(fd);
 	if (!fil)
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF);
 
@@ -1026,7 +1019,7 @@ PREPEND(_, SYSIO_INTERFACE_NAME(pwritev))(int fd,
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER;
-	fil = _sysio_fd_find_capable(fd, O_RDONLY);
+	fil = _sysio_fd_find(fd);
 	if (!fil)
 		SYSIO_INTERFACE_RETURN(-1, -EBADF);
 
@@ -1076,7 +1069,7 @@ PREPEND(_, SYSIO_INTERFACE_NAME(ipwrite))(int fd,
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER;
-	fil = _sysio_fd_find_capable(fd, O_RDONLY);
+	fil = _sysio_fd_find(fd);
 	if (!fil)
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF);
 
@@ -1141,7 +1134,7 @@ PREPEND(_, SYSIO_INTERFACE_NAME(pwrite))(int fd,
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER;
-	fil = _sysio_fd_find_capable(fd, O_RDONLY);
+	fil = _sysio_fd_find(fd);
 	if (!fil)
 		SYSIO_INTERFACE_RETURN(-1, -EBADF);
 
@@ -1207,7 +1200,7 @@ PREPEND(_, SYSIO_INTERFACE_NAME(iwritex))(int fd,
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER;
-	fil = _sysio_fd_find_capable(fd, O_RDONLY);
+	fil = _sysio_fd_find(fd);
 	if (!(fil && xtv_count))
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF);
 
@@ -1242,7 +1235,7 @@ SYSIO_INTERFACE_NAME(iwritex)(int fd,
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER;
-	fil = _sysio_fd_find_capable(fd, O_RDONLY);
+	fil = _sysio_fd_find(fd);
 	if (!(fil && xtv_count))
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF);
 
