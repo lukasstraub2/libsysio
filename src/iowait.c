@@ -59,7 +59,7 @@ lookup_ioid(ioid_t ioid)
 
 	ioctx = _sysio_ioctx_find(ioid);
 	if (!ioctx)
-		errno = -EINVAL;
+		errno = EINVAL;
 	return ioctx;
 }
 
