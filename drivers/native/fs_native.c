@@ -1295,7 +1295,9 @@ out:
 static ssize_t
 dopio(void *buf, size_t count, _SYSIO_OFF_T off, struct native_io *nio)
 {
-#ifdef _LARGEFILE64_SOURCE
+#if defined(_LARGEFILE64_SOURCE) && \
+    defined(SYS_pread64) && \
+    defined(SYS_pwrite64)
 #define _NATIVE_SYSCALL_PREAD SYS_pread64
 #define _NATIVE_SYSCALL_PWRITE SYS_pwrite64
 #else
