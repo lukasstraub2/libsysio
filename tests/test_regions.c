@@ -267,7 +267,7 @@ main(int argc, char * const argv[])
 #endif
 		      (long )cc,
 #ifdef GO64
-		      off64
+		      (long long int)off64
 #else
 		      off
 #endif
