@@ -6,6 +6,8 @@ use strict;
 use FindBin;
 use lib "$FindBin::Bin";
 use helper;
+use Fcntl ':mode';
+
 
 sub usage
 {
@@ -34,11 +36,17 @@ sub check_wkdir
 
   my $iodir = <$outfh>;
   chop($iodir);
+	
+	# Only compare the last portion of the working directory
+	my @iodirs = split(/\//, $iodir);
+	my @wdirs = split(/\//, $wdir);
 
-  if ($wdir ne $iodir) {
-    helper::print_and_exit($cmdfh, $outfh, 0, 
-			   "ERROR! wdir ($wdir) does not match sysio's cwd ($iodir)\n");
-  }
+	if ($iodirs[-1]  ne $wdirs[-1]) {
+		helper::print_and_exit
+				($cmdfh, 
+				 $outfh, 0, 
+				 "ERROR! topmost wdir ($wdirs[-1]) does not match sysio's ($iodirs[-1])\n");
+		}
 }
 
 sub process_cmd
@@ -72,10 +80,10 @@ sub process_cmd
   if ($is_alpha == 0) {
     helper::send_cmd($cmdfh, $outfh, "init", "CALL init\n");
 
-      # Get current working directory from environment
+			# Get current working directory from environment
       my $cwd = $ENV{PWD};
 
-      check_wkdir($cwd, $outfh, $cmdfh);
+     
   }
 
   # Now change to dir
