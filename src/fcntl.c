@@ -127,8 +127,11 @@ SYSIO_INTERFACE_NAME(fcntl)(int fd, int cmd, ...)
 				err = -EBADF;
 				goto out;
 			}
-			err = _sysio_fd_dup2(fd, (int )newfd);
-			rtn = !err ? (int )newfd : -1;
+			rtn = _sysio_fd_dup(fd, (int )newfd, 0);
+			if (rtn < 0) {
+				err = rtn;
+				rtn = -1;
+			}
 		}
 		break;
 	    default:

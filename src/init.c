@@ -597,7 +597,7 @@ do_open(char *args)
 			err = -ENOMEM;
 			break;
 		}
-		err = _sysio_fd_set(fil, fd);
+		err = _sysio_fd_set(fil, fd, 1);
 		if (err < 0)
 			break;
 		P_RELE(pno);
