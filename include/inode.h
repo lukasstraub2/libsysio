@@ -134,7 +134,6 @@ struct inode {
 	i_immune			: 1,		/* immune from GC */
     	i_zombie			: 1;		/* stale inode */
     unsigned i_ref;                                     /* soft ref counter */
-    ino_t   i_num;                                      /* i-num (deprecate!) */
     mode_t  i_mode;                                     /* mode (see stat.h) */
     dev_t   i_rdev;					/* dev (if device) */
     struct inode_ops i_ops;                             /* operations */
@@ -147,12 +146,11 @@ struct inode {
 /*
  * Init an i-node record.
  */
-#define I_INIT(ino, fs, inum, mode, rdev, ops, fid, immunity, private) \
+#define I_INIT(ino, fs, mode, rdev, ops, fid, immunity, private) \
     do { \
         (ino)->i_immune = (immunity) ? 1 : 0; \
         (ino)->i_zombie = 0; \
         (ino)->i_ref = 0; \
-        (ino)->i_num = (inum); \
         (ino)->i_mode = (mode); \
         (ino)->i_rdev = (rdev); \
         (ino)->i_ops = *(ops); \
@@ -403,7 +401,6 @@ extern TAILQ_HEAD(pnodes_head, pnode) _sysio_pnodes;
 
 extern int _sysio_i_init(void);
 extern struct inode *_sysio_i_new(struct filesys *fs,
-                                  ino_t ino,
                                   struct file_identifier *fid,
                                   mode_t type,
                                   dev_t rdev,
@@ -411,7 +408,6 @@ extern struct inode *_sysio_i_new(struct filesys *fs,
                                   struct inode_ops *ops,
                                   void *private);
 extern struct inode *_sysio_i_find(struct filesys *fs,
-                                   ino_t ino,
                                    struct file_identifier *fid);
 extern void _sysio_i_gone(struct inode *ino);
 extern void _sysio_i_undead(struct inode *ino);

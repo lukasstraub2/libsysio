@@ -625,7 +625,6 @@ _sysio_incore_fsswop_mount(const char *source,
 	 */
 	rooti =
 	    _sysio_i_new(fs,
-			 icino->ici_st.st_ino,
 			 &icino->ici_fileid,
 			 icino->ici_st.st_mode,
 			 0,
@@ -827,7 +826,7 @@ _sysio_incore_dirop_lookup(struct pnode *pno,
 	fileid.fid_data = &de->d_ino;
 	fileid.fid_len = sizeof(de->d_ino);
 	ino =
-	    _sysio_i_find(ino->i_fs, de->d_ino, &fileid);
+	    _sysio_i_find(ino->i_fs, &fileid);
 #ifdef notdef
 	if (ino)
 		goto out;
@@ -848,7 +847,6 @@ _sysio_incore_dirop_lookup(struct pnode *pno,
 		abort();
 	ino =
 	    _sysio_i_new(ino->i_fs,
-			 icino->ici_st.st_ino,
 			 &icino->ici_fileid,
 			 icino->ici_st.st_mode,
 			 0,
@@ -1158,7 +1156,6 @@ _sysio_incore_dirop_mkdir(struct pnode *pno, mode_t mode)
 	 */
 	ino =
 	    _sysio_i_new(pno->p_parent->p_base->pb_ino->i_fs,
-			 stat.st_ino,
 			 &icino->ici_fileid,
 			 stat.st_mode,
 			 0,
@@ -1301,7 +1298,6 @@ incore_create(struct pnode *pno, struct intnl_stat *st)
 	 */
 	ino =
 	    _sysio_i_new(dino->i_fs,
-			 st->st_ino,
 			 &icino->ici_fileid,
 			 st->st_mode,
 			 st->st_rdev,
