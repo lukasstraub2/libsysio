@@ -107,10 +107,9 @@ _sysio_lseek(int fd, _SYSIO_OFF_T offset, int whence)
 #endif
 	pos = (fil->f_ino->i_ops.inop_pos)(fil->f_ino, pos);
 	if (pos < 0)
-		return pos;
+		SYSIO_INTERFACE_RETURN(pos, pos);
 	fil->f_pos = pos;
-
-	SYSIO_INTERFACE_RETURN(pos, -1);
+	SYSIO_INTERFACE_RETURN(pos, 0);
 }
 
 #if _LARGEFILE64_SOURCE
