@@ -248,8 +248,10 @@ char    *
 getwd(char *buf)
 {
 
-	if (!buf)
-		return -EFAULT;
+	if (!buf) {
+		errno = EFAULT;
+		return NULL;
+	}
 
 	return getcwd(buf, PATH_MAX);
 }
