@@ -782,10 +782,13 @@ _sysio_setattr(struct pnode *pno,
 	       unsigned mask,
 	       struct intnl_stat *stbuf)
 {
+	/* It is possible that pno is null (for ftruncate call). */
 
+	if (pno) {
 	assert(!(pno->p_base->pb_ino && ino) || pno->p_base->pb_ino == ino);
 	if (IS_RDONLY(pno, ino))
 		return -EROFS;
+	}
 	if (!ino && pno->p_base->pb_ino)
 		ino = pno->p_base->pb_ino;
 	return (*ino->i_ops.inop_setattr)(pno, ino, mask, stbuf);
