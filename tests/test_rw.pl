@@ -70,6 +70,7 @@ sub set_iovecs
 	my $VECLEN = $NUMVECS * 1024;
 
 	my $varname = "iovbuf$callnum";
+
 	# Get size of iovecs
 	my $cmdstr = '$iovsize = CALL sizeof iovec'."\n";
 	helper::send_cmd($cmdfh, $outfh, "sizeof", $cmdstr);
@@ -130,32 +131,73 @@ sub check_buf
 {
 
 	my ($cmdfh, $outfh, $bufsize, $readcmd) = @_;
+	my $i;
+	my $digit = 0;
+	my $offset = 0;
+	my $cmdstr;
 
-	my $cmdstr = 'CALL checkbuf $buf '. "1 $bufsize\n";
-	helper::send_cmd($cmdfh, $outfh, "checkbuf", $cmdstr);
-	my $res = helper::verify_cmd($cmdfh, $outfh, "checkbuf");
-	$res = oct($res);
+	for ($i =0; $i < 64; $i++) {
+		$cmdstr = 'CALL checkbuf $buf'. " 1024 $digit $offset\n";
+		helper::send_cmd($cmdfh, $outfh, "checkbuf", $cmdstr);
+		my $res = helper::verify_cmd($cmdfh, $outfh, "checkbuf");
+		$res = oct($res);
 
-	if ($res != 0) {
-		print STDOUT "Checkbuf returned $res\n";
-		helper::print_and_exit($cmdfh, $outfh, 1, "$readcmd did not return all 1's\n");
-	} 
+		if ($res != 0) {
+			print STDOUT "Checkbuf returned $res\n";
+			helper::print_and_exit($cmdfh, $outfh, 1, "$readcmd did not return all $digit 's\n");
+		} 
 	
+		$offset += 1024;
+		$digit++;
+		if ($digit == 10) {
+			$digit = 0;
+		}
+	}
+
 	# Now fill the buffer with 0s
-	$cmdstr = '$buf = CALL setbuf 1 '."$bufsize ".'$buf'."\n";
+	$cmdstr = '$buf = CALL setbuf 0 '."$bufsize ".'$buf'." 0\n";
   helper::send_cmd($cmdfh, $outfh, "setbuf", $cmdstr);
 	
 }
+
+sub fill_buf
+{
+	my ($cmdfh, $outfh) = @_;
+	my $i;
+	my $digit=0;
+	my $cmdstr;
+	my $offset = 0;
+
+	# Fill up the buffer with alternating digits
+	# from 0-9
+
+	for ($i=0; $i < 64 ; $i++) {
+		my $cmdstr = "CALL setbuf $digit 1024 ".'$buf'." $offset\n";
+		helper::send_cmd($cmdfh, $outfh, "setbuf", $cmdstr);		
+		$offset += 1024;
+		$digit++;
+		if ($digit == 10) {
+			$digit = 0;
+		}
+	}
+}
+
 sub do_rwcalls
 {
 		my ($cmdfh, $outfh, $bufsize) = @_;
 		my $IOID_FAIL = 0;
 		my $NUMVECS = 8;
 
+		# Initilize buffer
+		fill_buf($cmdfh, $outfh);
+
 		# write 64K bytes at pos 0
 		my $cmdstr = 'CALL write $fd $buf '."$bufsize\n";
 		helper::send_cmd($cmdfh, $outfh, "write", $cmdstr);
 		verify_result($cmdfh, $outfh, "write", $bufsize, "!=");
+
+		# Initilize buffer
+		fill_buf($cmdfh, $outfh);
 
 		# iwrite 64K bytes at pos 64K
 		$cmdstr = '$id1 = CALL iwrite $fd $buf '."$bufsize\n";
@@ -166,11 +208,17 @@ sub do_rwcalls
 		# Set up the iovecs
 		my $iovcnt = 0;
 		my $iovname = set_iovecs($cmdfh, $outfh, $iovcnt);
+
+		# Initilize buffer
+		fill_buf($cmdfh, $outfh);
 		
 		# writev 64K bytes using 8 iovecs at pos 128K
 		$cmdstr = 'CALL writev $fd $'."$iovname $NUMVECS\n";
 		helper::send_cmd($cmdfh, $outfh, "writev", $cmdstr);
 		verify_result($cmdfh, $outfh, "writev", $bufsize, "!=");
+
+		# Initilize buffer
+		fill_buf($cmdfh, $outfh);
 		
 		# iwritev 64K bytes using 8 iovecs at pos 192K
 		$cmdstr = '$id2 = CALL iwritev $fd $'."$iovname $NUMVECS\n";
@@ -178,12 +226,18 @@ sub do_rwcalls
 		verify_result($cmdfh, $outfh, "iwritev", $IOID_FAIL, "==");
 		do_iowait($cmdfh, $outfh, '$id2', "iwritev", $bufsize);
 
+		# Initilize buffer
+		fill_buf($cmdfh, $outfh);
+
 		# pwrite 64K bytes starting at pos 256K
 		my $offset = 256 * 1024;
 		$cmdstr = 'CALL pwrite $fd $buf '."$bufsize $offset\n";
 		helper::send_cmd($cmdfh, $outfh, "pwrite", $cmdstr);
 		verify_result($cmdfh, $outfh, "pwrite", $bufsize, "!=");
 		
+		# Initilize buffer
+		fill_buf($cmdfh, $outfh);
+
 		# ipwrite 64K bytes starting at pos 320K
 		$offset = 320 * 1024;
 		$cmdstr = '$id3 = CALL ipwrite $fd $buf '."$bufsize $offset\n";
@@ -193,11 +247,17 @@ sub do_rwcalls
 
 		$iovcnt++;
 
+		# Initilize buffer
+		fill_buf($cmdfh, $outfh);
+
 		# pwritev using 8 8K buffers at offset 384
 		$offset = 384 * 1024;
 		$cmdstr = 'CALL pwritev $fd $'."$iovname $NUMVECS $offset\n";
 		helper::send_cmd($cmdfh, $outfh, "pwritev", $cmdstr);
 		verify_result($cmdfh, $outfh, "pwritev", $bufsize, "!=");	
+
+		# Initilize buffer
+		fill_buf($cmdfh, $outfh);
 
 		# ipwritev using 8 8k buffers at offset 448
 		$offset = 448 * 1024;
@@ -211,6 +271,9 @@ sub do_rwcalls
 		my $xtvname = set_xtvecs($cmdfh, $outfh, $xtvcnt, 512 * 1024);
 
 		$iovcnt++;
+
+		# Initilize buffer
+		fill_buf($cmdfh, $outfh);
 		
 		# Call writex using 8 8k buffers at offset 512
 		$cmdstr = 'CALL writex $fd $'."$iovname $NUMVECS ".'$'."$xtvname 2\n";
@@ -225,6 +288,9 @@ sub do_rwcalls
 
 		$iovcnt++;
 
+		# Initilize buffer
+		fill_buf($cmdfh, $outfh);
+
 		$cmdstr = '$id5 = CALL iwritex $fd $'."$iovname $NUMVECS ".'$'."$xtvname 2\n";
 		helper::send_cmd($cmdfh, $outfh, "iwritex", $cmdstr);
 		verify_result($cmdfh, $outfh, "iwritex", $IOID_FAIL, "==");
@@ -238,7 +304,7 @@ sub do_rwcalls
 		helper::verify_cmd($cmdfh, $outfh, "sizeof xtvec");
 
 		# fill the buffer with 0's
-		$cmdstr = '$buf = CALL setbuf 0 '."$bufsize ".'$buf'."\n";
+		$cmdstr = '$buf = CALL setbuf 0 '."$bufsize ".'$buf'." 0\n";
 		helper::send_cmd($cmdfh, $outfh, "setbuf", $cmdstr);
 
 		# read 64K bytes from pos 0
@@ -332,7 +398,69 @@ sub do_rwcalls
 }
 
 
-		
+sub check_array
+{
+	my ($exp_digit, @arr) = @_;
+	my $exp_char;
+	my $pos = 0;
+
+	if ($exp_digit == 0) {
+		$exp_char = "\\0";
+	} elsif ($exp_digit < 7) {
+		$exp_char = "00".$exp_digit;
+	} elsif ($exp_digit == 7) {
+		$exp_char = "\\a";
+	} elsif ($exp_digit == 8) {
+		$exp_char = "\\b";
+	} elsif ($exp_digit == 9) {
+		$exp_char = "\\t";
+	} else {
+		print STDERR "Invalid expected digit $exp_digit\n";
+		return(1);
+	}
+
+	foreach my $str (@arr) {
+		if ($str ne $exp_char) {
+			print STDERR "At pos $pos got digit $str instead of $exp_char\n";
+			return(1);
+		}
+		$pos++;
+	}
+
+	return(0);
+}
+
+# Perform an od on the output and verify that the output makes
+# sense
+sub od_verify
+{
+	my ($cmdfh, $outfh, $file) = @_;
+	my $exp_digit = 0;
+
+	# Do an od in order to verify the contents of the file
+	system("od -c $file > tmp.out.$$");
+	open(ODFILE, "<tmp.out.$$") || 
+			helper::print_and_exit($cmdfh, $outfh, 1, "Unable to open tmp.out.$$\n");
+
+	while (<ODFILE>) {
+		if (/^\*/) {
+			# Do nothing...
+		} else {
+			my ($lineno, @nums) = split($_);
+			if (check_array($exp_digit, @nums) != 0) {
+				helper::print_and_exit($cmdfh, $outfh, 1, "At line $lineno, got unexpected result\n");
+			}
+			if ($exp_digit < 9) {
+				$exp_digit ++;
+			} else {
+				$exp_digit = 0;
+			}
+		}
+	}
+
+	close(ODFILE);
+}
+
 sub process_cmd
 {
   my ($file, $is_alpha) = @_;
@@ -375,30 +503,17 @@ sub process_cmd
   $cmdstr = '$buf = ALLOC '."$bufsize\n";
   helper::send_cmd($cmdfh, $outfh, "ALLOC", $cmdstr);
 
-	# Fill it with 1's
-	$cmdstr = '$buf = CALL setbuf 1 '."$bufsize ".'$buf'."\n";
-  helper::send_cmd($cmdfh, $outfh, "setbuf", $cmdstr);
 
 	do_rwcalls($cmdfh, $outfh, $bufsize);
-
-	# Do an od and make sure that only 1's are in the file
-	
-	# This is what it should return:
-	my $cmpstr = "0000000 001 001 001 001 001 001 001 001 001 001 001 001 001 001 001 001\n";
-	$cmpstr .= "*\n";
-	$cmpstr .= "2400000";
-
-	my $res = `od -c $file`;
-	chop($res);
-	if ($cmpstr ne $res) {
-		helper::print_and_exit($cmdfh, $outfh, 1, "od results indicate a ch other than 1\n");
-	}
 
   # Clean up
   $cmdstr = 'CALL close $fd'."\n";
   helper::send_cmd($cmdfh, $outfh, "close", $cmdstr);
-	system("rm -f $file");
 
+	# Verify it worked
+	od_verify($cmdfh, $outfh, $file);
+
+	system("rm -f $file");
   helper::print_and_exit($cmdfh, $outfh, 0, "rw test successful\n");
 }
 

@@ -425,11 +425,11 @@ int get_endian(int argc, char **argv)
 
 int do_setbuf(int argc, char **argv)
 {
-	int val, size, index;
+	int val, size, index, offset;
 	void *buf;
 
-	if (argc != 3) {
-		DBG(2, fprintf(outfp, "Need val, size, and buffer for setbuf\n"));
+	if (argc != 4) {
+		DBG(2, fprintf(outfp, "Need val, size, buffer, and offset for setbuf\n"));
 		return INVALID_ARGS;
 	}
 	val = get_obj(argv[0]);
@@ -453,6 +453,15 @@ int do_setbuf(int argc, char **argv)
   }
 
   buf = buflist[index]->buf;
+
+	offset = get_obj(argv[3]);
+	
+	if (offset < 0) {
+    DBG(2, fprintf(outfp, "Unable to understand %s\n", argv[3]));
+    return INVALID_ARGS;
+  }
+	
+	buf = (void *)((char *)buf +offset);
 
 	memset(buf, val, size);
 
@@ -2308,12 +2317,11 @@ int test_do_init_iovec(int argc, char **argv)
 	iov_ptr = (struct iovec *)(buflist[iov_index]->buf);	
 
 	iov_ptr[pos].iov_len = len;
-	iov_ptr[pos].iov_base = (void *)(base_ptr + (char)offset);
+	iov_ptr[pos].iov_base = (void *)(base_ptr + offset);
 	
 	DBG(3, fprintf(outfp, "iov_ptr.len is %d and base is %p\n", 
 								 iov_ptr[pos].iov_len, iov_ptr[pos].iov_base));
-
-  my_errno = errno;
+   my_errno = errno;
   last_type = PTR;
 
 	return SUCCESS;
@@ -2630,11 +2638,11 @@ int test_do_ireadx(int argc, char **argv)
 
 int do_checkbuf(int argc, char **argv)
 {
-	 int size, val, index, i;
+	 int size, val, index, i, offset;
 	 int *ref_buf, *buf;
 	
-	if (argc != 3) {
-		DBG(2, fprintf(outfp, "Need buffer and val for checkbuf\n"));
+	if (argc != 4) {
+		DBG(2, fprintf(outfp, "Need buffer, val, and offset for checkbuf\n"));
 		return INVALID_ARGS;
 	}
 
@@ -2647,30 +2655,41 @@ int do_checkbuf(int argc, char **argv)
 
   buf = (int *)buflist[index]->buf;	
 
-	val = get_obj(argv[1]);
-	
-  if (val < 0) {
+
+	size = get_obj(argv[1]);
+
+	if (size < 0) {
     DBG(2, fprintf(outfp, "Unable to understand %s\n", argv[1]));
     return INVALID_ARGS;
   }
 
-	size = get_obj(argv[2]);
-
-	if (size < 0) {
+	val = get_obj(argv[2]);
+	
+  if (val < 0) {
     DBG(2, fprintf(outfp, "Unable to understand %s\n", argv[2]));
     return INVALID_ARGS;
   }
+
 	
+	offset = get_obj(argv[3]);
+	
+	if (offset < 0) {
+    DBG(2, fprintf(outfp, "Unable to understand %s\n", argv[3]));
+    return INVALID_ARGS;
+  }
+	
+
 	ref_buf = (int *)malloc(size);
 	memset((void *)ref_buf, val, size);
 
 	last_ret_val =0;
+	buf = (int *)((char *)buf + offset);
 	for (i=0; (unsigned)i < size/sizeof(int); i++) {
 		if (buf[i] != ref_buf[i]) {
 			DBG(2, fprintf(stderr, "At pos %d I found a 0x%08x instead of 0x%08x\n",
 										 i, buf[i], ref_buf[i]));
-			fprintf(stderr, "At pos %d I found a 0x%08x instead of 0x%08x\n",
-										 i, buf[i], ref_buf[i]);
+			fprintf(stderr, "At pos %d I found a 0x%08x instead of 0x%08x (val was %d)\n",
+										 i, buf[i], ref_buf[i], val);
 			last_ret_val = 1;
 			break;
 		}

@@ -48,7 +48,7 @@ void usage_setdebug()
 
 void usage_setbuf()
 {
-  fprintf(outfp, "setbuf val size buf: fill size bytes of buf with byte val\n");
+  fprintf(outfp, "setbuf [val] [size] [buf] [off]: fill size bytes of buf with byte val\n");
 }
 
 
@@ -542,7 +542,8 @@ void usage_ireadx()
 
 void usage_checkbuf()
 {
-	fprintf(outfp, "checkbuf buf size val: Checks to see if val is in first size bytes of buf\n");
+	fprintf(outfp, "checkbuf [buf] [size] [val] [off]: Staring at offset off, checks to see\n");
+	fprintf(outfp, "                                   if val is in first size bytes of buf\n");
 }
 
 void usage_exit()
