@@ -140,12 +140,13 @@ struct yod_inode_identifier {
  * system objects.
  */
 struct yod_inode {
+	unsigned ni_seekok		: 1;		/* can seek? */
 	struct yod_inode_identifier ni_ident;	        /* unique identifier */
 	struct file_identifier ni_fileid;		/* ditto */
 	int	ni_fd;					/* host fildes */
 	int	ni_oflags;				/* flags, from open */
 	unsigned ni_nopens;				/* soft ref count */
-	off_t	ni_fpos;				/* current pos */
+	_SYSIO_OFF_T ni_fpos;				/* current pos */
 };
 
 static int yod_inop_lookup(struct pnode *pno,
@@ -172,12 +173,9 @@ static int yod_inop_close(struct inode *ino);
 static int yod_inop_link(struct pnode *old, struct pnode *new);
 static int yod_inop_unlink(struct pnode *pno);
 static int yod_inop_rename(struct pnode *old, struct pnode *new);
-static int yod_inop_ipreadv(struct inode *ino,
-			       struct ioctx *ioctx);
-static int yod_inop_ipwritev(struct inode *ino,
-				struct ioctx *ioctx);
-#define yod_inop_pos(ino, off) \
-	(_SYSIO_OFF_T (*)(struct inode *, _SYSIO_OFF_T))_sysio_do_espipe
+static _SYSIO_OFF_T yod_inop_pos (struct inode *ino, _SYSIO_OFF_T off);  
+static int yod_inop_read(struct inode *ino, struct ioctx *ioctx);
+static int yod_inop_write(struct inode *ino, struct ioctx *ioctx);
 static int yod_inop_iodone(struct ioctx *ioctx);
 static int yod_inop_fcntl(struct inode *ino, int cmd, va_list ap);
 static int yod_inop_sync(struct inode *ino);
@@ -207,8 +205,8 @@ static struct inode_ops yod_i_ops = {
 	yod_inop_link,
 	yod_inop_unlink,
 	yod_inop_rename,
-	yod_inop_ipreadv,
-	yod_inop_ipwritev,
+	yod_inop_read,
+	yod_inop_write,
 	yod_inop_pos,
 	yod_inop_iodone,
 	yod_inop_fcntl,
@@ -895,6 +893,13 @@ yod_inop_open(struct pnode *pno, int flags, mode_t mode)
 	nino->ni_fpos = 0;
 	nino->ni_fd = fd;
 
+        /*
+         * Need to know whether we can seek on this
+         * descriptor.
+         */
+        nino->ni_seekok =
+            lseek_yod(nino->ni_fd, 0, SEEK_CUR) != 0 ? 0 : 1;
+
 	return 0;
 }
 
@@ -981,75 +986,55 @@ yod_inop_unlink(struct pnode *pno)
  * now.
  */
 static int
-doio(ssize_t (*f)(int, const struct iovec *, int),
-     struct inode *ino,
-     struct ioctx *ioctx)
+doio(ssize_t (*f)(void *, size_t, _SYSIO_OFF_T, struct yod_inode *),
+	struct ioctx *ioctx)
 {
-	struct yod_inode *nino = I2NI(ino);
-	loff_t	result;
+	struct yod_inode *nino = I2NI(ioctx->ioctx_ino);
 
-	assert(nino->ni_fd >= 0);
+	if (ioctx->ioctx_xtvlen != 1) {
+		/*
+		 * No scatter/gather supported in yod I/O
+		 */
+		return -EINVAL;
+	}
 
-	if ((ioctx->ioctx_iovlen && (int )ioctx->ioctx_iovlen < 0) ||
-		!(S_ISREG(ino->i_mode) ||
-                  S_ISCHR(ino->i_mode) ||
-		  S_ISSOCK(ino->i_mode) ||
-		  S_ISFIFO(ino->i_mode)))
-		    return -EINVAL;
-
-	/*
-	 * This implementation first positions the real system descriptor, then
-	 * performs the operation. This is silly because it's not atomic.
-	 *
-	 * An alternative, more complex, less efficient but atomic,
-	 * implementation might consider each entry of the iovec separately.
-	 * Then, the system implementations of the POSIX p{reaad,write} calls
-	 * could be used.
-	 *
-	 * Avoid the reposition call if we're already at the right place.
-	 * Allows us to access pipes and fifos.
-	 */
-	result = ioctx->ioctx_offset; 
-	if (ioctx->ioctx_offset != nino->ni_fpos) {
-	    	result = lseek_yod(nino->ni_fd,
-				ioctx->ioctx_offset,
-				SEEK_SET);
-		if (result == -1) {
-			ioctx->ioctx_cc = -1;
-			ioctx->ioctx_errno = errno;
-			goto out;
-		}
-		nino->ni_fpos = result;
-	}	
-	/*
-	 * Call the appropriate (read/write) IO function to
-	 * transfer the data now.
-	 */
 	ioctx->ioctx_cc =
-		(*f)(nino->ni_fd, ioctx->ioctx_iovec, ioctx->ioctx_iovlen);
-	if (ioctx->ioctx_cc < 0)
-		ioctx->ioctx_errno = errno;
-	if (ioctx->ioctx_cc > 0)
-		nino->ni_fpos += ioctx->ioctx_cc;
-out:
+		_sysio_doio(ioctx->ioctx_xtv, ioctx->ioctx_xtvlen,
+			    ioctx->ioctx_iov, ioctx->ioctx_iovlen,
+			    (ssize_t (*)(void *, size_t, _SYSIO_OFF_T, void *))f,
+			    nino);
+	if (ioctx->ioctx_cc < 0) {
+		ioctx->ioctx_errno = -ioctx->ioctx_cc;
+		ioctx->ioctx_cc = -1;
+		return -1;
+	}
+	nino->ni_fpos += ioctx->ioctx_cc;
 	ioctx->ioctx_done = 1;
 	return 0;
+}       
+
+static ssize_t
+yod_read_simple(void *buf,
+	 	size_t nbytes,
+		_SYSIO_OFF_T off,
+		struct yod_inode *nino)
+{
+	if (off != nino->ni_fpos) {
+		_SYSIO_OFF_T rtn;
+
+		rtn = lseek_yod(nino->ni_fd, off, SEEK_SET);
+	 	if (rtn < 0) 
+			return -1;
+		nino->ni_fpos = rtn;
+	}
+	return read_yod(nino->ni_fd, buf, nbytes);
 }
 
-/*
- * Helper function passed to doio(), above, to accomplish a real readv.
- */
-static ssize_t
-_readv(int fd, const struct iovec *vector, int count)
+static int
+yod_inop_read(struct inode *ino __IS_UNUSED, struct ioctx *ioctx)
 {
-	int i;
-	ssize_t total = 0;
 
-	for (i = 0; i < count; i++)
-		total += read_yod(fd,
-				  vector[i].iov_base, 
-				  vector[i].iov_len);
-	return total;
+	return doio(yod_read_simple, ioctx);
 }
 
 static int
@@ -1076,36 +1061,39 @@ out:
 	return err;
 }
 
-static int
-yod_inop_ipreadv(struct inode *ino,
-		    struct ioctx *ioctx)
-{
-
-	return doio(_readv, ino, ioctx);
-}
-
-/*
- * Helper function passed to doio(), above, to accomplish a real writev.
- */
 static ssize_t
-_writev(int fd, const struct iovec *vector, int count)
+yod_write_simple(void *buf,
+	 	size_t nbytes,
+		_SYSIO_OFF_T off,
+		struct yod_inode *nino)
 {
-	int i;
-	ssize_t total = 0;
-	
-	for (i = 0; i < count; i++)
-		total += write_yod(fd, 
-				   vector[i].iov_base, 
-				   vector[i].iov_len);
-	return total;
+
+	if (off != nino->ni_fpos) {
+		_SYSIO_OFF_T rtn;
+
+		rtn = lseek_yod(nino->ni_fd, off, SEEK_SET);
+	 	if (rtn < 0) 
+			return -1;
+		nino->ni_fpos = rtn;
+	}
+	return write_yod(nino->ni_fd, buf, nbytes);
 }
 
 static int
-yod_inop_ipwritev(struct inode *ino,
-		     struct ioctx *ioctx)
+yod_inop_write(struct inode *ino __IS_UNUSED, struct ioctx *ioctx)
 {
 
-	return doio(_writev, ino, ioctx);
+	return doio(yod_write_simple, ioctx);
+}
+
+static _SYSIO_OFF_T
+yod_inop_pos(struct inode *ino, _SYSIO_OFF_T off)
+{
+	struct yod_inode *nino = I2NI(ino);
+	int	err;
+
+	err = lseek_yod(nino->ni_fd, off, SEEK_SET);
+	return err < 0 ? err : off;
 }
 
 static int
