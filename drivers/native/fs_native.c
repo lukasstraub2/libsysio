@@ -1245,6 +1245,7 @@ doio(iof f,
 		nino->ni_fpos += ioctx->ioctx_cc;
 
 out:
+	ioctx->ioctx_done = 1;
 	return 0;
 }
 

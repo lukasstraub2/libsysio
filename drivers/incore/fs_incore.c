@@ -1502,6 +1502,8 @@ incore_doio(ssize_t (*f)(struct incore_inode *, off_t, char *, size_t),
 		ioctx->ioctx_errno = -cc;
 	}
 
+	ioctx->ioctx_done = 1;
+
 	return 0;
 }
 

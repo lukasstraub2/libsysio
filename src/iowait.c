@@ -75,7 +75,8 @@ iodone(ioid_t ioid)
 	if (!ioctx)
 		return -1;
 
-	return (*ioctx->ioctx_ino->i_ops.inop_iodone)(ioctx);
+	return (ioctx->ioctx_done ||
+		(*ioctx->ioctx_ino->i_ops.inop_iodone)(ioctx));
 }
 
 /*

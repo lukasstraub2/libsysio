@@ -172,7 +172,8 @@ _sysio_ioctx_wait(struct ioctx *ioctx)
 	/*
 	 * Wait for async operation to complete.
 	 */
-	while (!(*ioctx->ioctx_ino->i_ops.inop_iodone)(ioctx))
+	while (!(ioctx->ioctx_done ||
+		 (*ioctx->ioctx_ino->i_ops.inop_iodone)(ioctx)))
 		;
 
 	/*
@@ -197,19 +198,7 @@ _sysio_ioctx_wait(struct ioctx *ioctx)
 void
 _sysio_ioctx_complete(struct ioctx *ioctx)
 {
-#if 0
-	struct inode *ino;
-#endif
 	struct ioctx_callback *entry;
-
-#if 0
-	/*
-	 * Wait for IO to complete and remember completion values.
-	 */
-	ino = ioctx->ioctx_ino;
-	while (ino && !(*ino->i_ops.inop_iodone)(ioctx))
-		;
-#endif
 
 	/*
 	 * Run the call-back queue.

@@ -1001,6 +1001,7 @@ doio(ssize_t (*f)(int, const struct iovec *, int),
 			nino->ni_fpos += ioctx->ioctx_cc;
 	}
 
+	ioctx->ioctx_done = 1;
 	return 0;
 }
 
