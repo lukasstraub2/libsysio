@@ -227,6 +227,11 @@ readv(int fd, const struct iovec *iov, int count)
 	return iowait(ioid);
 }
 
+#if defined(BSD) || defined(REDSTORM)
+#undef _readv
+sysio_sym_weak_alias(readv, _readv)
+#endif
+
 ssize_t
 read(int fd, void *buf, size_t count)
 {
@@ -241,6 +246,11 @@ read(int fd, void *buf, size_t count)
 #ifdef __GLIBC__
 #undef __read
 sysio_sym_weak_alias(read, __read)
+#endif
+
+#if defined(BSD) || defined(REDSTORM)
+#undef _read
+sysio_sym_weak_alias(read, _read)
 #endif
 
 #if _LARGEFILE64_SOURCE

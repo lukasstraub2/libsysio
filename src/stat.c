@@ -108,6 +108,11 @@ __fstat(int fd, struct stat *buf)
 
 sysio_sym_weak_alias(__fstat, fstat)
 
+#if defined(BSD) || defined(REDSTORM)
+#undef _fstat
+sysio_sym_weak_alias(__fstat, _fstat)
+#endif
+
 int
 __xstat(int __ver, const char *__filename, struct stat *__stat_buf)
 {
@@ -147,6 +152,11 @@ __stat(const char *filename, struct stat *buf)
 }
 
 sysio_sym_weak_alias(__stat, stat)
+
+#if defined(BSD) || defined(REDSTORM)
+#undef _stat
+sysio_sym_weak_alias(__stat, _stat)
+#endif
 
 int
 __lxstat(int __ver, const char *__filename, struct stat *__stat_buf)
@@ -188,3 +198,7 @@ __lstat(const char *filename, struct stat *buf)
 
 sysio_sym_weak_alias(__lstat, lstat)
 
+#if defined(BSD) || defined(REDSTORM)
+#undef _lstat
+sysio_sym_weak_alias(__lstat, _lstat)
+#endif

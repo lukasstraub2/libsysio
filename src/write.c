@@ -229,6 +229,11 @@ writev(int fd, const struct iovec *iov, int count)
 	return iowait(ioid);
 }
 
+#if defined(BSD) || defined(REDSTORM)
+#undef _writev
+sysio_sym_weak_alias(writev, _writev)
+#endif
+
 ssize_t
 write(int fd, const void *buf, size_t count)
 {
@@ -243,6 +248,11 @@ write(int fd, const void *buf, size_t count)
 #ifdef __GLIBC__
 #undef __write
 sysio_sym_weak_alias(write, __write)
+#endif
+
+#if defined(BSD) || defined(REDSTORM)
+#undef _write
+sysio_sym_weak_alias(write, _write)
 #endif
 
 #if _LARGEFILE64_SOURCE

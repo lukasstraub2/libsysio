@@ -83,3 +83,8 @@ out:
 #undef __ioctl
 sysio_sym_weak_alias(ioctl, __ioctl)
 #endif
+
+#if defined(BSD) || defined(REDSTORM)
+#undef _ioctl
+sysio_sym_weak_alias(ioctl, _ioctl)
+#endif

@@ -216,6 +216,11 @@ sysio_sym_weak_alias(open, open64)
 sysio_sym_weak_alias(open, __open64)
 #endif
 
+#if defined(BSD) || defined(REDSTORM)
+#undef _open
+sysio_sym_weak_alias(open, _open)
+#endif
+
 int
 close(int fd)
 {
@@ -232,6 +237,11 @@ close(int fd)
 sysio_sym_weak_alias(close, __close)
 #endif
 
+#if defined(BSD) || defined(REDSTORM)
+#undef _close
+sysio_sym_weak_alias(close, _close)
+#endif
+
 int
 creat(const char *path, mode_t mode)
 {
@@ -246,6 +256,11 @@ sysio_sym_weak_alias(creat, __creat)
 sysio_sym_weak_alias(creat, creat64)
 #undef __creat64
 sysio_sym_weak_alias(creat, __creat64)
+#endif
+
+#if defined(BSD) || defined(REDSTORM)
+#undef _creat
+sysio_sym_weak_alias(creat, _creat)
 #endif
 
 mode_t

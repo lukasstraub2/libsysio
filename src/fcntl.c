@@ -102,3 +102,8 @@ out:
 #undef __fcntl
 sysio_sym_weak_alias(fcntl, __fcntl)
 #endif
+
+#if defined(BSD) || defined(REDSTORM)
+#undef _fcntl
+sysio_sym_weak_alias(fcntl, _fcntl)
+#endif

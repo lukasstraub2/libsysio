@@ -221,3 +221,8 @@ out:
 #else /* !defined(DIRENT64_IS_NATURAL) */
 sysio_sym_strong_alias(_getdirentries64, getdirentries)
 #endif
+
+#if defined(BSD) || defined(REDSTORM)
+#undef _getdirentries
+sysio_sym_weak_alias(getdirentries, _getdirentries)
+#endif
