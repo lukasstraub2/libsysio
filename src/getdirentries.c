@@ -99,11 +99,11 @@ getdirentries(int fd,
 
 #define _dbaselen	((size_t )&((struct dirent *)0)->d_name[0])
 
-#ifdef __GLIBC
+#ifdef __GLIBC__
 #define _dreclen(namlen) \
 	((_dbaselen + (namlen) + __alignof__ (struct dirent)) & \
 	 ~(__alignof__ (struct dirent) - 1))
-#else /* !define(__GLIBC__) */
+#else /* !defined(__GLIBC__) */
 #define _dreclen(namlen) \
 	_rndup(_dbaselen + (namlen) + 1, sizeof(int))
 #endif
@@ -230,11 +230,10 @@ out:
 sysio_sym_strong_alias(_getdirentries64, getdirentries)
 #endif
 
-#endif
-
 #ifdef REDSTORM
 #undef __getdirentries
 sysio_sym_weak_alias(getdirentries, __getdirentries)
+#endif
 #if defined(BSD) || defined(REDSTORM)
 #undef _getdirentries
 sysio_sym_weak_alias(getdirentries, _getdirentries)
