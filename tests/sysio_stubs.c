@@ -116,7 +116,7 @@ int test_do_fillbuff(int argc, char **argv)
   }
   buf = (char *)(buflist[index]->buf)+offset;
 
-  DBG(4, fprintf(outfp, "Buffer start is at %p\n", buflist[index]));
+  DBG(4, fprintf(outfp, "Buffer start is at %p\n", (void *)buflist[index]));
 
   typestr = argv[1];
   size = get_obj(argv[2]);
@@ -242,7 +242,7 @@ int test_do_printbuf(int argc, char **argv)
     index = mobj->obj;
 
     buf_st = buflist[index];
-    DBG(2, fprintf(outfp, "buf_st is %p:\n", buf_st));
+    DBG(2, fprintf(outfp, "buf_st is %p:\n", (void *)buf_st));
     buf = buf_st->buf;
     DBG(2, fprintf(outfp, "buf %s:\n", argv[0]));
     if (mobj->type == STR) {
@@ -337,7 +337,7 @@ int test_do_list(int argc, char **argv)
     return INVALID_ARGS;
   }
 
-  DBG(5,fprintf(outfp, "In test_do_list with args %p\n", argv));
+  DBG(5,fprintf(outfp, "In test_do_list with args %p\n", (void *)argv));
   if (!argv) {
     buf = getcwd(NULL, 0);
     DBG(4, fprintf(outfp, "Calling list with dir of %s\n", buf));
@@ -552,7 +552,7 @@ int get_buffer(int argc, char **argv)
   buf->len = size;
   buflist[next] = buf;
   DBG(3, fprintf(outfp, "Your buffer (%p) (%p) is at index %d\n",
-		 buf, buf->buf, next));
+		 (void *)buf, buf->buf, next));
   next++;
 
   last_type = PTR;
@@ -2418,7 +2418,7 @@ int test_do_writex(int argc, char **argv)
   }
 
   DBG(3, fprintf(outfp, "writex(fd: %d, iov: %p iov_cnt: %d, xtv: %p, xtv_cnt: %d\n",
-		 fd, iov, iov_count, xtv, xtv_count)); 
+		 fd, (void *)iov, iov_count, (void *)xtv, xtv_count)); 
 
   last_ret_val = writex(fd, iov, iov_count, xtv, xtv_count);
   if (last_ret_val < 0)
@@ -2484,7 +2484,7 @@ int test_do_iwritex(int argc, char **argv)
   }
 
   DBG(3, fprintf(outfp, "iwritex(fd: %d, iov: %p iov_cnt: %d, xtv: %p, xtv_cnt: %d\n",
-		 fd, iov, iov_count, xtv, xtv_count)); 
+		 fd, (void *)iov, iov_count, (void *)xtv, xtv_count)); 
 
   last_ret_val = (int) iwritex(fd, iov, iov_count, xtv, xtv_count);
   if (last_ret_val < 0)
@@ -2550,7 +2550,7 @@ int test_do_readx(int argc, char **argv)
   }
 
   DBG(3, fprintf(outfp, "readx(fd: %d, iov: %p iov_cnt: %d, xtv: %p, xtv_cnt: %d\n",
-		 fd, iov, iov_count, xtv, xtv_count)); 
+		 fd, (void *)iov, iov_count, (void *)xtv, xtv_count)); 
 
   last_ret_val = readx(fd, iov, iov_count, xtv, xtv_count);
   if (last_ret_val < 0)
@@ -2616,7 +2616,7 @@ int test_do_ireadx(int argc, char **argv)
   }
 
   DBG(3, fprintf(outfp, "ireadx(fd: %d, iov: %p iov_cnt: %d, xtv: %p, xtv_cnt: %d\n",
-		 fd, iov, iov_count, xtv, xtv_count)); 
+		 fd, (void *)iov, iov_count, (void *)xtv, xtv_count)); 
 
   last_ret_val = (int) ireadx(fd, iov, iov_count, xtv, xtv_count);
   if (last_ret_val < 0)
@@ -2665,7 +2665,7 @@ int do_checkbuf(int argc, char **argv)
 	memset((void *)ref_buf, val, size);
 
 	last_ret_val =0;
-	for (i=0; i < size/sizeof(int); i++) {
+	for (i=0; (unsigned)i < size/sizeof(int); i++) {
 		if (buf[i] != ref_buf[i]) {
 			DBG(2, fprintf(stderr, "At pos %d I found a 0x%08x instead of 0x%08x\n",
 										 i, buf[i], ref_buf[i]));

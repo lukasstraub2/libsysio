@@ -904,7 +904,7 @@ int get_constant_val(char **str_ptr, int type)
 		buf_ptr[j] = '\0';
 
 		DBG(3, fprintf(outfp, "Your buffer (%p) (%p) is at index %d\n",
-									 buf, buf->buf, next));
+									 (void *)buf, buf->buf, next));
 		next++;
 
 		last_type = PTR;

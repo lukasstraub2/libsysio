@@ -108,7 +108,7 @@ int sysio_list(char *path)
       
       sprintf(output, "%s\n", dp->d_name);
       cc -= dp->d_reclen;
-      dp = (void *)dp + dp->d_reclen;
+      dp = (struct dirent *)((char *)dp + dp->d_reclen);
       numfiles++;
     }
     printf("Out of inner loop\n");
@@ -730,7 +730,7 @@ int sysio_getdirentries(int fd, char *buf, size_t nbytes, off_t *basep)
 		     dp->d_reclen,
 		    (char )dp->d_type));
       err -= dp->d_reclen;
-      dp = (void *)dp + dp->d_reclen;
+      dp = (struct dirent *)((char *)dp + dp->d_reclen);
   }
 
   my_errno = errno;
