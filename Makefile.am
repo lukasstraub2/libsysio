@@ -1,34 +1,46 @@
+AUTOMAKE_OPTIONS=1.6
 
 if WITH_TESTS
-TESTS = tests
+TESTDIR = tests
 else
-TESTS =
+TESTDIR =
 endif
 
-if WITH_CPLANT_TESTS
-SUBDIRS = $(TESTS)
-else
-if WITH_CPLANT_YOD
-SUBDIRS = src drivers dev
-else
-SUBDIRS = src drivers dev $(TESTS)
-endif
-endif
+include $(top_srcdir)/src/module.mk 
+include $(top_srcdir)/include/module.mk
+include $(top_srcdir)/tests/module.mk
+include $(top_srcdir)/dev/stdfd/module.mk 
+include $(top_srcdir)/drivers/incore/module.mk 
+include $(top_srcdir)/drivers/native/module.mk 
+include $(top_srcdir)/drivers/yod/module.mk
 
-EXTRA_DIST = Rules.make \
-	include/dev.h include/file.h include/fs.h include/inode.h \
-	include/mount.h include/sysio.h include/sysio-symbols.h
+lib_LIBRARIES = ${LIBBUILD_DIR}/libsysio.a
 
-really-clean: maintainer-clean
+__LIBBUILD_DIR__libsysio_a_SOURCES = $(SRCDIR_SRCS) $(STDFD_SRCS) \
+	$(INCORE_SRCS) $(NATIVE_SRCS) $(YOD_SRCS)
+
+include $(top_srcdir)/Rules.make
+
+EXTRA_DIST = Rules.make $(TESTS_EXTRA) $(SRCDIR_EXTRA) \
+	$(INCLUDE_EXTRA) $(STDFD_EXTRA) $(INCORE_EXTRA) \
+	$(NATIVE_EXTRA) $(YOD_EXTRA)
+
+AM_CPPFLAGS += ${YOD_DRIVER_FLAGS}
+
+really-clean: testsclean maintainer-clean
 	-rm -rf autom4te-2.53.cache
 	-rm -rf .deps
-	-rm -f Makefile.in \
-		drivers/native/Makefile.in drivers/incore/Makefile.in \
-		drivers/yod/Makefile.in \
-		drivers/Makefile.in \
-		dev/stdfd/Makefile.in \
-		dev/Makefile.in \
-		src/Makefile.in tests/Makefile.in
+	-rm -f Makefile.in 
 	-rm -f compile depcomp INSTALL install-sh missing mkinstalldirs \
-		configure aclocal.m4
+		configure aclocal.m4 
 	-rm -f config.guess config.sub
+	-rm -rf $(LIBBUILD_DIR)
+	-rm -f libsysio*.tar.gz
+	cd $(TESTDIR); rm -rf Makefile Makefile.in .deps
+
+tests: $(lib_LIBRARIES) FORCE
+	cd $(TESTDIR); make
+testsclean: FORCE
+	cd $(TESTDIR); make clean
+clean: testsclean clean-am
+FORCE:

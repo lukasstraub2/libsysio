@@ -10,7 +10,8 @@ case "$host_os" in
 	;;
 esac
 
-AM_INIT_AUTOMAKE
+AM_INIT_AUTOMAKE([subdir-objects])
+AM_PROG_CC_C_O
 
 AC_PROG_CC
 AC_PROG_RANLIB
@@ -18,6 +19,25 @@ AC_PROG_MAKE_SET
 AC_HEADER_STDC
 AC_HEADER_STAT
 AC_HEADER_TIME
+
+have_lib_dir=yes;
+AC_ARG_WITH(lib-dir,
+  AC_HELP_STRING([--with-lib-dir=<sysio lib build directory>],
+  [directory for sysio library]),
+  [     case "${withval}" in
+         "yes"|"no"|"") have_lib_dir=no ;;
+         *) LIBBUILD_DIR=${withval};
+            test -d ${LIBBUILD_DIR} || mkdir ${LIBBUILD_DIR} ||
+                have_lib_dir=no;;
+        esac;],
+  [ LIBBUILD_DIR=`pwd`/lib;
+    test -d ${LIBBUILD_DIR} || mkdir ${LIBBUILD_DIR} || have_lib_dir=no;])
+if test x${have_lib_dir} == xyes; then
+  echo "Using sysio library directory ${LIBBUILD_DIR}"
+else
+  AC_MSG_ERROR(Need writeable path to sysio library directory ${LIBBUILD_DIR})
+fi
+AC_SUBST(LIBBUILD_DIR)
 
 AC_ARG_WITH(native_driver,
   AC_HELP_STRING([--with-native-driver],[build native test driver]),
@@ -367,12 +387,5 @@ fi
 
 AC_OUTPUT(
 	Makefile
-	src/Makefile
-	drivers/Makefile
-	drivers/native/Makefile
-	drivers/incore/Makefile
-	drivers/yod/Makefile
-	dev/Makefile
-	dev/stdfd/Makefile
 	tests/Makefile)
 
