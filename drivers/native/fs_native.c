@@ -330,6 +330,7 @@ native_i_new(struct filesys *fs, struct intnl_stat *buf)
 			 buf->st_mode,			/* all of the bits! */
 #endif
 			 0,
+			 0,
 			 &native_i_ops,
 			 nino);
 	if (!ino)
