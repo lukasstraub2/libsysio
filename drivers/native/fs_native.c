@@ -153,7 +153,7 @@ static struct inode_ops native_i_ops = {
 
 static int native_fsswop_mount(const char *source,
 			       unsigned flags,
-			       void *data,
+			       const void *data,
 			       struct pnode *tocover,
 			       struct mount **mntp);
 
@@ -356,7 +356,7 @@ error:
 static int
 native_fsswop_mount(const char *source,
 		    unsigned flags,
-		    void *data __IS_UNUSED,
+		    const void *data __IS_UNUSED,
 		    struct pnode *tocover,
 		    struct mount **mntp)
 {

@@ -73,5 +73,5 @@ extern int _sysio_do_unmount(struct mount *fs);
 extern int _sysio_mount_root(const char *source,
 			     const char *type,
 			     unsigned flags,
-			     void *data);
+			     const void *data);
 extern int _sysio_unmount_all(void);

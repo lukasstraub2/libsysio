@@ -56,7 +56,7 @@ struct mount;
 struct fssw_ops {
 	int	(*fsswop_mount)(const char *source,
 				unsigned flags,
-				void *data,
+				const void *data,
 				struct pnode *tocover,
 				struct mount **mntp);
 };
