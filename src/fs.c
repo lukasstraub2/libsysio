@@ -1,4 +1,3 @@
-
 /*
  *    This Cplant(TM) source code is the property of Sandia National
  *    Laboratories.
