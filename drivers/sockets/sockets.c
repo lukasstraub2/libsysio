@@ -236,7 +236,7 @@ sockets_inop_write(struct inode *ino,
 }
 
 static _SYSIO_OFF_T
-sockets_inop_pos(struct inode *ino, _SYSIO_OFF_T off)
+sockets_inop_pos(struct inode *ino __IS_UNUSED, _SYSIO_OFF_T off __IS_UNUSED)
 {
 	return -EINVAL;
 }
@@ -394,7 +394,11 @@ socket(int domain, int type, int protocol)
 		goto error;
 	}
 
-	err = _sysio_fd_set(fil, ski->ski_fd);
+#if defined(LUSTRE_HACK) && LUSTRE_HACK
+	err = _sysio_fd_set(fil, ski->ski_fd, 1);
+#else
+	err = _sysio_fd_set(fil, -1, 0);
+#endif
 	if (err < 0)
 		goto error;
 
@@ -458,7 +462,11 @@ accept(int s, struct sockaddr *addr, socklen_t *addrlen)
 		goto error;
 	}
 
+#if defined(LUSTRE_HACK) && LUSTRE_HACK
 	err = _sysio_fd_set(nfil, ski->ski_fd);
+#else
+	err = _sysio_fd_set(nfil, -1, 0);
+#endif
 	if (err < 0)
 		goto error;
 
