@@ -146,24 +146,20 @@ fd_grow(size_t n)
 }
 
 /*
- * Allocate file descriptor.
+ * Find a free slot in the open files table.
  */
-int
-_sysio_fd_alloc(struct file *fil)
+static int
+find_free_fildes()
 {
 	size_t	n;
 	int	err;
 	struct file **filp;
 
-	/*
-	 * Find a slot in the file descriptor table.
-	 */
 	for (n = 0, filp = _sysio_oftab;
 	     n < _sysio_oftab_size && *filp;
 	     n++, filp++)
 		;
 	if (n >= _sysio_oftab_size) {
-		n = _sysio_oftab_size;
 		err = fd_grow(n);
 		if (err)
 			return err;
@@ -171,7 +167,6 @@ _sysio_fd_alloc(struct file *fil)
 		assert(!*filp);
 	}
 
-	*filp = fil;
 	return n;
 }
 
@@ -219,8 +214,11 @@ _sysio_fd_set(struct file *fil, int fd)
 	/*
 	 * New fd < 0 => any available descriptor.
 	 */
-	if (fd < 0)
-		return _sysio_fd_alloc(fil);
+	if (fd < 0) {
+		fd = find_free_fildes();
+		if (fd < 0)
+			return fd;
+	}
 
 	if ((unsigned )fd >= _sysio_oftab_size) {
 		err = fd_grow(fd);

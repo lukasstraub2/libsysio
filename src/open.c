@@ -187,7 +187,7 @@ open(const char *path, int flags, ...)
 
 	P_RELE(pno);
 
-	return 0;
+	return err;
 
 error:
 	if (fil)
