@@ -46,8 +46,7 @@ if ((@ARGV > 1) && ($ARGV[$currarg++] eq "-alpha")){
 my $cwd = $ARGV[$currarg];
 
 # Get tests directory
-my $testdir = $0;
-$testdir =~ s/\/\w+.pl$//;
+my $testdir = $FindBin::Bin;
   
 eval {
     if ($is_alpha == 0) {

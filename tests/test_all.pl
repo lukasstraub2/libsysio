@@ -6,6 +6,8 @@
 #
 
 use strict;
+use FindBin;
+
 use Cwd 'abs_path';	    
 
 my $alpha_arg = "";
@@ -31,8 +33,7 @@ my $success = 0;
 my $cwd = $ENV{PWD};
 
 # Get tests directory
-my $testdir = $0;
-$testdir =~ s/\/\w+.pl$//;
+my $testdir = $FindBin::Bin;
 
 my $res;
 

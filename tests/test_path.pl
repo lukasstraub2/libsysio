@@ -87,8 +87,7 @@ sub process_cmd
   my $path;
   
   # Get tests directory
-  my $testdir = $0;
-  $testdir =~ s/\/\w+.pl$//;
+  my $testdir = $FindBin::Bin;
  
   eval {
     if ($isalpha == 0) {

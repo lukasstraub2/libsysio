@@ -58,8 +58,7 @@ sub process_cmd
   my ($src, $dest, $is_alpha) = @_;
   
   # Get tests directory
-  my $testdir = $0;
-  $testdir =~ s/\/\w+.pl$//;
+  my $testdir = $FindBin::Bin;
 
   eval {
       if ($is_alpha == 0) {

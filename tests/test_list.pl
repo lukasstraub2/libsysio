@@ -128,9 +128,8 @@ sub process_cmd
   my $size = 8192;
   my $done_files = 0;
 
-# Get tests directory
-my $testdir = $0;
-$testdir =~ s/\/\w+.pl$//;
+  # Get tests directory
+  my $testdir = $FindBin::Bin;
  
   eval {
       if ($is_alpha == 1) {
