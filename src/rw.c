@@ -689,11 +689,6 @@ PREPEND(_, SYSIO_INTERFACE_NAME(ireadx))(int fd,
 	if ((iov_count == 0) || (xtv_count == 0))
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EINVAL);
 
-#ifdef MAX_IOVEC
-	if ((iov_count >= MAX_IOVEC) ||	(xtv_count >= MAX_IOVEC))
-		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EINVAL);
-#endif
-
 	err =
 	    _sysio_iiox(IIOXOP_READ(fil->f_ino),
 			fil,
@@ -733,12 +728,6 @@ SYSIO_INTERFACE_NAME(ireadx)(int fd,
 	/* Perform a check on the iov_count and xtv_count */
 	if ((iov_count == 0) || (xtv_count == 0))
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EINVAL);
-
-#ifdef MAX_IOVEC
-	if ((iov_count >= MAX_IOVEC) ||	(xtv_count >= MAX_IOVEC))
-		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EINVAL);
-#endif
-
 
 	ixtv = ixtvent = malloc(xtv_count * sizeof(struct intnl_xtvec));
 	if (!ixtv)
