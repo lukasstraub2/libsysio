@@ -394,7 +394,7 @@ socket(int domain, int type, int protocol)
 		goto error;
 	}
 
-#if defined(LUSTRE_HACK) && LUSTRE_HACK
+#ifdef WITH_LUSTRE_HACK
 	err = _sysio_fd_set(fil, ski->ski_fd, 1);
 #else
 	err = _sysio_fd_set(fil, -1, 0);
@@ -462,7 +462,7 @@ accept(int s, struct sockaddr *addr, socklen_t *addrlen)
 		goto error;
 	}
 
-#if defined(LUSTRE_HACK) && LUSTRE_HACK
+#ifdef WITH_LUSTRE_HACK
 	err = _sysio_fd_set(nfil, ski->ski_fd);
 #else
 	err = _sysio_fd_set(nfil, -1, 0);
