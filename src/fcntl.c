@@ -133,7 +133,7 @@ SYSIO_INTERFACE_NAME(fcntl)(int fd, int cmd, ...)
 	}
 
 out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
+	SYSIO_INTERFACE_RETURN((err < 0) ? -1 : err, (err < 0) ? err : 0);
 }
 
 #ifdef __GLIBC__
