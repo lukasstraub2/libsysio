@@ -70,6 +70,10 @@ rmdir(const char *path)
 		err = -EROFS;
 		goto error;
 	}
+	if (pno->p_ref > 1) {
+		err = -EBUSY;
+		goto error;
+	}
 	err = pno->p_base->pb_ino->i_ops.inop_rmdir(pno);
 	if (err)
 		goto error;
