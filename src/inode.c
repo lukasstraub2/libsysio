@@ -957,3 +957,14 @@ _sysio_do_enosys()
 
 	return -ENOSYS;
 }
+
+
+/*
+ * Return -ENODEV
+ */
+int
+_sysio_do_enodev()
+{
+
+	return -ENODEV;
+}
