@@ -808,7 +808,7 @@ yod_inop_symlink(struct pnode *pno, const char *data)
 	if (!path)
 		return -ENOMEM;
 
-	err = symlink_yod(path, data);
+	err = symlink_yod(data, path);
 	free(path);
 	return err;
 }
