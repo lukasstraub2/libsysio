@@ -62,6 +62,7 @@
 #endif
 #ifdef _HAVE_STATVFS
 #include <sys/statvfs.h>
+#include <sys/statfs.h>
 #endif
 #include <utime.h>
 #include <sys/queue.h>

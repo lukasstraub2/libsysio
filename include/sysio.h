@@ -125,6 +125,7 @@ struct stat;
 #define INTNL_STATVFS_IS_NATURAL	1
 #endif
 struct statvfs;
+struct intnl_statvfs;
 #endif
 struct iovec;
 

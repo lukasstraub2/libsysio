@@ -76,7 +76,7 @@ out:
 }
 
 int
-fstatvfs(int fd, struct statvfs64 *buf)
+fstatvfs64(int fd, struct statvfs64 *buf)
 {
 	int	err;
 	struct file *filp;
