@@ -323,6 +323,8 @@ void
 _sysio_i_undead(struct inode *ino)
 {
 	
+	if (ino->i_zombie)
+		return;
 	LIST_REMOVE(ino, i_link);
 	ino->i_zombie = 1;
 }

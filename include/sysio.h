@@ -145,13 +145,40 @@ struct intnl_stat;
 
 struct pnode;
 
+#if DEFER_INIT_CWD
+extern const char *_sysio_init_cwd;
+#endif
+
 extern struct pnode *_sysio_cwd;
 
 extern mode_t _sysio_umask;
 
 extern int _sysio_init(void);
 extern void _sysio_shutdown(void);
+#if DEFER_INIT_CWD
+extern int _sysio_boot(const char *buf, const char *path);
+#else
 extern int _sysio_boot(const char *buf);
+#endif
+
+/*
+ * Option-value pair information.
+ */
+struct option_value_info {
+	const char *ovi_name;					/* name */
+	char *ovi_value;					/* value */
+};
+
+extern const char * _sysio_get_token(const char *buf,
+				     int accepts,
+				     const char *delim,
+				     const char *ignore,
+				     char *tbuf);
+extern char * _sysio_get_args(char *buf, struct option_value_info *vec);
+
+#define _SYSIO_LOCAL_TIME()	_sysio_local_time()
+
+extern time_t _sysio_local_time(void);
 
 /*
  * SYSIO name label macros
@@ -302,7 +329,7 @@ extern int SYSIO_INTERFACE_NAME(umount)(const char *target);
 		return (rtn); \
 	} while(0) 
 
-/* syscall enter/leave hook functions  */
+/* Interface enter/leave hook functions  */
 #if 0
 extern void _sysio_sysenter();
 extern void _sysio_sysleave();

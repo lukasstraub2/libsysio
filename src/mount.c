@@ -258,6 +258,7 @@ _sysio_mount_root(const char *source,
 		return err;
 
 	_sysio_root = mnt->mnt_root;
+#if !DEFER_INIT_CWD
 	/*
 	 * It is very annoying to have to set the current working directory.
 	 * So... If it isn't set, make it the root now.
@@ -266,6 +267,7 @@ _sysio_mount_root(const char *source,
 		_sysio_cwd = _sysio_root;
 		P_REF(_sysio_cwd);
 	}
+#endif
 
 	return 0;
 }
@@ -575,7 +577,6 @@ _sysio_automount(struct pnode *mntpno)
 {
 	int	err;
 	struct inode *ino;
-	struct intnl_stat stbuf;
 	struct iovec iovec;
 	struct ioctx iocontext;
 	struct intnl_xtvec xtvec;
@@ -596,24 +597,21 @@ _sysio_automount(struct pnode *mntpno)
 	 * Read file content.
 	 */
 	ino = mntpno->p_base->pb_ino;
-	err = (*ino->i_ops.inop_getattr)(mntpno, ino, &stbuf);
-	if (err)
-		return err;
-	if (stbuf.st_size > 64 * 1024) {
+	if (ino->i_stbuf.st_size > 64 * 1024) {
 		/*
 		 * Let's be reasonable.
 		 */
 		return -EINVAL;
 	}
-	iovec.iov_base = malloc(stbuf.st_size + 1);
+	iovec.iov_base = malloc(ino->i_stbuf.st_size + 1);
 	if (!iovec.iov_base)
 		return -ENOMEM;
-	iovec.iov_len = stbuf.st_size;
+	iovec.iov_len = ino->i_stbuf.st_size;
 	err = _sysio_open(mntpno, O_RDONLY, 0);
 	if (err)
 		goto out;
 	xtvec.xtv_off = 0;
-	xtvec.xtv_len = stbuf.st_size;
+	xtvec.xtv_len = ino->i_stbuf.st_size;
 	IOCTX_INIT(&iocontext,
 		   1,
 		   0,

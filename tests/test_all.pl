@@ -73,6 +73,15 @@ $ENV{$namespace_env} = "\
 my $res;
 
 if ($use_system == 1) {
+	# Test for tmp_dir.  If it exists, fail 
+	# The tmp_dir should be removed after a successful
+	# test run, but is kept if anything fails
+	if (-e "$cwd/tmp_dir") {
+		print STDERR "ERROR! tmp_dir already exists.\n";
+		print STDERR "Need to remove tmp_dir for test to run properly\n";
+		exit 1;
+	} 
+
   # Will use this directory...
   system("mkdir -p $cwd/tmp_dir");
 

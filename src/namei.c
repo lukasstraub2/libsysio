@@ -182,6 +182,27 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 		parent = nd->nd_root;
 	}
 
+#if DEFER_INIT_CWD
+	if (!parent) {
+		const char *icwd;
+
+		if (!_sysio_init_cwd)
+			abort();
+
+		/*
+		 * Finally have to set the curretn working directory. We can
+		 * not tolerate errors here or else risk leaving the process
+		 * in a very unexpected location. We abort then unless all goes
+		 * well.
+		 */
+		icwd = _sysio_init_cwd;
+		_sysio_init_cwd = NULL;
+		if (_sysio_namei(NULL, icwd, 0, NULL, &parent) != 0 ||
+		    _sysio_p_chdir(parent) != 0)
+			abort();
+	}
+#endif
+
 	/*
 	 * (Re)Validate the parent.
 	 */
