@@ -54,9 +54,11 @@
 #include "inode.h"
 #include "file.h"
 
+#ifndef REDSTORM
 #undef fstat64
 #undef stat64
 #undef lstat64
+#endif
 
 #undef __fxstat64
 #undef __xstat64
@@ -88,6 +90,7 @@ out:
 	return err;
 }
 
+#ifndef REDSTORM
 int
 fstat64(int fd, struct stat64 *buf)
 {
@@ -99,6 +102,7 @@ fstat64(int fd, struct stat64 *buf)
 	SYSIO_LEAVE;
 	return rc;
 }
+#endif
 
 int
 __xstat64(int __ver, const char *__filename, struct stat64 *__stat_buf)
@@ -129,6 +133,7 @@ out:
 	return err;
 }
 
+#ifndef REDSTORM
 int
 stat64(const char *filename, struct stat64 *buf)
 {
@@ -140,6 +145,7 @@ stat64(const char *filename, struct stat64 *buf)
 	SYSIO_LEAVE;
 	return rc;
 }
+#endif
 
 int
 __lxstat64(int __ver, const char *__filename, struct stat64 *__stat_buf)
@@ -170,6 +176,7 @@ out:
 	return err;
 }
 
+#ifndef REDSTORM
 int
 lstat64(const char *filename, struct stat64 *buf)
 {
@@ -181,4 +188,5 @@ lstat64(const char *filename, struct stat64 *buf)
 	SYSIO_LEAVE;
 	return rc;
 }
+#endif
 #endif /* !_LARGEFILE64_SOURCE */

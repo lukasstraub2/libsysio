@@ -54,9 +54,11 @@
 
 #include "sysio-symbols.h"
 
+#ifndef REDSTORM
 #undef fstat
 #undef stat
 #undef lstat
+#endif
 
 #undef __fxstat
 #undef __xstat
@@ -131,6 +133,7 @@ out:
 sysio_sym_weak_alias(__fxstat, _fxstat)
 #endif
 
+#ifndef REDSTORM
 static int
 __fstat(int fd, struct stat *buf)
 {
@@ -148,6 +151,7 @@ sysio_sym_weak_alias(__fstat, fstat)
 #ifdef BSD
 #undef _fstat
 sysio_sym_weak_alias(__fstat, _fstat)
+#endif
 #endif
 
 int
@@ -199,6 +203,7 @@ out:
 sysio_sym_weak_alias(__xstat, _xstat)
 #endif
 
+#ifndef REDSTORM
 static int
 __stat(const char *filename, struct stat *buf)
 {
@@ -216,6 +221,7 @@ sysio_sym_weak_alias(__stat, stat)
 #ifdef BSD
 #undef _stat
 sysio_sym_weak_alias(__stat, _stat)
+#endif
 #endif
 
 int
@@ -267,6 +273,7 @@ out:
 sysio_sym_weak_alias(__lxstat, _lxstat)
 #endif
 
+#ifndef REDSTORM
 static int
 __lstat(const char *filename, struct stat *buf)
 {
@@ -284,4 +291,5 @@ sysio_sym_weak_alias(__lstat, lstat)
 #ifdef BSD
 #undef _lstat
 sysio_sym_weak_alias(__lstat, _lstat)
+#endif
 #endif
