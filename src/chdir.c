@@ -154,7 +154,7 @@ _sysio_p_path(struct pnode *pno, char **buf, size_t size)
 
 	cur = pno;
 
-	if (!size)
+	if (!size && buf && *buf)
 		return -EINVAL;
 
 	/*
