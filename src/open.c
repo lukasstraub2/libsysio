@@ -102,7 +102,6 @@ _sysio_open(struct pnode *pno, int flags, mode_t mode)
 			      ? (*ino->i_ops.inop_open)(pno, flags, mode)
 			      : -EROFS;
 		}
-		P_RELE(parent);
 	} else if ((flags & (O_CREAT|O_EXCL)) == (O_CREAT|O_EXCL))
 		err = -EEXIST;
 	else if (!ino)
