@@ -209,6 +209,19 @@ AC_MSG_RESULT($have__st_ino)
 if test x$have__st_ino = xyes; then
 	AC_DEFINE(HAVE__ST_INO)
 fi
+# Check for st_gen 
+#
+AC_MSG_CHECKING(for st_gen)
+AC_TRY_COMPILE([
+#include <sys/stat.h>],
+[struct stat st;
+st.st_gen = 0;],
+	have_st_gen=yes,
+	have_st_gen=no)
+AC_MSG_RESULT($have_st_gen)
+if test x$have_st_gen = xyes; then
+	AC_DEFINE(HAVE_GENERATION)
+fi
 
 AC_MSG_CHECKING(whether .text pseudo-op must be used)
 AC_CACHE_VAL(sysio_asm_dot_text, [dnl
