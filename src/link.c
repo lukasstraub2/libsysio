@@ -96,11 +96,11 @@ error2:
 	P_RELE(new);
 error1:
 	P_RELE(old);
+out:
 	if (err) {
 		errno = -err;
 		err = -1;
 	}
-out:
 	return err;
 }
 
