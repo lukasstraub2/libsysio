@@ -64,7 +64,7 @@ getdirentries(int fd, char *buf, size_t nbytes, off_t * __restrict basep)
 	off64_t	ibase;
 	ssize_t	cc;
 	struct dirent *dp, *nxtdp;
-	struct dirent64 *od64p, *d64p;
+	struct dirent64 *od64p = NULL, *d64p = NULL;
 	size_t	n;
 	size_t	reclen;
 	char	*cp;

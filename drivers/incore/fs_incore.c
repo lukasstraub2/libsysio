@@ -1024,7 +1024,7 @@ _sysio_incore_dirop_mkdir(struct pnode *pno, mode_t mode)
 	struct incore_inode *icino, *parent;
 	ino_t	inum;
 	int	err;
-	struct intnl_dirent *de;
+	struct intnl_dirent *de = NULL;
 	struct inode *ino;
 
 	ino = pno->p_parent->p_base->pb_ino;
@@ -1271,7 +1271,7 @@ incore_doio(ssize_t (*f)(struct incore_inode *, off_t, char *, size_t),
 	struct ioctx *ioctx;
 	const struct iovec *iov;
 	size_t	n;
-	ssize_t	cc;
+	ssize_t	cc = 0;
 
 	ioctx = _sysio_ioctx_new(ino, ioargs);
 	if (!ioctx)
