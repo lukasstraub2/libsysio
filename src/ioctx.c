@@ -495,6 +495,7 @@ _sysio_enumerate_iovec(const struct iovec *iov, size_t count,
 				return acc;
 			return cc;
 		}
+		off += cc;
 		limit -= cc;
 		remain = iov->iov_len - cc;
 		cc += acc;
