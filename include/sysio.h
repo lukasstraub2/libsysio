@@ -352,19 +352,28 @@ extern int SYSIO_INTERFACE_NAME(umount)(const char *target);
 
 /*
  * SYSIO interface frame macros
+ *
+ * + DISPLAY_BLOCK; Allocates storage on the stack for use by the set of
+ *	macros.
+ * + ENTER; Performs entry point work
+ * + RETURN; Returns a value and performs exit point work
+ *
+ * NB: For RETURN, the arguments are the return value and value for errno.
+ * If the value for errno is non-zero then that value, *negated*, is set
+ * into errno.
  */
-#define SYSIO_INTERFACE_DISPLAY_BLOCK                                  \
+#define SYSIO_INTERFACE_DISPLAY_BLOCK \
 	int _saved_errno;
-#define SYSIO_INTERFACE_ENTER                                          \
-	do {                                                           \
-		_saved_errno = errno;                                  \
-		SYSIO_ENTER;                                           \
+#define SYSIO_INTERFACE_ENTER \
+	do { \
+		_saved_errno = errno; \
+		SYSIO_ENTER; \
 	} while (0)
-#define SYSIO_INTERFACE_RETURN(rtn, err)                               \
-	do {                                                           \
-		SYSIO_LEAVE;                                           \
-		if (err == 0) errno = _saved_errno;                    \
-		return (rtn);                                          \
+#define SYSIO_INTERFACE_RETURN(rtn, err) \
+	do { \
+		SYSIO_LEAVE; \
+		errno = (err) ? -(err) : _saved_errno; \
+		return (rtn); \
 	} while(0) 
 
 /* syscall enter/leave hook functions  */
