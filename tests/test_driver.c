@@ -968,11 +968,6 @@ int main(int argc, char *argv[])
    */
   err = _test_sysio_startup();
   
-	/* Temp. hack until I do the right thing to fix this...*/
-	open("/dev/stdin",O_RDONLY); 
-	open("/dev/stdout",O_WRONLY); 
-	open("/dev/stderr",O_WRONLY);
- 
   infp = stdin;
   outfp = stdout;
 
