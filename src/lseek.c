@@ -89,6 +89,7 @@ _sysio_lseek(int fd, off64_t offset, int whence)
 		break;
 	default:
 		err = -EINVAL;
+		goto out;
 	}
 
 	if (off < 0)
