@@ -18,4 +18,4 @@ really-clean: maintainer-clean
 		src/Makefile.in tests/Makefile.in
 	-rm -f compile depcomp INSTALL install-sh missing mkinstalldirs \
 		configure aclocal.m4
-	-rm -f config.guess config.sub COPYING
+	-rm -f config.guess config.sub
