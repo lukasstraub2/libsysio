@@ -11,7 +11,7 @@ SRCDIR_SRCS = src/access.c src/chdir.c src/chmod.c \
 	src/mknod.c src/mount.c src/namei.c \
 	src/open.c src/rw.c src/rename.c \
 	src/rmdir.c src/stat64.c src/stat.c \
-	src/symlink.c \
+	src/symlink.c src/readlink.c \
 	src/truncate.c src/unlink.c src/utime.c
 if WITH_LUSTRE_HACK
 SRCDIR_SRCS += src/file_hack.c src/stdlib.c

@@ -149,6 +149,8 @@ statit(const char *path)
 	int	err;
 	struct stat stbuf;
 	char	t;
+	static char buf[4096];
+	ssize_t	cc;
 
 	/*
 	 * Get file attrs.
@@ -200,7 +202,17 @@ statit(const char *path)
 	/*
 	 * Print path and type.
 	 */
-	(void )printf("%s: %c\n", path, t);
+	if (S_ISLNK(stbuf.st_mode)) {
+		cc = readlink(path, buf, sizeof(buf));
+		if (cc < 0) {
+			perror(path);
+			return -1;
+		}
+	}
+	(void )printf("%s: %c", path, t);
+	if (S_ISLNK(stbuf.st_mode) && (size_t )cc < sizeof(buf))
+		(void )printf(" %.*s", cc, buf);
+	(void )putchar('\n');
 
 	return 0;
 }
