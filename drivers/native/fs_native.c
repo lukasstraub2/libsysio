@@ -1362,7 +1362,6 @@ native_inop_fcntl(struct inode *ino,
 		arg = va_arg(ap, long);
 		return syscall(SYS_fcntl, nino->ni_fd, cmd, arg);
 	default:
-		printf("uncatched cmd %d\n", cmd);
 		abort();
 	}
 	return -1;
