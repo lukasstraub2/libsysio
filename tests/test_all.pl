@@ -161,6 +161,17 @@ if ($res ne "Symlink test successful") {
   print "test_symlink finished successfully\n";
 }
 
+# Test r/w calls
+$res = `perl $testdir/test_rw.pl $alpha_arg $cwd/tmp_dir/tmp.foo`;
+chop($res);
+if ($res ne "rw test successful") {
+  print "rw test failed with message: $res\n";
+  $failures++;
+} else {
+  $success++;
+  print "rw test finished successfully\n";
+}
+
 print "$failures tests failed and $success tests succeeded\n";
 
 # cleanup

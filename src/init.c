@@ -52,6 +52,10 @@
 #include "file.h"
 #include "dev.h"
 
+#if ZERO_SUM_MEMORY
+#include "fs.h"
+#endif
+
 #ifdef STDFD_DEV
 #include "stdfd.h"
 #endif
@@ -113,4 +117,10 @@ _sysio_shutdown()
 	if (!(_sysio_fd_close_all() == 0 &&
 	      _sysio_unmount_all() == 0))
 			abort();
+
+#if ZERO_SUM_MEMORY
+	_sysio_fd_shutdown();
+	_sysio_i_shutdown();
+	_sysio_fssw_shutdown();
+#endif
 }

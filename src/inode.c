@@ -96,6 +96,24 @@ static size_t n_names = 0;
 static size_t max_names = (2 * NAMES_TABLE_LEN);
 
 /*
+ * Number of pnodes to grab per memory allocation when filling the
+ * free list.
+ */
+#define PNODES_PER_CHUNK ((8 * 1024) / sizeof(struct pnode) - 2)
+
+#if ZERO_SUM_MEMORY
+/*
+ * Allocation information for pnodes bulk allocation.
+ */
+struct pnodes_block {
+	LIST_ENTRY(pnodes_block) pnblk_links;
+	struct pnode pnblk_nodes[PNODES_PER_CHUNK];
+};
+
+static LIST_HEAD( ,pnodes_block) pnblocks;
+#endif
+
+/*
  * List of all path-nodes (aliases) referenced by any tree.
  */
 struct pnodes_head _sysio_pnodes;
@@ -124,6 +142,9 @@ _sysio_i_init()
 	for (i = 0; i < NAMES_TABLE_LEN; i++)
 		LIST_INIT(&names[i]);
 
+#if ZERO_SUM_MEMORY
+	LIST_INIT(&pnblocks);
+#endif
 	TAILQ_INIT(&_sysio_pnodes);
 	LIST_INIT(&free_pnodes);
 
@@ -205,6 +226,7 @@ _sysio_i_new(struct filesys *fs,
 {
 	struct inode *ino;
 	struct itable_entry *head;
+	struct inode_ops operations;
 
 	if (n_inodes > max_inodes) {
 		/*
@@ -217,6 +239,7 @@ _sysio_i_new(struct filesys *fs,
 	if (!ino)
 		return NULL;
 	ino->i_ops = *ops;
+	operations = *ops;
 	if (S_ISBLK(type) || S_ISCHR(type) || S_ISFIFO(type)) {
 		struct inode_ops *o;
 
@@ -225,15 +248,15 @@ _sysio_i_new(struct filesys *fs,
 		 * those from the device table.
 		 */
 		o = _sysio_dev_lookup(type, rdev);
-		ino->i_ops.inop_open = o->inop_open;
-		ino->i_ops.inop_close = o->inop_close;
-		ino->i_ops.inop_ipreadv = o->inop_ipreadv;
-		ino->i_ops.inop_ipwritev = o->inop_ipwritev;
-		ino->i_ops.inop_iodone = o->inop_iodone;
-		ino->i_ops.inop_datasync = o->inop_datasync;
-		ino->i_ops.inop_ioctl = o->inop_ioctl;
+		operations.inop_open = o->inop_open;
+		operations.inop_close = o->inop_close;
+		operations.inop_read = o->inop_read;
+		operations.inop_write = o->inop_write;
+		operations.inop_iodone = o->inop_iodone;
+		operations.inop_datasync = o->inop_datasync;
+		operations.inop_ioctl = o->inop_ioctl;
 	}
-	I_INIT(ino, fs, type, rdev, &ino->i_ops, fid, immunity, private);
+	I_INIT(ino, fs, type, rdev, &operations, fid, immunity, private);
 	ino->i_ref = 1;
 	TAILQ_INSERT_TAIL(&_sysio_inodes, ino, i_nodes);
 	head = &fs->fs_itbl[hash(fid) % FS_ITBLSIZ];
@@ -437,18 +460,45 @@ static void
 more_pnodes()
 {
 	size_t	n;
+#if ZERO_SUM_MEMORY
+	struct pnodes_block *pnblk;
+#endif
 	struct pnode *pno;
 
-	n = (8 * 1024) / sizeof(struct pnode);		/* numbers! */
-	assert(n);
-	pno = malloc(n * sizeof(struct pnode));
+#if ZERO_SUM_MEMORY
+	pnblk = malloc(sizeof(struct pnodes_block));
+	pno = NULL;
+	if (pnblk) {
+		LIST_INSERT_HEAD(&pnblocks, pnblk, pnblk_links);
+		pno = pnblk->pnblk_nodes;
+	}
+#else
+	pno = malloc(PNODES_PER_CHUNK * sizeof(struct pnode));
+#endif
 	if (!pno)
 		return;
+	n = PNODES_PER_CHUNK;
 	do {
 		LIST_INSERT_HEAD(&free_pnodes, pno, p_links);
 		pno++;
 	} while (--n);
 }
+
+#if ZERO_SUM_MEMORY
+/*
+ * Shutdown
+ */
+void
+_sysio_i_shutdown()
+{
+	struct pnodes_block *pnblk;
+
+	while ((pnblk = pnblocks.lh_first)) {
+		LIST_REMOVE(pnblk, pnblk_links);
+		free(pnblk);
+	}
+}
+#endif
 
 /*
  * Allocate, initialize and establish appropriate links for new path (alias)

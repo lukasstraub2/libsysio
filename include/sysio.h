@@ -45,6 +45,7 @@
  * System IO common information.
  */
 
+#include <limits.h>
 #include <stdarg.h>
 
 #ifndef _IOID_T_DEFINED
@@ -81,18 +82,27 @@ typedef void *ioid_t;
 
 #ifndef _LARGEFILE64_SOURCE
 /*
- * Not glibc. Define this ourselves.
+ * Not glibc I guess. Define this ourselves.
  */
 #define _LARGEFILE64_SOURCE		0
 #endif
 
 /*
- * Define internal file-offset type.
+ * Define internal file-offset type and it's maximum value.
  */
 #if _LARGEFILE64_SOURCE
 #define _SYSIO_OFF_T			off64_t
+#ifdef LLONG_MAX
+#define _SYSIO_OFF_T_MAX		(LLONG_MAX)
+#else
+/*
+ * Don't have LLONG_MAX before C99. We'll need to define it ourselves.
+ */
+#define _SYSIO_OFF_T_MAX		(9223372036854775807LL)
+#endif
 #else
 #define _SYSIO_OFF_T			off_t
+#define _SYSIO_OFF_T_MAX		LONG_MAX
 #endif
 
 /*
@@ -127,6 +137,18 @@ struct stat;
 struct statvfs;
 struct intnl_statvfs;
 #endif
+
+/*
+ * Internally, all file status is carried in the 64-bit capable
+ * structure.
+ */
+#if _LARGEFILE64_SOURCE
+#define intnl_xtvec xtvec64
+#else
+#define intnl_xtvec xtvec
+#endif
+struct intnl_xtvec;
+
 struct iovec;
 
 struct utimbuf;
@@ -219,10 +241,21 @@ extern int iodone(ioid_t ioid);
 extern ssize_t iowait(ioid_t ioid);
 extern int iodone(ioid_t ioid);
 extern ioid_t ipreadv(int fd, const struct iovec *iov, size_t count,
-		      _SYSIO_OFF_T offset);
-extern ioid_t ipread(int fd, void *buf, size_t count, _SYSIO_OFF_T offset);
+		      off_t offset);
+#if _LARGEFILE64_SOURCE
+extern ioid_t ipread64v(int fd, const struct iovec *iov, size_t count,
+			off64_t offset);
+#endif
+extern ioid_t ipread(int fd, void *buf, size_t count, off_t offset);
+#if _LARGEFILE64_SOURCE
+extern ioid_t ipread64(int fd, void *buf, size_t count, off64_t offset);
+#endif
 extern ssize_t preadv(int fd, const struct iovec *iov, size_t count,
-		      _SYSIO_OFF_T offset);
+		      off_t offset);
+#if _LARGEFILE64_SOURCE
+extern ssize_t pread64v(int fd, const struct iovec *iov, size_t count,
+			off64_t offset);
+#endif
 extern ssize_t pread(int fd, void *buf, size_t count, off_t offset);
 #if _LARGEFILE64_SOURCE
 extern ssize_t pread64(int fd, void *buf, size_t count, off64_t offset);
@@ -231,15 +264,22 @@ extern ioid_t ireadv(int fd, const struct iovec *iov, int count);
 extern ioid_t iread(int fd, void *buf, size_t count);
 extern ssize_t readv(int fd, const struct iovec *iov, int count);
 extern ssize_t read(int fd, void *buf, size_t count);
-#if _LARGEFILE64_SOURCE
-extern ssize_t read64(int fd, void *buf, size_t count);
-#endif
 extern ioid_t ipwritev(int fd, const struct iovec *iov, size_t count,
-		       _SYSIO_OFF_T offset);
-extern ioid_t ipwrite(int fd, const void *buf, size_t count,
-		      _SYSIO_OFF_T offset);
+		       off_t offset);
+#if _LARGEFILE64_SOURCE
+extern ioid_t ipwrite64v(int fd, const struct iovec *iov, size_t count,
+			 off64_t offset);
+#endif
+extern ioid_t ipwrite(int fd, const void *buf, size_t count, off_t offset);
+#if _LARGEFILE64_SOURCE
+extern ioid_t ipwrite64(int fd, const void *buf, size_t count, off64_t offset);
+#endif
 extern ssize_t pwritev(int fd, const struct iovec *iov, size_t count,
-		       _SYSIO_OFF_T offset);
+		       off_t offset);
+#if _LARGEFILE64_SOURCE
+extern ssize_t pwrite64v(int fd, const struct iovec *iov, size_t count,
+			 off64_t offset);
+#endif
 extern ssize_t pwrite(int fd, const void *buf, size_t count, off_t offset);
 #if _LARGEFILE64_SOURCE
 extern ssize_t pwrite64(int fd, const void *buf, size_t count, off64_t offset);
@@ -248,9 +288,6 @@ extern ioid_t iwritev(int fd, const struct iovec *iov, int count);
 extern ioid_t iwrite(int fd, const void *buf, size_t count);
 extern ssize_t writev(int fd, const struct iovec *iov, int count);
 extern ssize_t write(int fd, const void *buf, size_t count);
-#if _LARGEFILE64_SOURCE
-extern ssize_t write64(int fd, const void *buf, size_t count);
-#endif
 extern int mknod(const char *path, mode_t mode, dev_t dev);
 extern int utime(const char *path, const struct utimbuf *buf);
 extern int mount(const char *source, const char *target,

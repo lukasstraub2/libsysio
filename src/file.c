@@ -50,6 +50,7 @@
 #include "sysio.h"
 #include "file.h"
 #include "inode.h"
+#include "xtio.h"
 
 /*
  * Support for file IO.
@@ -99,12 +100,16 @@ _sysio_fgone(struct file *fil)
 void
 _sysio_fcompletio(struct ioctx *ioctx, struct file *fil)
 {
+	_SYSIO_OFF_T off;
 
-	if (ioctx->ioctx_errno)
+	if (ioctx->ioctx_cc <= 0)
 		return;
 
 	assert(ioctx->ioctx_ino == fil->f_ino);
-	fil->f_pos = ioctx->ioctx_offset + ioctx->ioctx_cc;
+	off = fil->f_pos + ioctx->ioctx_cc;
+	if (fil->f_pos && off <= fil->f_pos)
+		abort();
+	fil->f_pos = off;
 }
 
 /*
@@ -142,6 +147,16 @@ fd_grow(size_t n)
 		*filp++ = NULL;
 	return 0;
 }
+
+#if ZERO_SUM_MEMORY
+void
+_sysio_fd_shutdown()
+{
+
+	free(_sysio_oftab);
+	_sysio_oftab_size = 0;
+}
+#endif
 
 /*
  * Find a free slot in the open files table.

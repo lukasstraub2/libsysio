@@ -65,29 +65,23 @@ dup2(int oldfd, int newfd)
 	}
 
 	if (oldfd == newfd) {
-#ifdef REDSTORM
-#undef __dup2
-sysio_sym_weak_alias(dup2, __dup2)
-#endif
-
 		SYSIO_LEAVE;
 		return newfd;
 	}
 
 	rc = _sysio_fd_dup2(oldfd, newfd);
 	if (rc < 0) {
-
-#ifdef REDSTORM
-#undef __dup
-sysio_sym_weak_alias(dup, __dup)
-#endif
 		errno = -rc;
 		rc = -1;
 	}
-
 	SYSIO_LEAVE;
 	return rc;
 }
+
+#ifdef REDSTORM
+#undef __dup2
+sysio_sym_weak_alias(dup2, __dup2)
+#endif
 
 int
 dup(int oldfd)
@@ -109,4 +103,3 @@ dup(int oldfd)
 #undef __dup
 sysio_sym_weak_alias(dup, __dup)
 #endif
-

@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2003 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2004 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -51,16 +51,30 @@
 
 #include "sysio.h"
 #include "inode.h"
+#include "xtio.h"
 
 /*
  * Asynchronous IO context support.
  */
 
 /*
+ * Arguments to IO vector enumerator callback when used by _sysio_doio().
+ */
+struct doio_helper_args {
+	ssize_t (*f)(void *, size_t, _SYSIO_OFF_T, void *);	/* base func */
+	void	*arg;						/* caller arg */
+};
+
+/*
  * List of all outstanding (in-flight) asynch IO requests tracked
  * by the system.
  */
-LIST_HEAD( ,ioctx) aioq;
+static LIST_HEAD( ,ioctx) aioq;
+
+/*
+ * Free callback entry.
+ */
+#define cb_free(cb)		free(cb)
 
 /*
  * Initialization. Must be called before using any other routine in this
@@ -75,39 +89,44 @@ _sysio_ioctx_init()
 }
 
 /*
- * Allocate and initialisze a new IO context.
+ * Enter an IO context onto the async IO events queue.
+ */
+void
+_sysio_ioctx_enter(struct ioctx *ioctx)
+{
+
+	LIST_INSERT_HEAD(&aioq, ioctx, ioctx_link);
+}
+
+/*
+ * Allocate and initialize a new IO context.
  */
 struct ioctx *
 _sysio_ioctx_new(struct inode *ino,
 		 const struct iovec *iov,
 		 size_t iovlen,
-		 _SYSIO_OFF_T offset)
+		 const struct intnl_xtvec *xtv,
+		 size_t xtvlen)
 {
 	struct ioctx *ioctx;
 
-	ioctx =
-	    malloc(sizeof(struct ioctx) + iovlen * sizeof(struct iovec));
+	ioctx = malloc(sizeof(struct ioctx));
 	if (!ioctx)
 		return NULL;
 
 	I_REF(ino);
 
-	ioctx->ioctx_iovec = (void *)ioctx + sizeof(struct ioctx);
-	(void )memcpy((void *)ioctx->ioctx_iovec,
-		      iov,
-		      iovlen * sizeof(struct iovec));
 	IOCTX_INIT(ioctx,
 		   0,
 		   (ioid_t )ioctx,
 		   ino,
-		   ioctx->ioctx_iovec,
-		   iovlen,
-		   offset);
+		   iov, iovlen,
+		   xtv, xtvlen);
 
 	/*
 	 * Link request onto the outstanding requests queue.
 	 */
-	LIST_INSERT_HEAD(&aioq, ioctx, ioctx_link);
+	_sysio_ioctx_enter(ioctx);
 
 	return ioctx;
 }
@@ -166,7 +185,6 @@ _sysio_ioctx_find(ioid_t id)
 ssize_t
 _sysio_ioctx_wait(struct ioctx *ioctx)
 {
-	int	err;
 	ssize_t	cc;
 
 	/*
@@ -179,7 +197,6 @@ _sysio_ioctx_wait(struct ioctx *ioctx)
 	/*
 	 * Get status.
 	 */
-	err = 0;
 	cc = ioctx->ioctx_cc;
 	if (cc < 0)
 		cc = -ioctx->ioctx_errno;
@@ -190,6 +207,16 @@ _sysio_ioctx_wait(struct ioctx *ioctx)
 	_sysio_ioctx_complete(ioctx);
 
 	return cc;
+}
+
+/*
+ * Free callback entry.
+ */
+void
+_sysio_ioctx_cb_free(struct ioctx_callback *cb)
+{
+
+	cb_free(cb);
 }
 
 /*
@@ -206,17 +233,296 @@ _sysio_ioctx_complete(struct ioctx *ioctx)
 	while ((entry = ioctx->ioctx_cbq.tqh_first)) {
 		TAILQ_REMOVE(&ioctx->ioctx_cbq, entry, iocb_next);
 		(*entry->iocb_f)(ioctx, entry->iocb_data);
-		free(entry);
+		cb_free(entry);
 	}
-
-	if (ioctx->ioctx_fast)
-		return;
 
 	/*
 	 * Unlink from the file record's outstanding request queue.
 	 */
 	LIST_REMOVE(ioctx, ioctx_link);
 
+	if (ioctx->ioctx_fast)
+		return;
+
 	I_RELE(ioctx->ioctx_ino);
+
 	free(ioctx);
+}
+
+/*
+ * General help validating strided-IO vectors.
+ *
+ * A driver may call this to make sure underflow/overflow of an off_t can't
+ * occur and overflow of a ssize_t can't occur when writing. The sum
+ * of the reconciled transfer length is returned or some appropriate
+ * error depending on underflow/overflow.
+ *
+ * The following algorithm assumes:
+ *
+ * a) sizeof(size_t) >= sizeof(ssize_t)
+ * b) 2's complement arithmetic
+ * c) The compiler won't optimize away code because it's developers
+ *	believed that something with an undefined result in `C' can't happen.
+ */
+ssize_t
+_sysio_validx(const struct intnl_xtvec *xtv, size_t xtvlen,
+	      const struct iovec *iov, size_t iovlen,
+	      _SYSIO_OFF_T limit)
+{
+	ssize_t	acc, cc;
+	struct iovec iovec;
+	struct intnl_xtvec xtvec;
+	_SYSIO_OFF_T off;
+
+	if (!(xtvlen && iovlen))
+		return -EINVAL;
+
+	acc = 0;
+	xtvec.xtv_len = iovec.iov_len = 0;
+	do {
+		while (!xtvec.xtv_len) {
+			if (!xtvlen--)
+				break;
+			if (!xtv->xtv_len) {
+				xtv++;
+				continue;
+			}
+			xtvec = *xtv++;
+			if (xtvec.xtv_off < 0)
+				return -EINVAL;
+		}
+		if (!xtvec.xtv_len)
+			break;
+		do {
+			while (!iovec.iov_len) {
+				if (!iovlen--)
+					break;
+				if (!iov->iov_len) {
+					iov++;
+					continue;
+				}
+				iovec = *iov++;
+			}
+			if (!iovec.iov_len)
+				break;
+			cc = iovec.iov_len;
+			if (cc < 0)
+				return -EINVAL;
+			if ((size_t )cc > xtvec.xtv_len)
+				cc = xtvec.xtv_len;
+			xtvec.xtv_len -= cc;
+			iovec.iov_len -= cc;
+			off = xtvec.xtv_off + cc;
+			if (xtvec.xtv_off && off <= xtvec.xtv_off)
+				return off < 0 ? -EINVAL : -EOVERFLOW;
+			if (off > limit)
+				return -EFBIG;
+			xtvec.xtv_off = off;
+			cc += acc;
+			if (acc && (cc <= acc))
+				return -EINVAL;
+			acc = cc;
+		} while (xtvec.xtv_len && iovlen);
+	} while ((xtvlen || xtvec.xtv_len) && iovlen);
+	return acc;
+}
+
+/*
+ */
+ssize_t
+_sysio_enumerate_extents(const struct intnl_xtvec *xtv, size_t xtvlen,
+			 const struct iovec *iov, size_t iovlen,
+			 ssize_t (*f)(const struct iovec *, int,
+				      _SYSIO_OFF_T,
+				      ssize_t,
+				      void *),
+			 void *arg)
+{
+	ssize_t	acc, cc;
+	struct iovec iovec;
+	struct intnl_xtvec xtvec;
+	const struct iovec *start;
+	_SYSIO_OFF_T off;
+	size_t	n;
+
+	acc = 0;
+	iovec.iov_len = 0;
+	while (xtvlen) {
+		/*
+		 * Coalesce contiguous extent vector entries.
+		 */
+		off = xtvec.xtv_off = xtv->xtv_off;
+		off += xtvec.xtv_len = xtv->xtv_len;
+		while (++xtv, --xtvlen) {
+			if (off != xtv->xtv_off) {
+				/*
+				 * Not contiguous.
+				 */
+				break;
+			}
+			if (!xtv->xtv_len) {
+				/*
+				 * Zero length.
+				 */
+				continue;
+			}
+			off += xtv->xtv_len;
+			xtvec.xtv_len += xtv->xtv_len;
+		}
+		while (xtvec.xtv_len) {
+			if (iovec.iov_len) {
+				cc =
+				    (*f)(&iovec, 1,
+					 xtvec.xtv_off,
+					 xtvec.xtv_len,
+					 arg);
+				if (cc <= 0) {
+					if (acc)
+						return acc;
+					return cc;
+				}
+				cc += acc;
+				if (acc && cc <= acc)
+					abort();	/* paranoia */
+				acc = cc;
+				iovec.iov_base += cc;
+				iovec.iov_len -= cc;
+			} else {
+				start = iov;
+				n = xtvec.xtv_len;
+				do {
+					if (iov->iov_len > n) {
+						/*
+						 * That'll do.
+						 */
+						break;
+					}
+					n -= iov->iov_len;
+					iov++;
+				} while (--iovlen);
+				if (iov == start) {
+					iovec = *iov++;
+					if (iovec.iov_len > n)
+						iovec.iov_len = n;
+					continue;
+				}
+				cc =
+				    (*f)(start, iov - start,
+					 xtvec.xtv_off,
+					 xtvec.xtv_len - n,
+					 arg);
+				if (cc <= 0) {
+					if (acc)
+						return acc;
+					return cc;
+				}
+				cc += acc;
+				if (acc && cc <= acc)
+					abort();		/* paranoia */
+				acc = cc;
+			}
+			xtvec.xtv_off += cc;
+			xtvec.xtv_len -= cc;
+		}
+	}
+	return acc;
+}
+
+ssize_t
+_sysio_enumerate_iovec(const struct iovec *iov, size_t count,
+		       _SYSIO_OFF_T off,
+		       ssize_t limit,
+		       ssize_t (*f)(void *, size_t, _SYSIO_OFF_T, void *),
+		       void *arg)
+{
+	ssize_t	acc, cc;
+	size_t	n;
+	unsigned indx;
+	size_t	remain;
+
+	if (!count)
+		return -EINVAL;
+	assert(limit >= 0);
+	acc = 0;
+	n = limit;
+	for (indx = 0; indx < count; indx++) {
+		if (limit < 0 || iov[indx].iov_len < n) {
+			cc = (ssize_t )iov[indx].iov_len;
+			if (cc < 0)
+				return -EINVAL;
+		} else
+			cc = (ssize_t )n;
+		if (!cc)
+			continue;
+		n -= cc;
+		cc += acc;
+		if (acc && cc <= acc)
+			return -EINVAL;
+		acc = cc;
+	}
+	if (!acc)
+		return 0;
+	acc = 0;
+	do {
+		if (!iov->iov_len) {
+			iov++;
+			continue;
+		}
+		n =
+		    limit < 0 || iov[indx].iov_len < (size_t )limit
+		      ? iov[indx].iov_len
+		      : (size_t )limit;
+		cc = (*f)(iov->iov_base, n, off, arg);
+		if (cc <= 0) {
+			if (acc)
+				return acc;
+			return cc;
+		}
+		remain = iov->iov_len - cc;
+		cc += acc;
+		if (acc && cc <= acc)
+			abort();			/* bad driver! */
+		acc = cc;
+		if (remain)
+			break;				/* short/limited read */
+		iov++;
+	} while (--count);
+	return acc;
+}
+
+static ssize_t
+_sysio_doio_helper(const struct iovec *iov, int count,
+		   _SYSIO_OFF_T off,
+		   ssize_t limit,
+		   struct doio_helper_args *args)
+{
+
+	return _sysio_enumerate_iovec(iov, count,
+				      off, limit,
+				      args->f,
+				      args->arg);
+}
+
+/*
+ * A meta-driver for the whole strided-io process. Appropriate when
+ * the driver can't handle anything but simple p{read,write}-like
+ * interface.
+ */
+ssize_t
+_sysio_doio(const struct intnl_xtvec *xtv, size_t xtvlen,
+	    const struct iovec *iov, size_t iovlen,
+	    ssize_t (*f)(void *, size_t, _SYSIO_OFF_T, void *),
+	    void *arg)
+{
+	struct doio_helper_args arguments;
+
+	arguments.f = f;
+	arguments.arg = arg;
+	return _sysio_enumerate_extents(xtv, xtvlen,
+					iov, iovlen,
+					(ssize_t (*)(const struct iovec *, int,
+						     _SYSIO_OFF_T,
+						     ssize_t,
+						     void *))_sysio_doio_helper,
+					&arguments);
 }

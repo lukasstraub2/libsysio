@@ -85,10 +85,10 @@ out:
 		err = -1;
 	}
 	SYSIO_LEAVE;
+	return err;
+}
 
 #ifdef REDSTORM
 #undef __unlink
 sysio_sym_weak_alias(unlink, __unlink)
 #endif
-	return err;
-}

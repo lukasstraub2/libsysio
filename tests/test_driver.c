@@ -40,6 +40,7 @@ struct queue_t {
 struct cmd_t cmd_list[] = {
   {"alloc", get_buffer, usage_get_buffer},
   {"chdir", test_do_chdir, usage_chdir},
+  {"checkbuf", do_checkbuf, usage_checkbuf},
   {"chmod", test_do_chmod, usage_chmod},
   {"chown", test_do_chown, usage_chown},
   {"clear", test_do_clear, usage_clear},
@@ -62,6 +63,8 @@ struct cmd_t cmd_list[] = {
   {"getcwd", test_do_getcwd, usage_getcwd},
   {"getdirentries", test_do_getdirentries, usage_getdirentries},
   {"init", test_do_init, usage_init},
+  {"init_iovec", test_do_init_iovec, usage_init_iovec},
+  {"init_xtvec", test_do_init_xtvec, usage_init_xtvec}, 
   {"ioctl", test_do_ioctl, usage_ioctl},
   {"iodone", test_do_iodone, usage_iodone},
   {"iowait", test_do_iowait, usage_iowait},
@@ -71,8 +74,10 @@ struct cmd_t cmd_list[] = {
   {"ipwritev", test_do_ipwritev, usage_ipwritev},
   {"iread", test_do_iread, usage_iread},
   {"ireadv", test_do_ireadv, usage_ireadv},
+	{"ireadx", test_do_ireadx, usage_ireadx},
   {"iwrite", test_do_iwrite, usage_iwrite},
   {"iwritev", test_do_iwritev, usage_iwritev},
+  {"iwritex", test_do_iwritex, usage_iwritex},
   {"list", test_do_list, usage_list},
   {"lseek", test_do_lseek, usage_lseek},
   {"lstat", test_do_lstat, usage_lstat},
@@ -89,7 +94,9 @@ struct cmd_t cmd_list[] = {
   {"quit", test_do_exit, usage_exit},
   {"read", test_do_read, usage_read},
   {"readv", test_do_readv, usage_readv},
+	{"readx", test_do_readx, usage_readx},
   {"rmdir", test_do_rmdir, usage_rmdir},
+  {"setbuf", do_setbuf, usage_setbuf},
   {"sizeof", get_sizeof, usage_sizeof},
   /*  {"setoutput", test_do_setoutput, usage_setoutput}, */
   {"stat", test_do_stat, usage_stat},
@@ -101,6 +108,7 @@ struct cmd_t cmd_list[] = {
   {"unlink", test_do_unlink, usage_unlink},
   {"write", test_do_write, usage_write},
   {"writev", test_do_writev, usage_writev},
+  {"writex", test_do_writex, usage_writex},
   {NULL, NULL, NULL}
 };
 
@@ -310,7 +318,7 @@ void store_result(char *var_name, int result)
   } else
     new_map = &map[index];
 
-  new_map->map.name = malloc(sizeof(var_name) + 1);
+  new_map->map.name = malloc(strlen(var_name) + 1);
   strcpy(new_map->map.name, var_name);
   new_map->map.obj = result;
   new_map->map.type = last_type;
@@ -396,7 +404,7 @@ int parser(char *str, char** list)
     }
     if ((str[i] == ' ') && (in_quotes==0)){
       while (str[i+1] == ' ')
-	i++;
+				i++;
       new_str[j] = '\0';
     }
     i++;
@@ -415,13 +423,12 @@ int execute_cmd(char *cmd, char **args, int arg_count)
 
   if (!strcmp(cmd, "help")) {
     if (arg_count > 0) {
-           
-      while(cmd_list[i].cmd != NULL) {
-	if (!strcmp(cmd_list[i].cmd, args[0])) {
-	  (cmd_list[i].usage)();
-	  return 0;
-	}
-	i++;
+			while(cmd_list[i].cmd != NULL) {
+				if (!strcmp(cmd_list[i].cmd, args[0])) {
+					(cmd_list[i].usage)();
+					return 0;
+				}
+				i++;
       }
     } else {
       do_help();
@@ -430,8 +437,9 @@ int execute_cmd(char *cmd, char **args, int arg_count)
     return -1;
   } 
   while(cmd_list[i].cmd != NULL) {
-    if (!strcmp(cmd_list[i].cmd, cmd))
+    if (!strcmp(cmd_list[i].cmd, cmd)) {
       return (cmd_list[i].func)(arg_count, args);
+		}
     i++;
   }
   DBG(2, fprintf(outfp, "Command %s was invalid\n", cmd));
@@ -531,16 +539,16 @@ int run_cmd(cmd_tree *cmd_arg)
       res = get_obj(cmd_arg->children->val);
       last_type = UINT;
       if (res < 0) {
-	/* Just store it as a string */
-	buf = (struct buf_t *)malloc(sizeof(struct buf_t));
-	buf->len = strlen(cmd);
-	buf->buf = (char *)malloc(buf->len+1);
-	strcpy(buf->buf, cmd_arg->children->val);
-	buflist[next] = buf;
-	res = next;
-	DBG(3, fprintf(outfp, "Stored %s in index %d\n", (char *)buf->buf, next));
-	next++;
-	last_type = STR;
+				/* Just store it as a string */
+				buf = (struct buf_t *)malloc(sizeof(struct buf_t));
+				buf->len = strlen(cmd);
+				buf->buf = (char *)malloc(buf->len+1);
+				strcpy(buf->buf, cmd_arg->children->val);
+				buflist[next] = buf;
+				res = next;
+				DBG(3, fprintf(outfp, "Stored %s in index %d\n", (char *)buf->buf, next));
+				next++;
+				last_type = STR;
       }
       store_result(cmd_arg->res_name, res);
       return SUCCESS;
@@ -667,7 +675,7 @@ cmd_tree* build_tree(char **cmd, int *length, int total)
     int index = 0, used_args = 0;
     cmd_tree *tree;
     if ((*length < 0) || (!cmd) || (*cmd == NULL)) 
-	return NULL;
+			return NULL;
 
    
     DBG(4, fprintf(outfp, "length is %d\n", *length));
@@ -675,17 +683,17 @@ cmd_tree* build_tree(char **cmd, int *length, int total)
     tree->res_name = NULL;
     tree->children = NULL;
     if (cmd[index][0] == '$') {
-	tree->res_name = (char *)malloc(strlen(cmd[index])+1);
-	strcpy(tree->res_name, (char*)(cmd[index]+1));
-	index++;
-	if (cmd[index][0] == '=')
-	    index++;
+			tree->res_name = (char *)malloc(strlen(cmd[index])+1);
+			strcpy(tree->res_name, (char*)(cmd[index]+1));
+			index++;
+			if (cmd[index][0] == '=')
+				index++;
     } else
       tree->res_name = NULL;
 
     if (is_command(cmd[index]) == 0) {
       if (tree->res_name == NULL) {
-	DBG(2, fprintf(outfp, "command %s is invalid \n", cmd[index]));
+				DBG(2, fprintf(outfp, "command %s is invalid \n", cmd[index]));
         return NULL;
       }
     }
@@ -697,23 +705,23 @@ cmd_tree* build_tree(char **cmd, int *length, int total)
     tree->arg_count = 0;
 
     if (*length == 0) {
-	/* All done! */
-	return tree;
+			/* All done! */
+			return tree;
     }
     
     /* Got to get the arguments */
     while (*length > 0) {
 
-	if (cmd[index][0] == ')') {
-	    *length = *length-1;
-	    DBG(4, fprintf(outfp, "and now len is %d\n", *length));
-	    return tree;
-	}
-
-	used_args = add_args(&cmd[index], *length, total, tree);
-	tree->arg_count++;
-	*length -= used_args;
-	index += used_args;
+			if (cmd[index][0] == ')') {
+				*length = *length-1;
+				DBG(4, fprintf(outfp, "and now len is %d\n", *length));
+				return tree;
+			}
+			
+			used_args = add_args(&cmd[index], *length, total, tree);
+			tree->arg_count++;
+			*length -= used_args;
+			index += used_args;
     }
 	
     return tree;
@@ -729,18 +737,13 @@ char *getline(char *prompt)
   if ((do_prompt) && (infp == stdin)) 
     printf(prompt);
 
-  /*
-  fprintf(stderr, "getline: errno %x\n", errno); 
-  fseek(infp, 0, SEEK_CUR);
-  fprintf(stderr, "getline: errno %x\n", errno); 
-  */
   do {
     /* If we get an end of file, just wait */
     if (feof(infp)) {
       while (feof(infp) && (line[i] != '\n')) {
-	clearerr(infp);
-	count++;
-	fseek(infp, 0, SEEK_CUR);
+				clearerr(infp);
+				count++;
+				fseek(infp, 0, SEEK_CUR);
       }
     } else {
       i++;
@@ -817,6 +820,124 @@ void init_map()
   }
 }
 
+int getquotedlen(char *str)
+{
+	int i;
+	
+	if (str[0] != '"' && str[0] != '\'')
+		return -1;
+	
+	for (i=1; str[i] != '\0' && str[i] != '"' && str[i] != '\''; i++);
+
+	return i;
+}
+
+int perform_op(int num1, int num2, char op) 
+{
+	switch(op) {
+		
+	case '+':
+		return num1 + num2;
+		break;
+
+	case '*':
+		return num1 * num2;
+		break;
+
+	case '/':
+		return num1 / num2;
+		break;
+
+	case '-':
+		return num1 - num2;
+		break;
+		
+	case '%':
+		return num1%num2;
+		break;
+		
+	default:
+		return num1;
+	}
+	return 0;
+}
+
+int get_constant_val(char **str_ptr, int type)
+{
+	struct buf_t *buf;
+	char *buf_ptr;
+	char *str = *str_ptr;
+	char ch;
+	int i, j, num1, num2, size;
+
+	printf("Getting constant val from %s\n", str);
+	switch(type) {
+	case 1:
+		size = getquotedlen(str);
+		buf = (struct buf_t *)malloc(sizeof(struct buf_t));
+		buf->buf = alloc_buff32(size, 8);
+		buf->len = size;
+		buf_ptr = buf->buf;
+		buflist[next] = buf;
+		j=0;
+		for (i=1; i < size; i++) {
+			buf_ptr[j] = str[i];
+			j++;
+		}
+		buf_ptr[j] = '\0';
+
+		DBG(3, fprintf(outfp, "Your buffer (%p) (%p) is at index %d\n",
+									 buf, buf->buf, next));
+		next++;
+
+		last_type = PTR;
+		last_ret_val = next-1;
+		return last_ret_val;
+		break;
+
+	case 2:
+		if (str[0] == '$') {
+			num1 = get_obj(str);
+		} else {	
+			num1 = atoi(str);
+		}
+		str = str_ptr[1];
+		ch = str_ptr[1][0];
+		if ((ch == '+') || (ch == '/') || (ch == '*') || 
+				(ch == '-') || (ch == '%')) {
+			if (str_ptr[2][0] == '$') 
+				num2 = get_obj(str_ptr[2]);
+			else
+				num2 = atoi(str_ptr[2]);
+			num1 = perform_op(num1, num2, ch);
+		}
+
+		last_type = UINT;
+		last_ret_val = num1;
+
+		break;
+
+	default:
+		DBG(2, fprintf(outfp, "Can't understand type of %d\n", type));
+		return INVALID_ARGS;
+	}
+
+	return last_ret_val;
+}
+
+int is_constant(char *str) 
+{
+	if ((str[0] == '"') || (str[0] == '\''))
+		return 1;
+
+	
+	if ( (str[0] == '$') || 
+			 ( ((int)str[0] > 47) && ((int)str[0] < 57) ) ) 
+		return 2;
+
+	return 0;
+}
+
 int main(int argc, char *argv[])
 {
   int count, err, i, orig_count;
@@ -836,15 +957,15 @@ int main(int argc, char *argv[])
       i++;
       infp = fopen(argv[i], "r");
       if (!infp) {
-	fprintf(outfp, "Unable to open file %s for reading\n", argv[i]);
-	return -1;
+				fprintf(outfp, "Unable to open file %s for reading\n", argv[i]);
+				return -1;
       }
     } else if (!strcmp(argv[i], "--output")) {
       i++;
       outfp = fopen(argv[i], "w");
       if (!outfp) {
-	fprintf(stderr, "Unable to open file %s for writing\n", argv[i]);
-	return -1;
+				fprintf(stderr, "Unable to open file %s for writing\n", argv[i]);
+				return -1;
       }
     } else if (!strcmp(argv[i], "--np")) {
       do_prompt = 0;
@@ -892,34 +1013,41 @@ int main(int argc, char *argv[])
     } else {
       i = 0;
       if (cmd[0][0] == '$') {
-	/* Need to store output of command in var name */
-	name = cmd[0]+1;
-	DBG(4, fprintf(outfp, "name is %s\n", name));
-	count--;
-	/* The '=' is not necessary, but available */
-	if (!strcmp(cmd[1], "=")){
-	  i++;
-	  count--;
-	}
-	i++;
-	tree = build_tree(&cmd[i], &count, 0);
-	if (tree != NULL) {
-	  err = run_cmd(tree);
-	  store_result((char *)(&cmd[0][1]), last_ret_val);
-	}
-      } else {
-	
-	tree = build_tree(cmd, &count, 0);
-	if (tree != NULL)
-	  err = run_cmd(tree);
+				/* Need to store output of command in var name */
+				name = cmd[0]+1;
+				DBG(4, fprintf(outfp, "name is %s\n", name));
+				count--;
+				/* The '=' is not necessary, but available */
+				if (!strcmp(cmd[1], "=")){
+					i++;
+					count--;
+				}
+				i++;
+				if ((err=is_constant(cmd[i])) != 0) {
+					store_result((char *)(&cmd[0][1]), get_constant_val(&cmd[i], err));
+					tree = NULL;
+					err = 0;
+				} else {
+
+					tree = build_tree(&cmd[i], &count, 0);
+					if (tree != NULL) {
+						err = run_cmd(tree);
+						store_result((char *)(&cmd[0][1]), last_ret_val);
+					}
+				}
+			} else {
+				
+				tree = build_tree(cmd, &count, 0);
+				if (tree != NULL)
+					err = run_cmd(tree);
       }
       /* Print out return code and any string from command */
       fprintf(outfp, "%#04x %s\n", err, output);
       if (tree)
-	free_tree(tree);
+				free_tree(tree);
       /* fprintf(stderr, "%#04x %s\n", err, output); */
       for (i=0; i < count; i++)
-	free(cmd[i]);
+				free(cmd[i]);
     }
     free(cmd);
     free(line);

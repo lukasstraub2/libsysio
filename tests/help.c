@@ -46,6 +46,12 @@ void usage_setdebug()
   fprintf(outfp, "setdebug [level]: Set debugging level to level\n");
 }
 
+void usage_setbuf()
+{
+  fprintf(outfp, "setbuf val size buf: fill size bytes of buf with byte val\n");
+}
+
+
 void usage_clear()
 {
   fprintf(outfp, "clear buf: zero out the buffer\n");
@@ -490,6 +496,53 @@ void usage_mknod()
 void usage_umount()
 {
   fprintf(outfp, "umount [path] : Umount file at path.  Returns 0 on success and -1 on failure\n");
+}
+
+void usage_init_iovec()
+{
+	fprintf(outfp, "init_iovec buf offset len num iov_buf: Init iovector. iov_uf points to an array of\n");
+	fprintf(outfp, "                                       iovecs, num is the number of the iovec, \n");
+	fprintf(outfp, "                                       buf is the buffer to be used, offset \n");
+	fprintf(outfp, "                                       specifies how far into the buffer the iovec\n");
+ 	fprintf(outfp, "                                       should point and len is the iov length\n");
+}
+
+void usage_init_xtvec()
+{
+	fprintf(outfp, "init_xtvec offset len num buf: Init xtvector.  Buf points to an array of\n");
+	fprintf(outfp, "                               xtvecs, num is the number of the xtvec, offset\n");
+	fprintf(outfp, "                               is xtv_off and len is the iov lenghth\n");
+	fprintf(outfp, "                               the iov length\n");
+}
+
+void usage_writex()
+{
+	fprintf(outfp, "writex fd iovs iov_cnt xtvs xtvcnt: Write iov_cnt iovecs out to file using\n");
+	fprintf(outfp, "                                    xtvcnt xtvecs\n");
+}
+
+void usage_iwritex()
+{
+	fprintf(outfp, "iwritex fd iovs iov_cnt xtvs xtvcnt: Write iov_cnt iovecs out to file using\n");
+	fprintf(outfp, "                                     xtvcnt xtvecs\n");
+}
+
+void usage_readx()
+{
+	fprintf(outfp, "readx fd iovs iov_cnt xtvs xtvcnt: Read iov_cnt iovecs out from file using\n");
+	fprintf(outfp, "                                    xtvcnt xtvecs\n");
+}
+
+void usage_ireadx()
+{
+	fprintf(outfp, "ireadx fd iovs iov_cnt xtvs xtvcnt: Read iov_cnt iovecs out from file using\n");
+	fprintf(outfp, "                                     xtvcnt xtvecs\n");
+}
+					
+
+void usage_checkbuf()
+{
+	fprintf(outfp, "checkbuf buf size val: Checks to see if val is in first size bytes of buf\n");
 }
 
 void usage_exit()

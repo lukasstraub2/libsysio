@@ -244,20 +244,19 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 			nd->nd_pno = nameidata.nd_pno;
 			ino = nd->nd_pno->p_base->pb_ino;
 		}
-
 #ifdef AUTOMOUNT_FILE_NAME
-		/*
-		 * We're committed to a lookup. It's time to see if we're
-		 * going to do it in an automount-point and arrange the
-		 * mount if so.
-		 */
-		if (ino &&
-		    S_ISDIR(ino->i_mode) &&
-		    (nd->nd_pno->p_mount->mnt_flags & MOUNT_F_AUTO) &&
-		    nd->nd_amcnt < MAX_MOUNT_DEPTH &&
-		    ino->i_mode & S_ISVTX) {
+		else if (ino &&
+			 S_ISDIR(ino->i_mode) &&
+			 (nd->nd_pno->p_mount->mnt_flags & MOUNT_F_AUTO) &&
+			 nd->nd_amcnt < MAX_MOUNT_DEPTH &&
+			 ino->i_mode & S_ISVTX) {
 			struct pnode *pno;
 
+			/*
+			 * We're committed to a lookup. It's time to see if
+			 * we're going to do it in an automount-point and
+			 * arrange the mount if so.
+			 */
 			assert(!nd->nd_pno->p_cover);
 			err =
 			    lookup(nd->nd_pno,
@@ -265,6 +264,8 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 				   &pno,
 				   NULL,
 				   NULL);
+			if (pno)
+				P_RELE(pno);
 			if (!err && _sysio_automount(pno) == 0) {
 				struct pnode *root;
 
@@ -285,7 +286,9 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 				assert(root);
 				P_RELE(nd->nd_pno);
 				nd->nd_pno = root;
+#if 0
 				P_REF(nd->nd_pno);
+#endif
 				ino = nd->nd_pno->p_base->pb_ino;
 				assert(ino);
 
@@ -293,13 +296,11 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 				 * Must send the intent-path again.
 				 */
 				path = nd->nd_path;
-			}
-			if (!err) {
-				P_RELE(pno);
 				nd->nd_amcnt++;
+
 				/*
 				 * Must go back top and retry with this
-				 * new pnode.
+				 * new pnode as parent.
 				 */
 				continue;
 			}
@@ -426,7 +427,7 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 	 * On error, we will want to drop our reference to the current
 	 * path node if at end.
 	 */
-	if (err) {
+	if (err && nd->nd_pno) {
 		P_RELE(nd->nd_pno);
 		nd->nd_pno = NULL;
 	}

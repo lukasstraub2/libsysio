@@ -90,6 +90,17 @@ AC_ARG_WITH(stdfd-dev,
   [with_stdfd_dev=yes])
 AM_CONDITIONAL(WITH_STDFD_DEV, test x$with_stdfd_dev = xyes)
 
+AC_ARG_WITH(zero-sum-memory,
+  AC_HELP_STRING([--with-zero-sum-memory],
+    [free all dynamically allocated memory at the end -- useful for debugging]),
+  [	case "${withval}" in
+	 yes) ZERO_SUM_MEMORY=-DZERO_SUM_MEMORY=1 ;;
+	 no) ;;
+	 *) AC_MSG_ERROR(bad value ${withval} for --with-zero-sum-memory) ;;
+	esac],
+  [with_zero_sum_memory=no])
+AC_SUBST(ZERO_SUM_MEMORY)
+
 AC_ARG_WITH(cplant_yod,
    AC_HELP_STRING([--with-cplant-yod],[build cplant yod I/O driver]),
    [	case "${withval}" in	

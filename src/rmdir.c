@@ -84,11 +84,12 @@ out:
 		errno = -err;
 		err = -1;
 	}
+
 	SYSIO_LEAVE;
+	return err;
+}
 
 #ifdef REDSTORM
 #undef __rmdir
 sysio_sym_weak_alias(rmdir, __rmdir)
 #endif
-	return err;
-}

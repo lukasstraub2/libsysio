@@ -43,6 +43,7 @@
 
 #include <errno.h>
 #include <unistd.h>
+#include <assert.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <sys/queue.h>
@@ -56,51 +57,50 @@
 static _SYSIO_OFF_T
 _sysio_lseek(int fd, _SYSIO_OFF_T offset, int whence)
 {
-	int	err;
 	struct file *fil;
-	_SYSIO_OFF_T off = 0;
+	_SYSIO_OFF_T off, pos;
 	struct intnl_stat stbuf;
 
-	err = 0;
 	fil = _sysio_fd_find(fd);
-	if (!fil) {
-		err = -EBADF;
-		goto out;
-	}
+	if (!fil)
+		return -EBADF;
 
-	off = fil->f_pos;
+	off = -1;
 	switch (whence) {
 	
 	case SEEK_SET:
-		off = offset;
+		off = 0;
 		break;
 	case SEEK_CUR:
-		off += offset;
+		off = fil->f_pos;
 		break;
 	case SEEK_END:
-		err =
-		    (*fil->f_ino->i_ops.inop_getattr)(NULL,
-						      fil->f_ino,
-						      &stbuf);
-		if (err)
-			break;
+		{
+			int	err;
+
+			err =
+			    (*fil->f_ino->i_ops.inop_getattr)(NULL,
+							      fil->f_ino,
+							      &stbuf);
+			if (err)
+				return err;
+		}
 		off = stbuf.st_size;
-		off += offset;
 		break;
 	default:
-		err = -EINVAL;
-		goto out;
+		return -EINVAL;
 	}
-
-	if (off < 0)
-		err = -EINVAL;
-
-out:
-	if (err) {
-		errno = -err;
-		return -1;
-	}
-	return fil->f_pos = off;
+	pos = off + offset;
+	if (pos < 0 || (off && pos <= off))
+		return -EINVAL;
+#ifdef O_LARGEFILE
+	if (pos >= ((fil->f_flags & O_LARGEFILE) ? _SYSIO_OFF_T_MAX : LONG_MAX))
+		return -EOVERFLOW;
+#else
+	if (pos >= _SYSIO_OFF_T_MAX)
+		return -EOVERFLOW;
+#endif
+	return fil->f_pos = pos;
 }
 
 #if _LARGEFILE64_SOURCE
@@ -127,15 +127,12 @@ lseek(int fd, off_t offset, int whence)
 
 	off = _sysio_lseek(fd, offset, whence);
 	if (off < 0) {
+		errno = -off;
 		SYSIO_LEAVE;
 		return -1;
 	}
 	rtn = (off_t )off;
-	if ((_SYSIO_OFF_T )rtn != off) {
-		errno = EINVAL;
-		SYSIO_LEAVE;
-		return -1;
-	}
+	assert(rtn == off);
 	SYSIO_LEAVE;
 	return rtn;
 }

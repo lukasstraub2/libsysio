@@ -1,5 +1,13 @@
+
+if WITH_STDFD_DEV
+STDFD_DEV_TEST = test_stdfd
+else
+STDFD_DEV_TEST =
+endif
+
 noinst_PROGRAMS = test_copy test_stats test_path test_mounts test_list \
-	test_getcwd test_stdfd test_link test_unlink test_rename test_driver
+	test_getcwd $(STDFD_DEV_TEST) test_link test_unlink test_rename \
+	test_regions test_driver
 
 CLEANFILES=drv_data.c
 
@@ -7,7 +15,7 @@ if WITH_NATIVE_DRIVER
 NATIVE_DRIVER_NAME=native
 NATIVE_DRIVER_CFLAGS= -I$(top_srcdir)/drivers/native
 else
-NATIVE_DRIVER_NAME=native
+NATIVE_DRIVER_NAME=
 NATIVE_DRIVER_CFLAGS=
 endif
 
@@ -15,7 +23,7 @@ if WITH_INCORE_DRIVER
 INCORE_DRIVER_NAME=incore
 INCORE_DRIVER_CFLAGS= -I$(top_srcdir)/drivers/incore
 else
-INCORE_DRIVER_NAME=incore
+INCORE_DRIVER_NAME=
 INCORE_DRIVER_CFLAGS=
 endif
 
@@ -23,7 +31,7 @@ if WITH_STDFD_DEV
 STDFD_DEV_NAME=stdfd
 STDFD_DEV_CFLAGS= -I$(top_srcdir)/dev/stdfd
 else
-STDFD_DEV_NAME=stdfd
+STDFD_DEV_NAME=
 STDFD_DEV_CFLAGS=
 endif
 
@@ -112,6 +120,11 @@ test_rename_SOURCES=test_rename.c $(CMNSRC)
 test_rename_CFLAGS=$(CFL)
 test_rename_LDADD=$(LIBS)
 test_rename_DEPENDENCIES=$(LIBS)
+
+test_regions_SOURCES=test_regions.c $(CMNSRC)
+test_regions_CFLAGS=$(CFL)
+test_regions_LDADD=$(LIBS)
+test_regions_DEPENDENCIES=$(LIBS)
 
 test_driver_SOURCES=test_driver.c sysio_tests.c sysio_stubs.c help.c $(CMNSRC)
 test_driver_CFLAGS=$(CFL)

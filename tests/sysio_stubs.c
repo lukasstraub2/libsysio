@@ -13,6 +13,7 @@
 
 #include "test_driver.h"
 #include "sysio.h"
+#include "xtio.h"
 
 /*
  * ################################################
@@ -423,6 +424,43 @@ int get_endian(int argc, char **argv)
   return SUCCESS;
 }
 
+int do_setbuf(int argc, char **argv)
+{
+	int val, size, index;
+	void *buf;
+
+	if (argc != 3) {
+		DBG(2, fprintf(outfp, "Need val, size, and buffer for setbuf\n"));
+		return INVALID_ARGS;
+	}
+	val = get_obj(argv[0]);
+	if (val < 0) {
+		DBG(2, fprintf(outfp, "Unable to understand val of %s\n",
+									 argv[0]));
+		return INVALID_VAR;
+	}
+
+	size = get_obj(argv[1]);
+	if( size <=0 ) {
+		DBG(2, fprintf(outfp, "Size of %s is invalid\n", argv[1]));
+		return INVALID_VAR;
+	}
+
+  index = get_obj(argv[2]);
+  if (index < 0) {
+    DBG(2, fprintf(outfp, "Unable to find buffer assocated with %s\n",
+		   argv[2]));
+    return INVALID_VAR;
+  }
+
+  buf = buflist[index]->buf;
+
+	memset(buf, val, size);
+
+	return SUCCESS;
+}
+
+				
 int get_sizeof(int argc, char **argv) 
 {
   char *type;
@@ -450,6 +488,8 @@ int get_sizeof(int argc, char **argv)
     size =  sizeof(struct statvfs);
   else if (!strcmp(type, "iovec"))
     size =  sizeof(struct iovec);
+ else if (!strcmp(type, "xtvec"))
+    size =  sizeof(struct xtvec);
   else
     return INVALID_ARGS;
 
@@ -2228,4 +2268,417 @@ int test_do_umount(int argc, char **argv)
 
   return SUCCESS;
 }
-  
+ 
+int test_do_init_iovec(int argc, char **argv)
+{
+	int iov_index, buf_index;
+	int offset, len, pos;
+	struct iovec *iov_ptr;
+	char *base_ptr;
+
+	if (argc != 5) {
+		DBG(2, fprintf(outfp, "Need buffer, offset, len, array pos, and iov pointer\n"));
+		return INVALID_ARGS;
+	}
+
+	if ((buf_index = get_obj(argv[0])) < 0) {
+		DBG(2, fprintf(outfp, "Unable to find object %s\n", argv[0]));
+		return INVALID_VAR;
+	}
+	base_ptr = buflist[buf_index]->buf;
+
+	if ((offset = get_obj(argv[1])) < 0) {
+		DBG(2, fprintf(outfp, "Cannot understand offset of %s\n", argv[1]));
+		return INVALID_VAR;
+	}
+	
+	if ((len = get_obj(argv[2])) < 0) {
+		DBG(2, fprintf(outfp, "Cannot understand len of %s\n", argv[2]));
+		return INVALID_VAR;
+	}
+	
+	if ((pos = get_obj(argv[3])) < 0) {
+		DBG(2, fprintf(outfp, "Cannot understand array pos of %s\n", argv[3]));
+		return INVALID_VAR;
+	}
+
+	if ((iov_index = get_obj(argv[4])) < 0) {
+		DBG(2, fprintf(outfp, "Unable to find object %s\n", argv[4]));
+		return INVALID_VAR;
+	}
+	iov_ptr = (struct iovec *)(buflist[iov_index]->buf);	
+
+	iov_ptr[pos].iov_len = len;
+	iov_ptr[pos].iov_base = (void *)(base_ptr + (char)offset);
+	
+	DBG(3, fprintf(outfp, "iov_ptr.len is %d and base is %p\n", 
+								 iov_ptr[pos].iov_len, iov_ptr[pos].iov_base));
+
+  my_errno = errno;
+  last_type = PTR;
+
+	return SUCCESS;
+}
+
+
+int test_do_init_xtvec(int argc, char **argv)
+{
+	int xtv_index;
+	int offset, len, pos;
+	struct xtvec *xtv_ptr;
+
+	if (argc != 4) {
+		DBG(2, fprintf(outfp, "Need offset, len, array pos, and xtv pointer\n"));
+		return INVALID_ARGS;
+	}
+
+	if ((offset = get_obj(argv[0])) < 0) {
+		DBG(2, fprintf(outfp, "Cannot understand offset of %s\n", argv[0]));
+		return INVALID_VAR;
+	}
+	
+	if ((len = get_obj(argv[1])) < 0) {
+		DBG(2, fprintf(outfp, "Cannot understand len of %s\n", argv[1]));
+		return INVALID_VAR;
+	}
+	
+	if ((pos = get_obj(argv[2])) < 0) {
+		DBG(2, fprintf(outfp, "Cannot understand array pos of %s\n", argv[2]));
+		return INVALID_VAR;
+	}
+
+	if ((xtv_index = get_obj(argv[3])) < 0) {
+		DBG(2, fprintf(outfp, "Unable to find object %s\n", argv[3]));
+		return INVALID_VAR;
+	}
+	xtv_ptr = (struct xtvec *)(buflist[xtv_index]->buf);	
+
+	xtv_ptr[pos].xtv_len = len;
+	xtv_ptr[pos].xtv_off = offset;
+	
+	DBG(3, fprintf(outfp, "xtv_ptr.len is %d and offset is %d\n", 
+								 xtv_ptr[pos].xtv_len, (int)xtv_ptr[pos].xtv_off));
+
+	my_errno = errno;
+  last_type = PTR;
+
+	return SUCCESS;
+}
+
+int test_do_writex(int argc, char **argv)
+{
+  int fd, iov_count, xtv_count,index;
+  char *buf;
+  struct iovec *iov;
+	struct xtvec *xtv;
+
+  if (argc != 5) {
+    DBG(2, fprintf(outfp, "Invalid number of arguments (%d) to writex\n", argc));
+    return INVALID_ARGS;
+  }
+
+  fd = get_obj(argv[0]);
+
+  if (fd < 0) {
+    DBG(2, fprintf(outfp, "Unable to find file described by %s\n", argv[0]));
+    return INVALID_ARGS;
+  }
+
+  index = get_obj(argv[1]);
+
+  if (index < 0) {
+    DBG(2, fprintf(outfp, "Unable to find buffer described by %s\n", argv[1]));
+    return INVALID_VAR;
+  }
+
+  buf = buflist[index]->buf;
+
+  iov = (struct iovec *)buf;
+  iov_count = get_obj(argv[2]);
+
+  if (iov_count < 0) {
+    DBG(2, fprintf(outfp, "Unable to understand %s\n", argv[2]));
+    return INVALID_ARGS;
+  }
+
+  index = get_obj(argv[3]);
+
+  if (index < 0) {
+    DBG(2, fprintf(outfp, "Unable to find xtvs described by %s\n", argv[3]));
+    return INVALID_VAR;
+  }
+
+  buf = buflist[index]->buf;
+
+  xtv = (struct xtvec *)buf;
+  xtv_count = get_obj(argv[4]);
+
+  if (xtv_count < 0) {
+    DBG(2, fprintf(outfp, "Unable to understand %s\n", argv[4]));
+    return INVALID_ARGS;
+  }
+
+  DBG(3, fprintf(outfp, "writex(fd: %d, iov: %p iov_cnt: %d, xtv: %p, xtv_cnt: %d\n",
+		 fd, iov, iov_count, xtv, xtv_count)); 
+
+  last_ret_val = writex(fd, iov, iov_count, xtv, xtv_count);
+  if (last_ret_val < 0)
+    my_perror("writex");
+  my_errno = errno;
+  last_type = SINT;
+
+  return SUCCESS;
+}
+
+
+int test_do_iwritex(int argc, char **argv)
+{
+  int fd, iov_count, xtv_count,index;
+  char *buf;
+  struct iovec *iov;
+	struct xtvec *xtv;
+
+  if (argc != 5) {
+    DBG(2, fprintf(outfp, "Invalid number of arguments (%d) to iwritex\n", argc));
+    return INVALID_ARGS;
+  }
+
+  fd = get_obj(argv[0]);
+
+  if (fd < 0) {
+    DBG(2, fprintf(outfp, "Unable to find file described by %s\n", argv[0]));
+    return INVALID_ARGS;
+  }
+
+  index = get_obj(argv[1]);
+
+  if (index < 0) {
+    DBG(2, fprintf(outfp, "Unable to find buffer described by %s\n", argv[1]));
+    return INVALID_VAR;
+  }
+
+  buf = buflist[index]->buf;
+
+  iov = (struct iovec *)buf;
+  iov_count = get_obj(argv[2]);
+
+  if (iov_count < 0) {
+    DBG(2, fprintf(outfp, "Unable to understand %s\n", argv[2]));
+    return INVALID_ARGS;
+  }
+
+  index = get_obj(argv[3]);
+
+  if (index < 0) {
+    DBG(2, fprintf(outfp, "Unable to find xtvs described by %s\n", argv[3]));
+    return INVALID_VAR;
+  }
+
+  buf = buflist[index]->buf;
+
+  xtv = (struct xtvec *)buf;
+  xtv_count = get_obj(argv[4]);
+
+  if (xtv_count < 0) {
+    DBG(2, fprintf(outfp, "Unable to understand %s\n", argv[4]));
+    return INVALID_ARGS;
+  }
+
+  DBG(3, fprintf(outfp, "iwritex(fd: %d, iov: %p iov_cnt: %d, xtv: %p, xtv_cnt: %d\n",
+		 fd, iov, iov_count, xtv, xtv_count)); 
+
+  last_ret_val = (int) iwritex(fd, iov, iov_count, xtv, xtv_count);
+  if (last_ret_val < 0)
+    my_perror("iwritex");
+  my_errno = errno;
+  last_type = SINT;
+
+	return SUCCESS;
+}
+
+
+int test_do_readx(int argc, char **argv)
+{
+  int fd, iov_count, xtv_count,index;
+  char *buf;
+  struct iovec *iov;
+	struct xtvec *xtv;
+
+  if (argc != 5) {
+    DBG(2, fprintf(outfp, "Invalid number of arguments (%d) to readx\n", argc));
+    return INVALID_ARGS;
+  }
+
+  fd = get_obj(argv[0]);
+
+  if (fd < 0) {
+    DBG(2, fprintf(outfp, "Unable to find file described by %s\n", argv[0]));
+    return INVALID_ARGS;
+  }
+
+  index = get_obj(argv[1]);
+
+  if (index < 0) {
+    DBG(2, fprintf(outfp, "Unable to find buffer described by %s\n", argv[1]));
+    return INVALID_VAR;
+  }
+
+  buf = buflist[index]->buf;
+
+  iov = (struct iovec *)buf;
+  iov_count = get_obj(argv[2]);
+
+  if (iov_count < 0) {
+    DBG(2, fprintf(outfp, "Unable to understand %s\n", argv[2]));
+    return INVALID_ARGS;
+  }
+
+  index = get_obj(argv[3]);
+
+  if (index < 0) {
+    DBG(2, fprintf(outfp, "Unable to find xtvs described by %s\n", argv[3]));
+    return INVALID_VAR;
+  }
+
+  buf = buflist[index]->buf;
+
+  xtv = (struct xtvec *)buf;
+  xtv_count = get_obj(argv[4]);
+
+  if (xtv_count < 0) {
+    DBG(2, fprintf(outfp, "Unable to understand %s\n", argv[4]));
+    return INVALID_ARGS;
+  }
+
+  DBG(3, fprintf(outfp, "readx(fd: %d, iov: %p iov_cnt: %d, xtv: %p, xtv_cnt: %d\n",
+		 fd, iov, iov_count, xtv, xtv_count)); 
+
+  last_ret_val = readx(fd, iov, iov_count, xtv, xtv_count);
+  if (last_ret_val < 0)
+    my_perror("readx");
+  my_errno = errno;
+  last_type = SINT;
+
+  return SUCCESS;
+}
+
+
+int test_do_ireadx(int argc, char **argv)
+{
+  int fd, iov_count, xtv_count,index;
+  char *buf;
+  struct iovec *iov;
+	struct xtvec *xtv;
+
+  if (argc != 5) {
+    DBG(2, fprintf(outfp, "Invalid number of arguments (%d) to ireadx\n", argc));
+    return INVALID_ARGS;
+  }
+
+  fd = get_obj(argv[0]);
+
+  if (fd < 0) {
+    DBG(2, fprintf(outfp, "Unable to find file described by %s\n", argv[0]));
+    return INVALID_ARGS;
+  }
+
+  index = get_obj(argv[1]);
+
+  if (index < 0) {
+    DBG(2, fprintf(outfp, "Unable to find buffer described by %s\n", argv[1]));
+    return INVALID_VAR;
+  }
+
+  buf = buflist[index]->buf;
+
+  iov = (struct iovec *)buf;
+  iov_count = get_obj(argv[2]);
+
+  if (iov_count < 0) {
+    DBG(2, fprintf(outfp, "Unable to understand %s\n", argv[2]));
+    return INVALID_ARGS;
+  }
+
+  index = get_obj(argv[3]);
+
+  if (index < 0) {
+    DBG(2, fprintf(outfp, "Unable to find xtvs described by %s\n", argv[3]));
+    return INVALID_VAR;
+  }
+
+  buf = buflist[index]->buf;
+
+  xtv = (struct xtvec *)buf;
+  xtv_count = get_obj(argv[4]);
+
+  if (xtv_count < 0) {
+    DBG(2, fprintf(outfp, "Unable to understand %s\n", argv[4]));
+    return INVALID_ARGS;
+  }
+
+  DBG(3, fprintf(outfp, "ireadx(fd: %d, iov: %p iov_cnt: %d, xtv: %p, xtv_cnt: %d\n",
+		 fd, iov, iov_count, xtv, xtv_count)); 
+
+  last_ret_val = (int) ireadx(fd, iov, iov_count, xtv, xtv_count);
+  if (last_ret_val < 0)
+    my_perror("ireadx");
+  my_errno = errno;
+  last_type = SINT;
+
+	return SUCCESS;
+}
+
+
+int do_checkbuf(int argc, char **argv)
+{
+	 int size, val, index, i;
+	 int *ref_buf, *buf;
+	
+	if (argc != 3) {
+		DBG(2, fprintf(outfp, "Need buffer and val for checkbuf\n"));
+		return INVALID_ARGS;
+	}
+
+	index = get_obj(argv[0]);
+
+  if (index < 0) {
+    DBG(2, fprintf(outfp, "Unable to find buf described by %s\n", argv[0]));
+    return INVALID_VAR;
+  }
+
+  buf = (int *)buflist[index]->buf;	
+
+	val = get_obj(argv[1]);
+	
+  if (val < 0) {
+    DBG(2, fprintf(outfp, "Unable to understand %s\n", argv[1]));
+    return INVALID_ARGS;
+  }
+
+	size = get_obj(argv[2]);
+
+	if (size < 0) {
+    DBG(2, fprintf(outfp, "Unable to understand %s\n", argv[2]));
+    return INVALID_ARGS;
+  }
+	
+	ref_buf = (int *)malloc(size);
+	memset((void *)ref_buf, val, size);
+
+	last_ret_val =0;
+	for (i=0; i < size/sizeof(int); i++) {
+		if (buf[i] != ref_buf[i]) {
+			DBG(2, fprintf(stderr, "At pos %d I found a 0x%08x instead of 0x%08x\n",
+										 i, buf[i], ref_buf[i]));
+			fprintf(stderr, "At pos %d I found a 0x%08x instead of 0x%08x\n",
+										 i, buf[i], ref_buf[i]);
+			last_ret_val = 1;
+			break;
+		}
+	}
+
+  my_errno = errno;
+  last_type = SINT;
+
+	return SUCCESS;
+}

@@ -64,6 +64,9 @@ do_truncate(struct pnode *pno, struct inode *ino, _SYSIO_OFF_T length)
 	struct intnl_stat stbuf;
 	unsigned mask;
 
+	if (length < 0)
+		return -EINVAL;
+
 	if (!ino && pno->p_base->pb_ino)
 		ino = pno->p_base->pb_ino;
 	if (!ino)

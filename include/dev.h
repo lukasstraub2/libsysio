@@ -109,10 +109,10 @@ extern const struct inode_ops _sysio_nodev_ops;
 	(int (*)(struct pnode *))_sysio_dev_illop
 #define _sysio_nodev_inop_rename \
 	(int (*)(struct pnode *, struct pnode *))_sysio_dev_illop
-#define _sysio_nodev_inop_ipreadv \
+#define _sysio_nodev_inop_read \
 	(int (*)(struct inode *, \
 		 struct ioctx *))_sysio_dev_illop
-#define _sysio_nodev_inop_ipwritev \
+#define _sysio_nodev_inop_write \
 	(int (*)(struct inode *, \
 		 struct ioctx *))_sysio_dev_illop
 #define _sysio_nodev_inop_iodone \

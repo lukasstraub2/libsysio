@@ -99,8 +99,8 @@ struct inode_ops {
     int (*inop_link)(struct pnode *old, struct pnode *new);
     int (*inop_unlink)(struct pnode *pno);
     int (*inop_rename)(struct pnode *old, struct pnode *new);
-    int (*inop_ipreadv)(struct inode *ino, struct ioctx *ioctx);
-    int (*inop_ipwritev)(struct inode *ino, struct ioctx *ioctx);
+    int (*inop_read)(struct inode *ino, struct ioctx *ioctx);
+    int (*inop_write)(struct inode *ino, struct ioctx *ioctx);
     int (*inop_iodone)(struct ioctx *iocp);
     int (*inop_fcntl)(struct inode *ino, int cmd, va_list ap);
     int (*inop_sync)(struct inode *ino);
@@ -314,8 +314,8 @@ struct nameidata {
 /*
  * Values for nameidata flags field.
  */
-#define ND_NOFOLLOW     0x01
-#define ND_NEGOK        0x02
+#define ND_NOFOLLOW     0x01				/* no follow symlinks */
+#define ND_NEGOK        0x02				/* last missing is ok */
 
 #ifdef AUTOMOUNT_FILE_NAME
 #define _ND_INIT_AUTOMOUNT(nd)	((nd)->nd_amcnt = 0)
@@ -360,9 +360,10 @@ struct ioctx {
 	ioctx_done			: 1;		/* transfer complete */
     ioid_t  ioctx_id;                                   /* unique ident */
     struct inode *ioctx_ino;                            /* i-node */
-    const struct iovec *ioctx_iovec;                    /* scatter/gather vec */
+    const struct iovec *ioctx_iov;                      /* scatter/gather vec */
     size_t  ioctx_iovlen;                               /* iovec length */
-    _SYSIO_OFF_T ioctx_offset;                          /* file offset */
+    const struct intnl_xtvec *ioctx_xtv;                /* extents */
+    size_t  ioctx_xtvlen;                               /* xtv length */
     ssize_t ioctx_cc;                                   /* rtn char count */
     int ioctx_errno;                                    /* error number */
     TAILQ_HEAD(, ioctx_callback) ioctx_cbq;             /* callback queue */
@@ -372,15 +373,16 @@ struct ioctx {
 /*
  * Init IO context record.
  */
-#define IOCTX_INIT(ioctx, fast, id, ino, iov, iovlen, off) \
+#define IOCTX_INIT(ioctx, fast, id, ino, iov, iovlen, xtv, xtvlen) \
     do { \
 	(ioctx)->ioctx_fast = (fast); \
 	(ioctx)->ioctx_done = 0; \
         (ioctx)->ioctx_id = (id); \
         (ioctx)->ioctx_ino = (ino); \
-        (ioctx)->ioctx_iovec = (iov); \
+        (ioctx)->ioctx_iov = (iov); \
         (ioctx)->ioctx_iovlen = (iovlen); \
-        (ioctx)->ioctx_offset = (off); \
+        (ioctx)->ioctx_xtv = (xtv); \
+        (ioctx)->ioctx_xtvlen = (xtvlen); \
         (ioctx)->ioctx_cc = 0; \
         (ioctx)->ioctx_errno = 0; \
         TAILQ_INIT(&(ioctx)->ioctx_cbq); \
@@ -405,6 +407,9 @@ extern TAILQ_HEAD(inodes_head, inode) _sysio_inodes;
 extern TAILQ_HEAD(pnodes_head, pnode) _sysio_pnodes;
 
 extern int _sysio_i_init(void);
+#if ZERO_SUM_MEMORY
+extern void _sysio_i_shutdown(void);
+#endif
 extern struct inode *_sysio_i_new(struct filesys *fs,
                                   struct file_identifier *fid,
                                   mode_t type,
@@ -448,14 +453,43 @@ extern int _sysio_namei(struct pnode *pno,
                         struct pnode **pnop);
 extern int _sysio_p_chdir(struct pnode *pno);
 extern int _sysio_ioctx_init(void);
+extern void _sysio_ioctx_enter(struct ioctx *ioctx);
 extern struct ioctx *_sysio_ioctx_new(struct inode *ino,
                                       const struct iovec *iov,
-                                      size_t iovlen,
-                                      _SYSIO_OFF_T offset);
+				      size_t iovlen,
+                                      const struct intnl_xtvec *xtv,
+				      size_t xtvlen);
 extern int _sysio_ioctx_cb(struct ioctx *ioctx,
 			   void (*f)(struct ioctx *, void *),
 			   void *data);
+extern void _sysio_ioctx_cb_free(struct ioctx_callback *cb);
 extern struct ioctx *_sysio_ioctx_find(ioid_t id);
 extern ssize_t _sysio_ioctx_wait(struct ioctx *ioctx);
 extern void _sysio_ioctx_complete(struct ioctx *ioctx);
+extern ssize_t _sysio_validx(const struct intnl_xtvec *xtv, size_t xtvlen,
+			     const struct iovec *iov, size_t iovlen,
+			     _SYSIO_OFF_T limit);
+extern ssize_t _sysio_enumerate_extents(const struct intnl_xtvec *xtv,
+					size_t xtvlen,
+					const struct iovec *iov,
+					size_t iovlen,
+					ssize_t (*f)(const struct iovec *,
+						     int,
+						     _SYSIO_OFF_T,
+						     ssize_t,
+						     void *),
+					void *arg);
+extern ssize_t _sysio_enumerate_iovec(const struct iovec *iov,
+				      size_t count,
+				      _SYSIO_OFF_T off,
+				      ssize_t limit,
+				      ssize_t (*f)(void *,
+						   size_t,
+						   _SYSIO_OFF_T,
+						   void *),
+				      void *arg);
+extern ssize_t _sysio_doio(const struct intnl_xtvec *xtv, size_t xtvlen,
+			   const struct iovec *iov, size_t iovlen,
+			   ssize_t (*f)(void *, size_t, _SYSIO_OFF_T, void *),
+			   void *arg);
 extern int _sysio_open(struct pnode *pno, int flags, mode_t mode);

@@ -172,57 +172,59 @@ sub process_cmd
       verify_stat($cmdfh, $outfh, "lstat", $is_alpha, @stats);
   }
 
-  # Now do statvfs functions
-  $cmdstr = '$buf2 = ALLOC ( $size2 = CALL sizeof statvfs )'."\n";
-  helper::send_cmd($cmdfh, $outfh, "alloc", $cmdstr);
+	if (0) {
+		# Now do statvfs functions
+		$cmdstr = '$buf2 = ALLOC ( $size2 = CALL sizeof statvfs )'."\n";
+		helper::send_cmd($cmdfh, $outfh, "alloc", $cmdstr);
   
-  # Clear out the buffer
-  $cmdstr = 'CALL clear $buf2'."\n";
-  helper::send_cmd($cmdfh, $outfh, "CLEAR", $cmdstr);
+		# Clear out the buffer
+		$cmdstr = 'CALL clear $buf2'."\n";
+		helper::send_cmd($cmdfh, $outfh, "CLEAR", $cmdstr);
 
-  $cmdstr = 'CALL statvfs '."$file ".'$buf2'."\n";
-  helper::send_cmd($cmdfh, $outfh, "statvfs", $cmdstr);  
-  helper::verify_cmd($cmdfh, $outfh, "statvfs");
+		$cmdstr = 'CALL statvfs '."$file ".'$buf2'."\n";
+		helper::send_cmd($cmdfh, $outfh, "statvfs", $cmdstr);  
+		helper::verify_cmd($cmdfh, $outfh, "statvfs");
+		
+		# Print out the statvfs buffer
+		$cmdstr = 'PRINT $buf2 0 16 LONG 16 32 INT 48 16 LONG'."\n";
+		helper::send_cmd($cmdfh, $outfh, "PRINT", $cmdstr);
+		
+		my $res = <$outfh>;
+		chop($res);
+		my @vfsstats1 = split(' ', $res);
+		
+		# Clear out the buffer
+		$cmdstr = 'CALL clear $buf2'."\n";
+		helper::send_cmd($cmdfh, $outfh, "CLEAR", $cmdstr);
+		
+		# Now do fstatvfs
+		$cmdstr = 'CALL fstatvfs $fd $buf2'."\n";
+		helper::send_cmd($cmdfh, $outfh, "fstatvfs", $cmdstr);  
+		helper::verify_cmd($cmdfh, $outfh, "fstatvfs");
 
-  # Print out the statvfs buffer
-  $cmdstr = 'PRINT $buf2 0 16 LONG 16 32 INT 48 16 LONG'."\n";
-  helper::send_cmd($cmdfh, $outfh, "PRINT", $cmdstr);
+		# Print out the statvfs buffer
+		$cmdstr = 'PRINT $buf2 0 16 LONG 16 32 INT 48 16 LONG'."\n";
+		helper::send_cmd($cmdfh, $outfh, "PRINT", $cmdstr);
 
-  my $res = <$outfh>;
-  chop($res);
-  my @vfsstats1 = split(' ', $res);
-
-  # Clear out the buffer
-  $cmdstr = 'CALL clear $buf2'."\n";
-  helper::send_cmd($cmdfh, $outfh, "CLEAR", $cmdstr);
-
-  # Now do fstatvfs
-  $cmdstr = 'CALL fstatvfs $fd $buf2'."\n";
-  helper::send_cmd($cmdfh, $outfh, "fstatvfs", $cmdstr);  
-  helper::verify_cmd($cmdfh, $outfh, "fstatvfs");
-
-  # Print out the statvfs buffer
-  $cmdstr = 'PRINT $buf2 0 16 LONG 16 32 INT 48 16 LONG'."\n";
-  helper::send_cmd($cmdfh, $outfh, "PRINT", $cmdstr);
-
-  $res = <$outfh>;
-  chop($res);
-  my @vfsstats2 = split(' ', $res);
+		$res = <$outfh>;
+		chop($res);
+		my @vfsstats2 = split(' ', $res);
   
-  # Verify the two vfsstats arrays match
-  if (@vfsstats1 != @vfsstats2) {
-    helper::print_and_exit($cmdfh, $outfh, 1, "Two vfsstat arrays unequal lengths\n");
-  }
+		# Verify the two vfsstats arrays match
+		if (@vfsstats1 != @vfsstats2) {
+			helper::print_and_exit($cmdfh, $outfh, 1, "Two vfsstat arrays unequal lengths\n");
+			}
 
-  my $i=0;
+		my $i=0;
 
-  foreach my $stat1 (@vfsstats1) {
+		foreach my $stat1 (@vfsstats1) {
       if ($stat1 ne $vfsstats2[$i++]) {
-	  my $str = sprintf("vfsstats field %d are not equal (%s != %s)\n",
-			    $i-1, $stat1, $vfsstats2[$i-1]);
-	  helper::print_and_exit($cmdfh, $outfh, 1, $str);
+				my $str = sprintf("vfsstats field %d are not equal (%s != %s)\n",
+													$i-1, $stat1, $vfsstats2[$i-1]);
+				helper::print_and_exit($cmdfh, $outfh, 1, $str);
       }
-  }
+		}
+	}
   
   helper::print_and_exit($cmdfh, $outfh, 0, "stat test successful\n");
 }

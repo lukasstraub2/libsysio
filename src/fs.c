@@ -105,6 +105,22 @@ _sysio_fssw_register(const char *name, struct fssw_ops *ops)
 	return 0;
 }
 
+#if ZERO_SUM_MEMORY
+/*
+ * Shutdown
+ */
+void
+_sysio_fssw_shutdown()
+{
+	struct fsswent *fssw;
+
+	while ((fssw = fsswitch.lh_first)) {
+		LIST_REMOVE(fssw, fssw_link);
+		free(fssw);
+	}
+}
+#endif
+
 /*
  * Allocate and initialize a new file system record.
  */

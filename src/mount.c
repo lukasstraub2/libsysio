@@ -57,6 +57,9 @@
 #include "fs.h"
 #include "mount.h"
 #include "inode.h"
+#ifdef AUTOMOUNT_FILE_NAME
+#include "xtio.h"
+#endif
 
 /*
  * File system and volume mount support.
@@ -522,7 +525,6 @@ parse_opts(char *opts, unsigned *flagsp)
 			flags |= MOUNT_F_RO;
 			src += 2;
 		}
-#ifdef AUTOMOUNT_FILE_NAME
 		else if (src + 4 == cp && strncmp(src, "auto", 4) == 0) {
 			/*
 			 * Enable automounts.
@@ -530,7 +532,6 @@ parse_opts(char *opts, unsigned *flagsp)
 			flags |= MOUNT_F_AUTO;
 			src += 4;
 		}
-#endif
 		if (src < cp) {
 			/*
 			 * Copy what we didn't consume.
@@ -563,6 +564,7 @@ _sysio_automount(struct pnode *mntpno)
 	struct intnl_stat stbuf;
 	struct iovec iovec;
 	struct ioctx iocontext;
+	struct intnl_xtvec xtvec;
 	ssize_t	cc;
 	char	*fstype, *source, *opts;
 	unsigned flags;
@@ -596,8 +598,16 @@ _sysio_automount(struct pnode *mntpno)
 	err = _sysio_open(mntpno, O_RDONLY, 0);
 	if (err)
 		goto out;
-	IOCTX_INIT(&iocontext, 1, (ioid_t )&iocontext, ino, &iovec, 1, 0);
-	err = (*ino->i_ops.inop_ipreadv)(ino, &iocontext);
+	xtvec.xtv_off = 0;
+	xtvec.xtv_len = stbuf.st_size;
+	IOCTX_INIT(&iocontext,
+		   1,
+		   (ioid_t )&iocontext,
+		   ino,
+		   &iovec, 1,
+		   &xtvec, 1);
+	_sysio_ioctx_enter(&iocontext);
+	err = (*ino->i_ops.inop_read)(ino, &iocontext);
 	if (err) {
 		_sysio_ioctx_complete(&iocontext);
 		(void )(*ino->i_ops.inop_close)(ino);

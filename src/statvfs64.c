@@ -76,13 +76,13 @@ out:
 	}
 
 	SYSIO_LEAVE;
+	return err;
+}
+
 #ifdef REDSTORM
 #undef __statvfs64
 sysio_sym_weak_alias(statvfs64, __statvfs64)
 #endif
-
-	return err;
-}
 
 int
 fstatvfs64(int fd, struct statvfs64 *buf)

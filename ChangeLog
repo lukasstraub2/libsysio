@@ -23,3 +23,9 @@ and other annoying little chicken-and-the-egg problems.
 
 *Added support for accessing the pre-opened standard file descriptors 0, 1,
 and 2 via the stdfd device driver (major number 0, minor 0, 1, and 2).
+
+---
+Lee -- Mon Jan 26 11:26:14 EST 2004
+
+*Altered the internal interface to pass the xtvec (see .../include/xtio.h) in
+order to support strided-io.
