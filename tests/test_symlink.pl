@@ -172,7 +172,9 @@ sub process_cmd
   # Now remove the symbolic link and make sure everything stays the same
   
   # Remove the link (this assumes the link is not in incore)
-  system("rm -f $dest");
+  $cmdstr = "CALL unlink $dest\n";
+  helper::send_cmd($cmdfh, $outfh, "unlink", $cmdstr);
+  helper::verify_cmd($cmdfh, $outfh, "unlink");
 
   # Attempt to open the symbolic link.  This should return an error
   $cmdstr = 'CALL open '."$dest O_RDONLY\n";
@@ -196,6 +198,7 @@ sub process_cmd
   # Open src 
   $cmdstr = '$src2 = CALL open '."$src O_RDONLY\n";
   helper::send_cmd($cmdfh, $outfh, "open", $cmdstr);
+  helper::verify_cmd($cmdfh, $outfh, "open $src(2)");
 
   $cmdstr = 'CALL read $src2 $destbuf '."$readb\n";
   helper::send_cmd($cmdfh, $outfh, "read $src(2)", $cmdstr);
@@ -238,7 +241,6 @@ if (@ARGV < 2) {
 
 my $src = $ARGV[$currarg++];
 my $dest = $ARGV[$currarg];
-
 
 process_cmd($src, $dest, $is_alpha);
 

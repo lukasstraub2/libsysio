@@ -9,15 +9,20 @@ use strict;
 use Cwd 'abs_path';	    
 
 my $alpha_arg = "";
+my $use_system = 1;
 my $is_broke = 1; # Don't test certain areas known to not work on Cplant
-if ((@ARGV > 0) && ($ARGV[0] eq "-alpha")) {
-  $alpha_arg = "-alpha";
-} else {
-    my $alpha_env = $ENV{"IS_ALPHA"};
-    # If there is no command line arg, check the environment vars
-    if (defined($alpha_env) && ($alpha_env eq "yes")) {
+my $arg_count = @ARGV;
+foreach my $arg (@ARGV) {
+    if ($arg eq "-alpha") {
 	$alpha_arg = "-alpha";
+    } elsif ($arg eq "-nosystem") {
+	$use_system = 0;
     }
+}
+my $alpha_env = $ENV{"IS_ALPHA"};
+# Check the environment vars
+if (defined($alpha_env) && ($alpha_env eq "yes")) {
+    $alpha_arg = "-alpha";
 }
 
 my $failures = 0;
@@ -31,15 +36,24 @@ $testdir =~ s/\/\w+.pl$//;
 
 my $res;
 
+if ($use_system == 1) {
+  # Will use this directory...
+  system("mkdir -p $cwd/tmp_dir");
 
-# Will use this directory...
-system("mkdir -p $cwd/tmp_dir");
+  # Create a couple of files and subdirectories for use in the tests
+  system("mkdir -p $cwd/tmp_dir/test1");
+  system("mkdir -p $cwd/tmp_dir/test2");
 
-# Create a couple of files and subdirectories for use in the tests
-system("mkdir -p $cwd/tmp_dir/test1");
-system("mkdir -p $cwd/tmp_dir/test2");
+  system("cp $testdir/helper.pm $cwd/tmp_dir/test1");
+} else {
+    $res = `perl $testdir/setup.pl $alpha_arg $cwd`;
+    chop($res);
+    if ($res ne "setup successful") {
+	print "Test setup failed with $res, bailing out\n";
+	exit 1;
+    }
+}
 
-system("cp $testdir/helper.pm $cwd/tmp_dir/test1");
 
 if (($alpha_arg eq "") || ($is_broke == 0)) {
     # Test getdirentries
@@ -114,7 +128,7 @@ if ($res ne "copy test successful") {
 }
 
 # Test stats
-$res = `perl $testdir/test_stats.pl $alpha_arg $cwd/tmp_dir/helper.pm`;
+$res = `perl $testdir/test_stats.pl $alpha_arg $use_system $cwd/tmp_dir/helper.pm`;
 chop($res);
 if ($res ne "stat test successful") {
   print "stat test failed with message: $res\n";
@@ -149,6 +163,15 @@ if ($res ne "Symlink test successful") {
 print "$failures tests failed and $success tests succeeded\n";
 
 # cleanup
-system(`rm -rf $cwd/tmp_dir`);
-
+if ($use_system == 1) {
+    system(`rm -rf $cwd/tmp_dir`);
+} else {
+    $res = `perl $testdir/cleanup.pl $alpha_arg $cwd`;
+    chop($res);
+    if ($res ne "cleanup successful") {
+	print "Test cleanup failed with $res, bailing out\n";
+	exit 1;
+    }   
+}
+ 
 exit $failures;

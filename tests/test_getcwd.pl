@@ -45,9 +45,9 @@ sub process_cmd
 {
   my ($dir, $is_alpha) = @_;
 
-# Get tests directory
-my $testdir = $0;
-$testdir =~ s/\/\w+.pl$//;
+  # Get tests directory
+  my $testdir = $0;
+  $testdir =~ s/\/\w+.pl$//;
   
   eval {
       if ($is_alpha == 0) {

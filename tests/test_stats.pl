@@ -92,7 +92,7 @@ sub verify_stat
 
 sub process_cmd
 {
-  my ($file, $is_alpha) = @_;
+  my ($file, $use_system, $is_alpha) = @_;
   
 # Get tests directory
 my $testdir = $0;
@@ -122,9 +122,12 @@ $testdir =~ s/\/\w+.pl$//;
   if ($is_alpha == 0) {
     helper::send_cmd($cmdfh, $outfh, "init", "CALL init\n");
   }
+
+  my @stats;
+  if ($use_system == 1) {
       # Get stats for file
-      my @stats = stat($file);
-  
+      @stats = stat($file);
+  } 
  
   # Allocate the buffer
   my $cmdstr = '$buf = ALLOC ( $size = CALL sizeof stat )'."\n";
@@ -136,9 +139,11 @@ $testdir =~ s/\/\w+.pl$//;
   helper::send_cmd($cmdfh, $outfh, "stat", $cmdstr);  
   helper::verify_cmd($cmdfh, $outfh, "stat");
   
-  # Now print the buffer out and verify that it matches
-  # what Perl has
-  verify_stat($cmdfh, $outfh, "stat", $is_alpha, @stats);
+  if ($use_system == 1) {
+      # Now print the buffer out and verify that it matches
+      # what Perl has
+      verify_stat($cmdfh, $outfh, "stat", $is_alpha, @stats);
+  }
 
   # Open the file
   $cmdstr = '$fd = CALL open '."$file O_RDONLY\n";
@@ -151,17 +156,22 @@ $testdir =~ s/\/\w+.pl$//;
   helper::send_cmd($cmdfh, $outfh, "fstat", $cmdstr);  
   helper::verify_cmd($cmdfh, $outfh, "fstat");
 
-  verify_stat($cmdfh, $outfh, "fstat", $is_alpha, @stats);
+  if ($use_system == 1) {
+      verify_stat($cmdfh, $outfh, "fstat", $is_alpha, @stats);
+  }
 
   # Test lstat
-  @stats = lstat($file);
+  if ($use_system == 1) {
+      @stats = lstat($file);
+  }
   
   $cmdstr = 'CALL lstat '."$file ".'$buf'."\n";
   helper::send_cmd($cmdfh, $outfh, "lstat", $cmdstr);  
   helper::verify_cmd($cmdfh, $outfh, "lstat");
 
-  verify_stat($cmdfh, $outfh, "lstat", $is_alpha, @stats);
-  
+  if ($use_system == 1) {
+      verify_stat($cmdfh, $outfh, "lstat", $is_alpha, @stats);
+  }
 
   # Now do statvfs functions
   $cmdstr = '$buf2 = ALLOC ( $size2 = CALL sizeof statvfs )'."\n";
@@ -207,16 +217,11 @@ $testdir =~ s/\/\w+.pl$//;
 
   my $i=0;
 
-  # Stupid hack.  statvfs on Cplant is unhappy :-(
-  # Rather than do the honest thing and just continue to report its unhappiness,
-  # don't test for its happiness
-  if ( $is_alpha == 0) {
-      foreach my $stat1 (@vfsstats1) {
-	  if ($stat1 ne $vfsstats2[$i++]) {
-	      my $str = sprintf("vfsstats field %d are not equal (%s != %s)\n",
-				$i-1, $stat1, $vfsstats2[$i-1]);
-	      helper::print_and_exit($cmdfh, $outfh, 1, $str);
-	  }
+  foreach my $stat1 (@vfsstats1) {
+      if ($stat1 ne $vfsstats2[$i++]) {
+	  my $str = sprintf("vfsstats field %d are not equal (%s != %s)\n",
+			    $i-1, $stat1, $vfsstats2[$i-1]);
+	  helper::print_and_exit($cmdfh, $outfh, 1, $str);
       }
   }
   
@@ -228,16 +233,16 @@ $testdir =~ s/\/\w+.pl$//;
 
 my $currarg = 0;
 my $is_alpha = 0;
-if (@ARGV < 1) {
+if (@ARGV < 2) {
   usage;
-} elsif (@ARGV > 1) {
+} elsif (@ARGV > 2) {
   if ($ARGV[$currarg++] eq "-alpha") {
     $is_alpha = 1;
   }
 }
 
-
+my $use_system= $ARGV[$currarg++];
 my $file = $ARGV[$currarg];
 
-process_cmd($file, $is_alpha);
+process_cmd($file, $use_system, $is_alpha);
 
