@@ -65,9 +65,9 @@
 #undef __lxstat64
 
 int
-PREPEND(__,SYSIO_INTERFACE_NAME(fxstat64))(int __ver,
-					   int __fildes,
-					   struct stat64 *__stat_buf)
+PREPEND(__, SYSIO_INTERFACE_NAME(fxstat64))(int __ver,
+					    int __fildes,
+					    struct stat64 *__stat_buf)
 {
 	struct file *fil;
 	int	err;
@@ -95,12 +95,12 @@ int
 SYSIO_INTERFACE_NAME(fstat64)(int fd, struct stat64 *buf)
 {
 
-	return PREPEND(__,SYSIO_INTERFACE_NAME(fxstat64))(_STAT_VER, fd, buf);
+	return PREPEND(__, SYSIO_INTERFACE_NAME(fxstat64))(_STAT_VER, fd, buf);
 }
 #endif
 
 int
-PREPEND(__,SYSIO_INTERFACE_NAME(xstat64))(int __ver,
+PREPEND(__, SYSIO_INTERFACE_NAME(xstat64))(int __ver,
 					   const char *__filename,
 					   struct stat64 *__stat_buf)
 {
@@ -133,16 +133,16 @@ int
 SYSIO_INTERFACE_NAME(stat64)(const char *filename, struct stat64 *buf)
 {
 
-	return PREPEND(__,SYSIO_INTERFACE_NAME(xstat64))(_STAT_VER,
-							 filename,
-							 buf);
+	return PREPEND(__, SYSIO_INTERFACE_NAME(xstat64))(_STAT_VER,
+							  filename,
+							  buf);
 }
 #endif
 
 int
-PREPEND(__,SYSIO_INTERFACE_NAME(lxstat64))(int __ver,
-					   const char *__filename,
-					   struct stat64 *__stat_buf)
+PREPEND(__, SYSIO_INTERFACE_NAME(lxstat64))(int __ver,
+					    const char *__filename,
+					    struct stat64 *__stat_buf)
 {
 	struct intent intent;
 	int     err;
@@ -173,9 +173,9 @@ int
 SYSIO_INTERFACE_NAME(lstat64)(const char *filename, struct stat64 *buf)
 {
 
-	return PREPEND(__,SYSIO_INTERFACE_NAME(lxstat64))(_STAT_VER,
-							  filename,
-							  buf);
+	return PREPEND(__, SYSIO_INTERFACE_NAME(lxstat64))(_STAT_VER,
+							   filename,
+							   buf);
 }
 #endif
 #endif /* !_LARGEFILE64_SOURCE */

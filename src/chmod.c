@@ -87,7 +87,8 @@ out:
 
 #ifdef REDSTORM
 #undef __chmod
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(chmod), __chmod)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(chmod), 
+		     PREPEND(__, SYSIO_INTERFACE_NAME(chmod)))
 #endif
 
 int
@@ -112,5 +113,6 @@ out:
 
 #ifdef REDSTORM
 #undef __fchmod
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(fchmod), __fchmod)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(fchmod),
+		     PREPEND(__, SYSIO_INTERFACE_NAME(fchmod)))
 #endif

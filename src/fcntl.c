@@ -98,10 +98,12 @@ out:
 
 #ifdef __GLIBC__
 #undef __fcntl
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(fcntl), __fcntl)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(fcntl), 
+		     PREPEND(__, SYSIO_INTERFACE_NAME(fcntl)))
 #endif
 
 #ifdef BSD
 #undef _fcntl
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(fcntl), _fcntl)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(fcntl), 
+		     PREPEND(_, SYSIO_INTERFACE_NAME(fcntl)))
 #endif

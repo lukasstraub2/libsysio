@@ -79,10 +79,12 @@ out:
 
 #ifdef __GLIBC__
 #undef __ioctl
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(ioctl), __ioctl)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(ioctl), 
+		     PREPEND(__, SYSIO_INTERFACE_NAME(ioctl)))
 #endif
 
 #ifdef BSD
 #undef _ioctl
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(ioctl), _ioctl)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(ioctl), 
+		     PREPEND(_, SYSIO_INTERFACE_NAME(ioctl)))
 #endif

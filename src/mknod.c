@@ -67,10 +67,10 @@
 #endif
 
 int
-PREPEND(__,SYSIO_INTERFACE_NAME(xmknod))(int __ver, 
-					 const char *path, 
-					 mode_t mode, 
-					 dev_t *dev)
+PREPEND(__, SYSIO_INTERFACE_NAME(xmknod))(int __ver, 
+					  const char *path, 
+					  mode_t mode, 
+					  dev_t *dev)
 {
 	int	err;
 	struct intent intent;
@@ -114,20 +114,21 @@ out:
 
 #ifdef REDSTORM
 #undef _xmknod
-sysio_sym_weak_alias(PREPEND(__,SYSIO_INTERFACE_NAME(xmknod)), _xmknod)
+sysio_sym_weak_alias(PREPEND(__, SYSIO_INTERFACE_NAME(xmknod)), 
+		     PREPEND(_, SYSIO_INTERFACE_NAME(xmknod)))
 #endif
 
 static int
-PREPEND(__,SYSIO_INTERFACE_NAME(mknod))(const char *path, 
-					mode_t mode, 
-					dev_t dev)
+PREPEND(__, SYSIO_INTERFACE_NAME(mknod))(const char *path, 
+					 mode_t mode, 
+					 dev_t dev)
 {
 
-	return PREPEND(__,SYSIO_INTERFACE_NAME(xmknod))(_MKNOD_VER, 
-							path, 
-							mode, 
-							&dev);
+	return PREPEND(__, SYSIO_INTERFACE_NAME(xmknod))(_MKNOD_VER, 
+							 path, 
+							 mode, 
+							 &dev);
 }
 
-sysio_sym_weak_alias(PREPEND(__,SYSIO_INTERFACE_NAME(mknod)), \
+sysio_sym_weak_alias(PREPEND(__, SYSIO_INTERFACE_NAME(mknod)),
 		     SYSIO_INTERFACE_NAME(mknod))

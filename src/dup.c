@@ -75,7 +75,8 @@ SYSIO_INTERFACE_NAME(dup2)(int oldfd, int newfd)
 
 #ifdef REDSTORM
 #undef __dup2 
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(dup2), __dup2)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(dup2), 
+		     PREPEND(__, SYSIO_INTERFACE_NAME(dup2)))
 #endif
 
 int
@@ -91,5 +92,6 @@ SYSIO_INTERFACE_NAME(dup)(int oldfd)
 
 #ifdef __GLIBC__
 #undef __dup
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(dup), __dup)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(dup), 
+		     PREPEND(__, SYSIO_INTERFACE_NAME(dup)))
 #endif

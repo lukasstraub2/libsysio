@@ -116,11 +116,12 @@ _sysio_lseek(int fd, _SYSIO_OFF_T offset, int whence)
 sysio_sym_weak_alias(_sysio_lseek, SYSIO_INTERFACE_NAME(lseek64))
 #ifdef __GLIBC__
 #undef __lseek64
-sysio_sym_weak_alias(_sysio_lseek, __lseek64)
+sysio_sym_weak_alias(_sysio_lseek, PREPEND(__, SYSIO_INTERFACE_NAME(lseek64)))
 #endif
 #ifdef REDSTORM
 #undef __libc_lseek64
-sysio_sym_weak_alias(_sysio_lseek, __libc_lseek64)
+sysio_sym_weak_alias(_sysio_lseek, 
+		     PREPEND(__, SYSIO_INTERFACE_NAME(libc_lseek64)))
 #endif
 #endif
 
@@ -144,7 +145,8 @@ SYSIO_INTERFACE_NAME(lseek)(int fd, off_t offset, int whence)
 
 #ifdef __GLIBC__
 #undef __lseek
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(lseek), __lseek)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(lseek),
+		     PREPEND(__, SYSIO_INTERFACE_NAME(lseek)))
 #endif
 
 #if 0
@@ -167,6 +169,7 @@ SYSIO_INTERFACE_NAME(llseek)(unsigned int fd __IS_UNUSED,
 }
 
 #undef __llseek
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(llseek), __llseek)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(llseek), 
+		     PREPEND(__, SYSIO_INTERFACE_NAME(llseek)))
 #endif
 #endif

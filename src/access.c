@@ -76,7 +76,7 @@ SYSIO_INTERFACE_NAME(access)(const char *path, int amode)
 	if (err != (int ) n)
 		goto out;
 
-	err = stat(path, &stbuf);
+	err = SYSIO_INTERFACE_NAME(stat)(path, &stbuf);
 	if (err) {
 		err = -errno;
 		goto out;
@@ -118,5 +118,6 @@ out:
 
 #ifdef REDSTORM
 #undef __access
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(access), __access)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(access),
+		     PREPEND(__, SYSIO_INTERFACE_NAME(access)))
 #endif

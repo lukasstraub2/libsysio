@@ -300,9 +300,11 @@ SYSIO_INTERFACE_NAME(readv)(int fd, const struct iovec *iov, int count)
 
 #if defined(__GLIBC__)
 #undef __readv
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(readv), __readv)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(readv), 
+		     PREPEND(__, SYSIO_INTERFACE_NAME(readv)))
 #undef __libc_readv
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(readv), __libc_readv)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(readv),
+		     PREPEND(__, SYSIO_INTERFACE_NAME(libc_readv)))
 #endif
 
 static void
@@ -384,9 +386,11 @@ SYSIO_INTERFACE_NAME(read)(int fd, void *buf, size_t count)
 
 #ifdef __GLIBC__
 #undef __read
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(read), __read)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(read),
+		     PREPEND(__, SYSIO_INTERFACE_NAME(read)))
 #undef __libc_read
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(read), __libc_read)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(read),
+		     PREPEND(__, SYSIO_INTERFACE_NAME(libc_read)))
 #endif
 
 /*
@@ -428,10 +432,10 @@ _sysio_ipiov(int (*f)(struct inode *, struct ioctx *),
 }
 
 static ioid_t
-PREPEND(_,SYSIO_INTERFACE_NAME(ipreadv))(int fd, 
-					 const struct iovec *iov, 
-					 size_t count, 
-					 _SYSIO_OFF_T offset)
+PREPEND(_, SYSIO_INTERFACE_NAME(ipreadv))(int fd, 
+					  const struct iovec *iov, 
+					  size_t count, 
+					  _SYSIO_OFF_T offset)
 {
 	struct file *fil;
 	struct intnl_xtvec *xtv;
@@ -464,7 +468,7 @@ PREPEND(_,SYSIO_INTERFACE_NAME(ipreadv))(int fd,
 
 #if _LARGEFILE64_SOURCE
 #undef ipread64v
-sysio_sym_weak_alias(PREPEND(_,SYSIO_INTERFACE_NAME(ipreadv)), \
+sysio_sym_weak_alias(PREPEND(_, SYSIO_INTERFACE_NAME(ipreadv)),
 		     SYSIO_INTERFACE_NAME(ipread64v))
 #endif
 
@@ -475,17 +479,17 @@ SYSIO_INTERFACE_NAME(ipreadv)(int fd,
 			      off_t offset)
 {
 
-	return PREPEND(_,SYSIO_INTERFACE_NAME(ipreadv))(fd, 
-							iov, 
-							count, 
-							offset);
+	return PREPEND(_, SYSIO_INTERFACE_NAME(ipreadv))(fd, 
+							 iov, 
+							 count, 
+							 offset);
 }
 
 static ssize_t
-PREPEND(_,SYSIO_INTERFACE_NAME(preadv))(int fd, 
-					const struct iovec *iov, 
-					size_t count, 
-					_SYSIO_OFF_T offset)
+PREPEND(_, SYSIO_INTERFACE_NAME(preadv))(int fd, 
+					 const struct iovec *iov, 
+					 size_t count, 
+					 _SYSIO_OFF_T offset)
 {
 	struct file *fil;
 	struct intnl_xtvec xtvector;
@@ -514,7 +518,7 @@ PREPEND(_,SYSIO_INTERFACE_NAME(preadv))(int fd,
 
 #if _LARGEFILE64_SOURCE
 #undef pread64v
-sysio_sym_weak_alias(PREPEND(_,SYSIO_INTERFACE_NAME(preadv)), 
+sysio_sym_weak_alias(PREPEND(_, SYSIO_INTERFACE_NAME(preadv)), 
 		     SYSIO_INTERFACE_NAME(pread64v))
 #endif
 
@@ -525,17 +529,17 @@ SYSIO_INTERFACE_NAME(preadv)(int fd,
 			     off_t offset)
 {
 
-	return PREPEND(_,SYSIO_INTERFACE_NAME(preadv))(fd, 
-						       iov, 
-						       count, 
-						       offset);
+	return PREPEND(_, SYSIO_INTERFACE_NAME(preadv))(fd, 
+						        iov, 
+						        count, 
+						        offset);
 }
 
 static ioid_t
-PREPEND(_,SYSIO_INTERFACE_NAME(ipread))(int fd, 
-					void *buf, 
-					size_t count, 
-					_SYSIO_OFF_T offset)
+PREPEND(_, SYSIO_INTERFACE_NAME(ipread))(int fd, 
+					 void *buf, 
+					 size_t count, 
+					 _SYSIO_OFF_T offset)
 {
 	struct file *fil;
 	struct intnl_xtvec *xtv;
@@ -578,7 +582,7 @@ error:
 
 #if _LARGEFILE64_SOURCE
 #undef ipread64
-sysio_sym_weak_alias(PREPEND(_,SYSIO_INTERFACE_NAME(ipread)), \
+sysio_sym_weak_alias(PREPEND(_, SYSIO_INTERFACE_NAME(ipread)),
 		     SYSIO_INTERFACE_NAME(ipread64))
 #endif
 
@@ -589,17 +593,17 @@ SYSIO_INTERFACE_NAME(ipread)(int fd,
 			     off_t offset)
 {
 
-	return PREPEND(_,SYSIO_INTERFACE_NAME(ipread))(fd, 
-			                               buf, 
-						       count, 
-						       offset);
+	return PREPEND(_, SYSIO_INTERFACE_NAME(ipread))(fd, 
+			                                buf, 
+						        count, 
+						        offset);
 }
 
 ssize_t
-PREPEND(_,SYSIO_INTERFACE_NAME(pread))(int fd, 
-				       void *buf, 
-				       size_t count, 
-				       _SYSIO_OFF_T offset)
+PREPEND(_, SYSIO_INTERFACE_NAME(pread))(int fd, 
+				        void *buf, 
+				        size_t count, 
+				        _SYSIO_OFF_T offset)
 {
 	struct file *fil;
 	struct intnl_xtvec xtvec;
@@ -632,13 +636,15 @@ PREPEND(_,SYSIO_INTERFACE_NAME(pread))(int fd,
 
 #if _LARGEFILE64_SOURCE
 #undef pread64
-sysio_sym_weak_alias(PREPEND(_,SYSIO_INTERFACE_NAME(pread)), \
+sysio_sym_weak_alias(PREPEND(_, SYSIO_INTERFACE_NAME(pread)),
 		     SYSIO_INTERFACE_NAME(pread64))
 #if __GLIBC__
 #undef __pread64
-sysio_sym_weak_alias(PREPEND(_,SYSIO_INTERFACE_NAME(pread)), __pread64)
+sysio_sym_weak_alias(PREPEND(_, SYSIO_INTERFACE_NAME(pread)), 
+		     PREPEND(__, SYSIO_INTERFACE_NAME(pread64)))
 #undef __libc_pread64
-sysio_sym_weak_alias(PREPEND(_,SYSIO_INTERFACE_NAME(pread)), __libc_pread64)
+sysio_sym_weak_alias(PREPEND(_, SYSIO_INTERFACE_NAME(pread)),
+		     PREPEND(__, SYSIO_INTERFACE_NAME(libc_pread64)))
 #endif
 #endif
 
@@ -646,23 +652,27 @@ ssize_t
 SYSIO_INTERFACE_NAME(pread)(int fd, void *buf, size_t count, off_t offset)
 {
 
-	return PREPEND(_,SYSIO_INTERFACE_NAME(pread))(fd, 
-						      buf, 
-						      count, 
-						      offset);
+	return PREPEND(_, SYSIO_INTERFACE_NAME(pread))(fd, 
+						       buf, 
+						       count, 
+						       offset);
 }
 
 #if __GLIBC__
 #undef __pread
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(pread), __pread)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(pread), 
+		     PREPEND(__, SYSIO_INTERFACE_NAME(pread)))
 #undef __libc_pread
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(pread), __libc_pread)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(pread),
+		     PREPEND(__, SYSIO_INTERFACE_NAME(libc_pread)))
 #endif
 
 static ioid_t
-PREPEND(_,SYSIO_INTERFACE_NAME(ireadx))(int fd,
-	const struct iovec *iov, size_t iov_count,
-	const struct intnl_xtvec *xtv, size_t xtv_count)
+PREPEND(_, SYSIO_INTERFACE_NAME(ireadx))(int fd,
+					 const struct iovec *iov, 
+					 size_t iov_count, 
+					 const struct intnl_xtvec *xtv, 
+					 size_t xtv_count)
 {
 	struct file *fil;
 	int	err;
@@ -687,15 +697,15 @@ PREPEND(_,SYSIO_INTERFACE_NAME(ireadx))(int fd,
 
 #if _LARGEFILE64_SOURCE
 #undef iread64x
-sysio_sym_weak_alias(PREPEND(_,SYSIO_INTERFACE_NAME(ireadx)), \
+sysio_sym_weak_alias(PREPEND(_, SYSIO_INTERFACE_NAME(ireadx)),
 		     SYSIO_INTERFACE_NAME(iread64x))
 #endif
 
 #if _LARGEFILE64_SOURCE
 ioid_t
 SYSIO_INTERFACE_NAME(ireadx)(int fd,
-       const struct iovec *iov, size_t iov_count,
-       const struct xtvec *xtv, size_t xtv_count)
+			     const struct iovec *iov, size_t iov_count,
+			     const struct xtvec *xtv, size_t xtv_count)
 {
 	struct file *fil;
 	struct intnl_xtvec *ixtv, *ixtvent;
@@ -736,14 +746,14 @@ SYSIO_INTERFACE_NAME(ireadx)(int fd,
 }
 #else
 #undef ireadx
-sysio_sym_weak_alias(PREPEND(_,SYSIO_INTERFACE_NAME(ireadx)), \
+sysio_sym_weak_alias(PREPEND(_, SYSIO_INTERFACE_NAME(ireadx)),
 		     SYSIO_INTERFACE_NAME(ireadx))
 #endif
 
 ssize_t
 SYSIO_INTERFACE_NAME(readx)(int fd,
-      const struct iovec *iov, size_t iov_count,
-      const struct xtvec *xtv, size_t xtv_count)
+			    const struct iovec *iov, size_t iov_count,
+			    const struct xtvec *xtv, size_t xtv_count)
 {
 	ioid_t	ioid;
 
@@ -760,8 +770,8 @@ SYSIO_INTERFACE_NAME(readx)(int fd,
 #undef iread64x
 ssize_t
 SYSIO_INTERFACE_NAME(read64x)(int fd,
-	const struct iovec *iov, size_t iov_count,
-	const struct xtvec64 *xtv, size_t xtv_count)
+			      const struct iovec *iov, size_t iov_count,
+			      const struct xtvec64 *xtv, size_t xtv_count)
 {
 	ioid_t	ioid;
 
@@ -785,8 +795,10 @@ read_list(int fd,
 	  int64_t file_offsets[],
 	  int32_t file_lengths[])
 {
-	errno = ENOSYS;
-	return -1;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
+
+	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_RETURN(-1, -ENOSYS);
 }
 #endif
 
@@ -852,9 +864,11 @@ SYSIO_INTERFACE_NAME(writev)(int fd, const struct iovec *iov, int count)
 
 #ifdef __GLIBC__
 #undef __writev
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(writev), __writev)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(writev),
+		     PREPEND(__, SYSIO_INTERFACE_NAME(writev)))
 #undef __libc_writev
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(writev), __libc_writev)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(writev),
+		     PREPEND(__, SYSIO_INTERFACE_NAME(libc_writev)))
 #endif
 
 ioid_t
@@ -929,16 +943,18 @@ SYSIO_INTERFACE_NAME(write)(int fd, const void *buf, size_t count)
 
 #ifdef __GLIBC__
 #undef __write
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(write), __write)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(write),
+		     PREPEND(__, SYSIO_INTERFACE_NAME(write)))
 #undef __libc_write
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(write), __libc_write)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(write),
+		     PREPEND(__, SYSIO_INTERFACE_NAME(libc_write)))
 #endif 
 
 static ioid_t
-PREPEND(_,SYSIO_INTERFACE_NAME(ipwritev))(int fd, 
-					  const struct iovec *iov, 
-					  size_t count, 
-					  _SYSIO_OFF_T offset)
+PREPEND(_, SYSIO_INTERFACE_NAME(ipwritev))(int fd, 
+					   const struct iovec *iov, 
+					   size_t count, 
+					   _SYSIO_OFF_T offset)
 {
 	struct file *fil;
 	struct intnl_xtvec *xtv;
@@ -971,7 +987,7 @@ PREPEND(_,SYSIO_INTERFACE_NAME(ipwritev))(int fd,
 
 #if _LARGEFILE64_SOURCE
 #undef ipwrite64v
-sysio_sym_weak_alias(PREPEND(_,SYSIO_INTERFACE_NAME(ipwritev)), \
+sysio_sym_weak_alias(PREPEND(_, SYSIO_INTERFACE_NAME(ipwritev)),
 		     SYSIO_INTERFACE_NAME(ipwrite64v))
 #endif
 
@@ -982,17 +998,17 @@ SYSIO_INTERFACE_NAME(ipwritev)(int fd,
 			       off_t offset)
 {
 
-	return PREPEND(_,SYSIO_INTERFACE_NAME(ipwritev))(fd, 
-							 iov, 
-							 count, 
-							 offset);
+	return PREPEND(_, SYSIO_INTERFACE_NAME(ipwritev))(fd, 
+							  iov, 
+							  count, 
+							  offset);
 }
 
 static ssize_t
-PREPEND(_,SYSIO_INTERFACE_NAME(pwritev))(int fd, 
-					 const struct iovec *iov, 
-					 size_t count, 
-					 _SYSIO_OFF_T offset)
+PREPEND(_, SYSIO_INTERFACE_NAME(pwritev))(int fd, 
+					  const struct iovec *iov, 
+					  size_t count, 
+					  _SYSIO_OFF_T offset)
 {
 	struct file *fil;
 	struct intnl_xtvec xtvector;
@@ -1021,7 +1037,7 @@ PREPEND(_,SYSIO_INTERFACE_NAME(pwritev))(int fd,
 
 #if _LARGEFILE64_SOURCE
 #undef pwrite64v
-sysio_sym_weak_alias(PREPEND(_,SYSIO_INTERFACE_NAME(pwritev)), 
+sysio_sym_weak_alias(PREPEND(_, SYSIO_INTERFACE_NAME(pwritev)),
 		     SYSIO_INTERFACE_NAME(pwrite64v))
 #endif
 
@@ -1032,17 +1048,17 @@ SYSIO_INTERFACE_NAME(pwritev)(int fd,
 			      off_t offset)
 {
 
-	return PREPEND(_,SYSIO_INTERFACE_NAME(pwritev))(fd, 
-							iov, 
-							count, 
-							offset);
+	return PREPEND(_, SYSIO_INTERFACE_NAME(pwritev))(fd, 
+							 iov, 
+							 count, 
+							 offset);
 }
 
 static ioid_t
-PREPEND(_,SYSIO_INTERFACE_NAME(ipwrite))(int fd, 
-					 const void *buf, 
-					 size_t count, 
-					 _SYSIO_OFF_T offset)
+PREPEND(_, SYSIO_INTERFACE_NAME(ipwrite))(int fd, 
+					  const void *buf, 
+					  size_t count, 
+					  _SYSIO_OFF_T offset)
 {
 	struct file *fil;
 	struct intnl_xtvec *xtv;
@@ -1085,7 +1101,7 @@ error:
 
 #if _LARGEFILE64_SOURCE
 #undef ipwrite64
-sysio_sym_weak_alias(PREPEND(_,SYSIO_INTERFACE_NAME(ipwrite)), \
+sysio_sym_weak_alias(PREPEND(_, SYSIO_INTERFACE_NAME(ipwrite)),
 		     SYSIO_INTERFACE_NAME(ipwrite64))
 #endif
 
@@ -1096,17 +1112,17 @@ SYSIO_INTERFACE_NAME(ipwrite)(int fd,
 			      off_t offset)
 {
 
-	return PREPEND(_,SYSIO_INTERFACE_NAME(ipwrite))(fd, 
-							buf, 
-							count, 
-							offset);
+	return PREPEND(_, SYSIO_INTERFACE_NAME(ipwrite))(fd, 
+						 	 buf, 
+						 	 count, 
+							 offset);
 }
 
 ssize_t
-PREPEND(_,SYSIO_INTERFACE_NAME(pwrite))(int fd, 
-					const void *buf, 
-					size_t count, 
-					_SYSIO_OFF_T offset)
+PREPEND(_, SYSIO_INTERFACE_NAME(pwrite))(int fd, 
+					 const void *buf, 
+					 size_t count, 
+					 _SYSIO_OFF_T offset)
 {
 	struct file *fil;
 	struct intnl_xtvec xtvec;
@@ -1139,13 +1155,15 @@ PREPEND(_,SYSIO_INTERFACE_NAME(pwrite))(int fd,
 
 #if _LARGEFILE64_SOURCE
 #undef pwrite64
-sysio_sym_weak_alias(PREPEND(_,SYSIO_INTERFACE_NAME(pwrite)), \
+sysio_sym_weak_alias(PREPEND(_, SYSIO_INTERFACE_NAME(pwrite)),
 		     SYSIO_INTERFACE_NAME(pwrite64))
 #ifdef __GLIBC
 #undef __pwrite64
-sysio_sym_weak_alias(PREPEND(_,SYSIO_INTERFACE_NAME(pwrite)), __pwrite64)
+sysio_sym_weak_alias(PREPEND(_, SYSIO_INTERFACE_NAME(pwrite)),
+		     PREPEND(__, SYSIO_INTERFACE_NAME(pwrite64)))
 #undef __libc_pwrite64
-sysio_sym_weak_alias(PREPEND(_,SYSIO_INTERFACE_NAME(pwrite)), __libc_pwrite64)
+sysio_sym_weak_alias(PREPEND(_, SYSIO_INTERFACE_NAME(pwrite)),
+		     PREPEND(__, SYSIO_INTERFACE_NAME(libc_pwrite64)))
 #endif
 #endif
 
@@ -1156,21 +1174,24 @@ SYSIO_INTERFACE_NAME(pwrite)(int fd,
 			     off_t offset)
 {
 
-	return PREPEND(_,SYSIO_INTERFACE_NAME(pwrite))(fd, 
-						       buf, 
-						       count, 
-						       offset);
+	return PREPEND(_, SYSIO_INTERFACE_NAME(pwrite))(fd, 
+						        buf, 
+						        count, 
+						        offset);
 }
 
 #ifdef __GLIBC
 #undef __libc_pwrite
 sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(pwrite), __libc_pwrite)
+		     PREPEND(__, SYSIO_INTERFACE_NAME(libc_pwrite)))
 #endif
 
 static ioid_t
-PREPEND(_,SYSIO_INTERFACE_NAME(iwritex))(int fd,
-	 const struct iovec *iov, size_t iov_count,
-	 const struct intnl_xtvec *xtv, size_t xtv_count)
+PREPEND(_, SYSIO_INTERFACE_NAME(iwritex))(int fd,
+	 				  const struct iovec *iov, 
+					  size_t iov_count, 
+					  const struct intnl_xtvec *xtv, 
+					  size_t xtv_count)
 {
 	struct file *fil;
 	int	err;
@@ -1195,15 +1216,15 @@ PREPEND(_,SYSIO_INTERFACE_NAME(iwritex))(int fd,
 
 #if _LARGEFILE64_SOURCE
 #undef iwrite64x
-sysio_sym_weak_alias(PREPEND(_,SYSIO_INTERFACE_NAME(iwritex)), \
+sysio_sym_weak_alias(PREPEND(_, SYSIO_INTERFACE_NAME(iwritex)),
 		     SYSIO_INTERFACE_NAME(iwrite64x))
 #endif
 
 #if _LARGEFILE64_SOURCE
 ioid_t
 SYSIO_INTERFACE_NAME(iwritex)(int fd,
-	const struct iovec *iov, size_t iov_count,
-	const struct xtvec *xtv, size_t xtv_count)
+			      const struct iovec *iov, size_t iov_count,
+			      const struct xtvec *xtv, size_t xtv_count)
 {
 	struct file *fil;
 	struct intnl_xtvec *ixtv, *ixtvent;
@@ -1244,15 +1265,15 @@ SYSIO_INTERFACE_NAME(iwritex)(int fd,
 }
 #else
 #undef iwritex
-sysio_sym_weak_alias(PREPEND(_,SYSIO_INTERFACE_NAME(iwritex)), \
+sysio_sym_weak_alias(PREPEND(_, SYSIO_INTERFACE_NAME(iwritex)),
 		     SYSIO_INTERFACE_NAME(iwritex))
 #endif
 
 #undef writex
 ssize_t
 SYSIO_INTERFACE_NAME(writex)(int fd,
-       const struct iovec *iov, size_t iov_count,
-       const struct xtvec *xtv, size_t xtv_count)
+			     const struct iovec *iov, size_t iov_count,
+			     const struct xtvec *xtv, size_t xtv_count)
 {
 	ioid_t	ioid;
 
@@ -1295,7 +1316,9 @@ write_list(int fd,
 	   int64_t file_offsets[],
 	   int32_t file_lengths[])
 {
-	errno = ENOSYS;
-	return -1;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
+
+	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_RETURN(-1, -ENOSYS);
 }
 #endif

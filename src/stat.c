@@ -90,9 +90,9 @@ convstat(struct stat64 *st64_buf, struct stat *st_buf)
 #endif
 
 int
-PREPEND(__,SYSIO_INTERFACE_NAME(fxstat))(int __ver, 
-					 int __fildes, 
-					 struct stat *__stat_buf)
+PREPEND(__, SYSIO_INTERFACE_NAME(fxstat))(int __ver, 
+					  int __fildes, 
+					  struct stat *__stat_buf)
 {
 	struct file *fil;
 	int	err;
@@ -131,17 +131,18 @@ out:
 
 #ifdef REDSTORM
 #undef _fxstat
-sysio_sym_weak_alias(PREPEND(__,SYSIO_INTERFACE_NAME(fxstat)), _fxstat)
+sysio_sym_weak_alias(PREPEND(__, SYSIO_INTERFACE_NAME(fxstat)), 
+		     PREPEND(_, SYSIO_INTERFACE_NAME(fxstat)))
 #endif
 
 #ifndef REDSTORM
 static int
-PREPEND(__,SYSIO_INTERFACE_NAME(fstat))(int fd, struct stat *buf)
+PREPEND(__, SYSIO_INTERFACE_NAME(fstat))(int fd, struct stat *buf)
 {
 
-	return PREPEND(__,SYSIO_INTERFACE_NAME(fxstat))(_STAT_VER, 
-							fd, 
-							buf);
+	return PREPEND(__, SYSIO_INTERFACE_NAME(fxstat))(_STAT_VER, 
+							 fd, 
+							 buf);
 }
 
 sysio_sym_weak_alias(PREPEND(__, SYSIO_INTERFACE_NAME(fstat)), 
@@ -149,14 +150,15 @@ sysio_sym_weak_alias(PREPEND(__, SYSIO_INTERFACE_NAME(fstat)),
 
 #ifdef BSD
 #undef _fstat
-sysio_sym_weak_alias(PREPEND(__,SYSIO_INTERFACE_NAME(fstat)), _fstat) 
+sysio_sym_weak_alias(PREPEND(__, SYSIO_INTERFACE_NAME(fstat)),
+		     PREPEND(_, SYSIO_INTERFACE_NAME(fstat)))
 #endif
 #endif
 
 int
-PREPEND(__,SYSIO_INTERFACE_NAME(xstat))(int __ver, 
-					const char *__filename, 
-					struct stat *__stat_buf)
+PREPEND(__, SYSIO_INTERFACE_NAME(xstat))(int __ver, 
+					 const char *__filename, 
+					 struct stat *__stat_buf)
 {
 	struct intent intent;
 	int     err;
@@ -200,33 +202,35 @@ out:
 
 #ifdef REDSTORM
 #undef _xstat
-sysio_sym_weak_alias(PREPEND(__,SYSIO_INTERFACE_NAME(xstat)), _xstat)
+sysio_sym_weak_alias(PREPEND(__, SYSIO_INTERFACE_NAME(xstat)),
+		     PREPEND(_, SYSIO_INTERFACE_NAME(xstat)))
 #endif
 
 #ifndef REDSTORM
 static int
-PREPEND(__,SYSIO_INTERFACE_NAME(stat))(const char *filename, 
-				       struct stat *buf)
+PREPEND(__, SYSIO_INTERFACE_NAME(stat))(const char *filename, 
+				        struct stat *buf)
 {
 
-	return PREPEND(__,SYSIO_INTERFACE_NAME(xstat))(_STAT_VER, 
-						       filename,
-						       buf);
+	return PREPEND(__, SYSIO_INTERFACE_NAME(xstat))(_STAT_VER, 
+						        filename,
+						        buf);
 }
 
-sysio_sym_weak_alias(PREPEND(__,SYSIO_INTERFACE_NAME(stat)), 
-			     SYSIO_INTERFACE_NAME(stat))
+sysio_sym_weak_alias(PREPEND(__, SYSIO_INTERFACE_NAME(stat)),
+		     SYSIO_INTERFACE_NAME(stat))
 
 #ifdef BSD
 #undef _stat
-sysio_sym_weak_alias(PREPEND(__,SYSIO_INTERFACE_NAME(stat)), _stat)
+sysio_sym_weak_alias(PREPEND(__, SYSIO_INTERFACE_NAME(stat)),
+		     PREPEND(_, SYSIO_INTERFACE_NAME(stat)))
 #endif
 #endif
 
 int
-PREPEND(__,SYSIO_INTERFACE_NAME(lxstat))(int __ver, 
-					 const char *__filename, 
-					 struct stat *__stat_buf)
+PREPEND(__, SYSIO_INTERFACE_NAME(lxstat))(int __ver, 
+					  const char *__filename, 
+					  struct stat *__stat_buf)
 {
 	struct intent intent;
 	int     err;
@@ -270,23 +274,25 @@ out:
 
 #ifdef REDSTORM
 #undef _lxstat
-sysio_sym_weak_alias(PREPEND(__,SYSIO_INTERFACE_NAME(lxstat)), _lxstat)
+sysio_sym_weak_alias(PREPEND(__, SYSIO_INTERFACE_NAME(lxstat)),
+		     PREPEND(_, SYSIO_INTERFACE_NAME(lxstat)))
 #endif
 
 #ifndef REDSTORM
 static int
-PREPEND(__,SYSIO_INTERFACE_NAME(lstat))(const char *filename, struct stat *buf)
+PREPEND(__, SYSIO_INTERFACE_NAME(lstat))(const char *filename, struct stat *buf)
 {
-	return PREPEND(__,SYSIO_INTERFACE_NAME(lxstat))(_STAT_VER, 
-							filename,
-							buf);
+	return PREPEND(__, SYSIO_INTERFACE_NAME(lxstat))(_STAT_VER, 
+							 filename,
+							 buf);
 }
 
-sysio_sym_weak_alias(PREPEND(__,SYSIO_INTERFACE_NAME(lstat)), 
-			     SYSIO_INTERFACE_NAME(lstat))
+sysio_sym_weak_alias(PREPEND(__, SYSIO_INTERFACE_NAME(lstat)),
+		     SYSIO_INTERFACE_NAME(lstat))
 
 #ifdef BSD
 #undef _lstat
-sysio_sym_weak_alias(PREPEND(__,SYSIO_INTERFACE_NAME(lstat)), _lstat)
+sysio_sym_weak_alias(PREPEND(__, SYSIO_INTERFACE_NAME(lstat)),
+		     PREPEND(_, SYSIO_INTERFACE_NAME(lstat)))
 #endif
 #endif

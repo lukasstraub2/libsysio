@@ -133,7 +133,8 @@ SYSIO_INTERFACE_NAME(chdir)(const char *path)
 
 #ifdef REDSTORM
 #undef __chdir
-sysio_sym_weak_alias(chdir, __chdir)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(chdir),
+		     PREPEND(__, SYSIO_INTERFACE_NAME(chdir)))
 #endif
 
 /*
@@ -235,7 +236,9 @@ SYSIO_INTERFACE_NAME(getcwd)(char *buf, size_t size)
 }
 
 #ifdef __GLIBC__
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(getcwd), __getcwd)
+#undef __getcwd
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(getcwd), 
+		     PREPEND(__, SYSIO_INTERFACE_NAME(getcwd)))
 #endif
 
 #if defined(PATH_MAX) && !(defined(REDSTORM))
@@ -248,6 +251,6 @@ SYSIO_INTERFACE_NAME(getwd)(char *buf)
 		return NULL;
 	}
 
-	return getcwd(buf, PATH_MAX);
+	return SYSIO_INTERFACE_NAME(getcwd)(buf, PATH_MAX);
 }
 #endif

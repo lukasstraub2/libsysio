@@ -98,5 +98,6 @@ out:
 
 #ifdef REDSTORM
 #undef __unlink
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(unlink), __unlink)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(unlink),
+		     PREPEND(__, SYSIO_INTERFACE_NAME(unlink)))
 #endif

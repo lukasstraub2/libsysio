@@ -54,7 +54,7 @@
 #include "sysio-symbols.h"
 
 int
-rmdir(const char *path)
+SYSIO_INTERFACE_NAME(rmdir)(const char *path)
 {
 	struct intent intent;
 	int	err;
@@ -92,5 +92,6 @@ out:
 
 #ifdef REDSTORM
 #undef __rmdir
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(rmdir), __rmdir)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(rmdir), 
+		     PREPEND(__, SYSIO_INTERFACE_NAME(rmdir)))
 #endif

@@ -109,7 +109,8 @@ out:
 
 #ifdef REDSTORM
 #undef __statvfs
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(statvfs), __statvfs)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(statvfs),
+		     PREPEND(__, SYSIO_INTERFACE_NAME(statvfs)))
 #endif
 
 int
@@ -147,7 +148,8 @@ out:
 
 #ifdef REDSTORM
 #undef __fstatvfs
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(fstatvfs), __fstatvfs)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(fstatvfs),
+		     PREPEND(__, SYSIO_INTERFACE_NAME(fstatvfs)))
 #endif
 
 #endif /* ifndef BSD */

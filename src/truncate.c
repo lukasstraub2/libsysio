@@ -83,8 +83,8 @@ do_truncate(struct pnode *pno, struct inode *ino, _SYSIO_OFF_T length)
 }
 
 static int
-PREPEND(_,SYSIO_INTERFACE_NAME(truncate))(const char *path, 
-					  _SYSIO_OFF_T length)
+PREPEND(_, SYSIO_INTERFACE_NAME(truncate))(const char *path, 
+					   _SYSIO_OFF_T length)
 {
 	int	err;
 	struct pnode *pno;
@@ -103,7 +103,7 @@ out:
 
 #if _LARGEFILE64_SOURCE
 #undef truncate64
-sysio_sym_weak_alias(PREPEND(_,SYSIO_INTERFACE_NAME(truncate)), \
+sysio_sym_weak_alias(PREPEND(_, SYSIO_INTERFACE_NAME(truncate)),
 		     SYSIO_INTERFACE_NAME(truncate64))
 
 #undef truncate
@@ -111,16 +111,16 @@ int
 SYSIO_INTERFACE_NAME(truncate)(const char *path, off_t length)
 {
 
-	return PREPEND(_,SYSIO_INTERFACE_NAME(truncate))(path, length);
+	return PREPEND(_, SYSIO_INTERFACE_NAME(truncate))(path, length);
 }
 #else
 #undef truncate
-sysio_sym_weak_alias(PREPEND(_,SYSIO_INTERFACE_NAME(truncate)), \
+sysio_sym_weak_alias(PREPEND(_, SYSIO_INTERFACE_NAME(truncate)),
 		     SYSIO_INTERFACE_NAME(truncate))
 #endif
 
 static int
-PREPEND(_,SYSIO_INTERFACE_NAME(ftruncate))(int fd, _SYSIO_OFF_T length)
+PREPEND(_, SYSIO_INTERFACE_NAME(ftruncate))(int fd, _SYSIO_OFF_T length)
 {
 	int	err;
 	struct file *fil;
@@ -140,16 +140,18 @@ out:
 
 #if _LARGEFILE64_SOURCE
 #undef ftruncate64
-sysio_sym_weak_alias(PREPEND(_,SYSIO_INTERFACE_NAME(ftruncate)), SYSIO_INTERFACE_NAME(ftruncate64))
+sysio_sym_weak_alias(PREPEND(_, SYSIO_INTERFACE_NAME(ftruncate)), 
+		     SYSIO_INTERFACE_NAME(ftruncate64))
 
 #undef ftruncate
 int
 SYSIO_INTERFACE_NAME(ftruncate)(int fd, off_t length)
 {
 
-	return PREPEND(_,SYSIO_INTERFACE_NAME(ftruncate))(fd, length);
+	return PREPEND(_, SYSIO_INTERFACE_NAME(ftruncate))(fd, length);
 }
 #else
 #undef ftruncate
-sysio_sym_weak_alias(PREPEND(_,SYSIO_INTERFACE_NAME(ftruncate)), SYSIO_INTERFACE_NAME(ftruncate))
+sysio_sym_weak_alias(PREPEND(_, SYSIO_INTERFACE_NAME(ftruncate)), 
+		     SYSIO_INTERFACE_NAME(ftruncate))
 #endif

@@ -172,7 +172,7 @@ extern int _sysio_boot(const char *buf);
 #define PREPEND(p,x) XPREPEND(p,x)
 #define SYSIO_LABEL_NAMES 0
 #if SYSIO_LABEL_NAMES
-#define SYSIO_INTERFACE_NAME(x) PREPEND(sysio__,x)
+#define SYSIO_INTERFACE_NAME(x) PREPEND(sysio__, x)
 #else
 #define SYSIO_INTERFACE_NAME(x) x
 #endif
