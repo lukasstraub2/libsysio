@@ -1233,12 +1233,6 @@ incore_unlink_entry(struct incore_inode *icino,
 	assert(icino->ici_st.st_nlink > 2);
 	icino->ici_st.st_nlink--;
 
-	/*
-	 * Adjust link count.
-	 */
-	assert(icino->ici_st.st_nlink > 2);
-	icino->ici_st.st_nlink--;
-
 	return 0;
 }
 
