@@ -210,7 +210,7 @@ _sysio_iiov(int (*f)(struct inode *, struct ioctx *),
 
 	cc = _sysio_sum_iovec(iov, count);
 	if (cc < 0)
-		return (int )-cc;
+		return (int )cc;
 	xtv->xtv_off = fil->f_pos;
 	xtv->xtv_len = cc;
 	off = xtv->xtv_off + xtv->xtv_len;
@@ -442,7 +442,7 @@ _sysio_ipiov(int (*f)(struct inode *, struct ioctx *),
 	cc = _sysio_sum_iovec(iov, count);
 	if (cc < 0) {
 		SYSIO_LEAVE;
-		return (int )-cc;
+		return (int )cc;
 	}
 	xtv->xtv_off = off,
 	xtv->xtv_len = cc;
