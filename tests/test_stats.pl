@@ -1,0 +1,225 @@
+#!/usr/bin/perl -w
+
+#
+# stats test: Verifies that the set of stat calls (stat, fstat, fstatvfs, and 
+#             statvfs) return the same items and that the calls return the
+#             same items as Perl's stat call (which would use a native library
+#             and not libsysio)
+#
+#
+
+use IPC::Open2;
+
+use strict;
+use helper;
+
+sub usage
+{
+  print "Usage ./test_stats.pl file : Verifies that the set of stat calls (stat, \n";
+  print "                           : fstat, fstatvfs, statvfs) return the same set\n";
+  print "                           : of stats for file and that the calls return the\n";
+  print "                           : same items as Perl's stat call (which would use\n";
+  print "                           : a native library and not libsysio)\n";
+  exit(-1);
+}
+
+# Compares the output of Perl's stat function with the output
+# from libsysio's stat
+sub cmp_stats
+{
+
+    my ( $cmdfh, $outfh, $is_alpha, @stats) = @_;
+
+
+    my ($iodev, $ioino, $iomode, $ionlink, $iouid, $iogid, $iordev, 
+	$iosize, $ioblksize, $ioblks, $ioatime, $iomtime, $ioctime, @pstats) =
+	    @stats;
+
+    if ($is_alpha == 1) {
+	($iodev, $ioino, $iomode, $ionlink, $iouid, $iogid, $iordev, 
+	    $iosize, $ioatime, $iomtime, $ioctime, $ioblks, $ioblksize, @pstats) =
+		@stats;
+    }
+    my ($pdev, $pino, $pmode, $pnlink, $puid, $pgid, $prdev,
+	$psize, $patime, $pmtime, $pctime, $pblksize, $pblks) = @pstats;
+
+#  helper::cmp_nums($cmdfh, $outfh, $iodev, $pdev, "device numbers");
+  helper::cmp_nums($cmdfh, $outfh, $ioino, $pino, "inode numbers");
+  helper::cmp_nums($cmdfh, $outfh, $iomode, $pmode, "file modes");
+  helper::cmp_nums($cmdfh, $outfh, $ionlink, $pnlink, "number of links");
+  helper::cmp_nums($cmdfh, $outfh, $iouid, $puid, "user ids");
+  helper::cmp_nums($cmdfh, $outfh, $iogid, $pgid, "group ids");
+  helper::cmp_nums($cmdfh, $outfh, $iordev, $prdev, "device ids");
+  helper::cmp_nums($cmdfh, $outfh, $iosize, $psize, "file sizes");
+  helper::cmp_nums($cmdfh, $outfh, $ioatime, $patime, "access times");
+  helper::cmp_nums($cmdfh, $outfh, $iomtime, $pmtime, "modification times");
+  helper::cmp_nums($cmdfh, $outfh, $ioctime, $pctime, "inode change times");
+  helper::cmp_nums($cmdfh, $outfh, $ioblksize, $pblksize, "block sizes");
+  helper::cmp_nums($cmdfh, $outfh, $ioblks, $pblks, "blocks allocated");
+}
+
+  
+# Prints out the stat buffer and verifies that it matches
+# Perl's output
+sub verify_stat
+{
+  my ($cmdfh, $outfh, $cmd, $is_alpha, @stats) = @_;
+  my $i=0;
+
+  my $cmdstr;
+  # Print out the stat buffer
+  if ($is_alpha == 0) {
+      $cmdstr = 'PRINT $buf 0 8 LONG 12 24 INT 44 8 LONG 52 8 INT 64 24 LONG'."\n";
+  } else {
+      $cmdstr = 'PRINT $buf 0 16 LONG 16 16 INT 32 8 LONG 40 4 INT 48 40 LONG'."\n";
+  }
+  helper::send_cmd($cmdfh, $outfh, "PRINT", $cmdstr);
+
+  my $res = <$outfh>;
+  chop($res);
+
+  my @iostats = split(' ', $res);
+  foreach my $iostat (@iostats) {
+    $iostats[$i] = oct($iostat);
+    $i++;
+  }
+
+  cmp_stats($cmdfh, $outfh, $is_alpha, @iostats, @stats);
+ 
+}
+
+sub process_cmd
+{
+  my ($file, $is_alpha) = @_;
+  
+  eval {
+      if ($is_alpha == 0) {
+	  open2(\*OUTFILE, \*CMDFILE, "./test_driver --np");
+      } else {
+	  open2(\*OUTFILE, \*CMDFILE, 
+		"yod -batch -quiet -sz 1 ./test_driver --np");
+      }
+  };
+
+  if ($@) {
+    if ($@ =~ /^open2/) {
+      warn "open2 failed: $!\n$@\n";
+      return;
+    }
+    die;
+
+  }
+
+  my $outfh = \*OUTFILE;
+  my $cmdfh = \*CMDFILE;
+
+  if ($is_alpha == 0) {
+    helper::send_cmd($cmdfh, $outfh, "init", "CALL init\n");
+  }
+      # Get stats for file
+      my @stats = stat($file);
+  
+ 
+  # Allocate the buffer
+  my $cmdstr = '$buf = ALLOC ( $size = CALL sizeof stat )'."\n";
+  helper::send_cmd($cmdfh, $outfh, "alloc", $cmdstr);  
+
+
+  # Issue the stat command
+  $cmdstr = 'CALL stat '."$file ".'$buf'."\n";
+  helper::send_cmd($cmdfh, $outfh, "stat", $cmdstr);  
+  helper::verify_cmd($cmdfh, $outfh, "stat");
+  
+  #if ($is_alpha == 0) {
+      # Now print the buffer out and verify that it matches
+      # what Perl has
+      verify_stat($cmdfh, $outfh, "stat", $is_alpha, @stats);
+  #}
+
+  # Open the file
+  $cmdstr = '$fd = CALL open '."$file O_RDONLY\n";
+  helper::send_cmd($cmdfh, $outfh, "open", $cmdstr);  
+  helper::verify_cmd($cmdfh, $outfh, "open");
+
+
+  # Now issue an fstat call
+  $cmdstr = 'CALL fstat $fd $buf'."\n";
+  helper::send_cmd($cmdfh, $outfh, "fstat", $cmdstr);  
+  helper::verify_cmd($cmdfh, $outfh, "fstat");
+
+  verify_stat($cmdfh, $outfh, "fstat", $is_alpha, @stats);
+
+  # Test lstat
+  @stats = lstat($file);
+  
+  $cmdstr = 'CALL lstat '."$file ".'$buf'."\n";
+  helper::send_cmd($cmdfh, $outfh, "lstat", $cmdstr);  
+  helper::verify_cmd($cmdfh, $outfh, "lstat");
+
+  verify_stat($cmdfh, $outfh, "lstat", $is_alpha, @stats);
+  
+
+  # Now do statvfs functions
+  $cmdstr = '$buf2 = ALLOC ( $size2 = CALL sizeof statvfs )'."\n";
+  helper::send_cmd($cmdfh, $outfh, "alloc", $cmdstr);
+
+  $cmdstr = 'CALL statvfs '."$file ".'$buf2'."\n";
+  helper::send_cmd($cmdfh, $outfh, "statvfs", $cmdstr);  
+  helper::verify_cmd($cmdfh, $outfh, "statvfs");
+
+  # Print out the statvfs buffer
+  $cmdstr = 'PRINT $buf2 0 40 INT 44 8 LONG'."\n";
+  helper::send_cmd($cmdfh, $outfh, "PRINT", $cmdstr);
+
+  my $res = <$outfh>;
+  chop($res);
+  my @vfsstats1 = split(' ', $res);
+
+  # Now do fstatvfs
+  $cmdstr = 'CALL fstatvfs $fd $buf2'."\n";
+  helper::send_cmd($cmdfh, $outfh, "fstatvfs", $cmdstr);  
+  helper::verify_cmd($cmdfh, $outfh, "fstatvfs");
+
+  # Print out the statvfs buffer
+  $cmdstr = 'PRINT $buf2 0 40 INT 44 8 LONG'."\n";
+  helper::send_cmd($cmdfh, $outfh, "PRINT", $cmdstr);
+
+  $res = <$outfh>;
+  chop($res);
+  my @vfsstats2 = split(' ', $res);
+  
+  # Verify the two vfsstats arrays match
+  if (@vfsstats1 != @vfsstats2) {
+    helper::print_and_exit($cmdfh, $outfh, 1, "Two vfsstat arrays unequal lengths\n");
+  }
+
+  my $i=0;
+  foreach my $stat1 (@vfsstats1) {
+    if ($stat1 ne $vfsstats2[$i++]) {
+      my $str = sprintf("vfsstats field %d are not equal (%x != %x)\n",
+			$i-1, $stat1, $vfsstats2[$i-1]);
+      helper::print_and_exit($cmdfh, $outfh, 1, $str);
+    }
+  }
+  
+  helper::print_and_exit($cmdfh, $outfh, 0, "stat test successful\n");
+}
+
+
+
+
+my $currarg = 0;
+my $is_alpha = 0;
+if (@ARGV < 1) {
+  usage;
+} elsif (@ARGV > 1) {
+  if ($ARGV[$currarg++] eq "-alpha") {
+    $is_alpha = 1;
+  }
+}
+
+
+my $file = $ARGV[$currarg];
+
+process_cmd($file, $is_alpha);
+

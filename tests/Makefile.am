@@ -1,5 +1,5 @@
 noinst_PROGRAMS = test_copy test_stats test_path test_mounts test_list \
-	test_getcwd test_stdfd
+	test_getcwd test_stdfd test_driver
 
 CLEANFILES=drv_data.c
 
@@ -46,7 +46,8 @@ DRIVERS=$(NATIVE_DRIVER_NAME) $(INCORE_DRIVER_NAME) $(YOD_DRIVER_NAME) $(STFD_DE
 CMNSRC=drv_init_all.c drv_data.c
 
 BUILT_SOURCES=drv_data.c
-
+check_PROGRAMS=test_driver
+TESTS=test_all.pl
 CFL=$(AM_CFLAGS) $(AM_CPPFLAGS) \
 	$(NATIVE_DRIVER_CFLAGS) $(INCORE_DRIVER_CFLAGS) \
 	$(STDFD_DEV_CFLAGS) $(YOD_DRIVER_CFLAGS)
@@ -90,7 +91,12 @@ test_stdfd_CFLAGS=$(CFL)
 test_stdfd_LDADD=$(LIBS)
 test_stdfd_DEPENDENCIES=$(LIBS)
 
-EXTRA_DIST=gendrvdata.sh test.h
+test_driver_SOURCES=test_driver.c sysio_tests.c sysio_stubs.c help.c $(CMNSRC)
+test_driver_CFLAGS=$(CFL)
+test_driver_LDADD=$(LIBS)
+test_driver_DEPENDENCIES=$(LIBS)
+
+EXTRA_DIST=gendrvdata.sh test.h test_driver.h
 
 drv_data.c: $(CONFIG_DEPENDENCIES) $(top_srcdir)/tests/gendrvdata.sh
 	test -z "drv_data.c" && rm -f drv_data.c; \
