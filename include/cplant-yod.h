@@ -48,14 +48,17 @@ extern int chmod_yod(const char* path, mode_t);
 extern int chown_yod(const char* path, uid_t, gid_t);
 extern int stat_yod(const char *path, struct stat *sbuf);
 extern int fstat_yod(int fd, struct stat *buf);
+#ifdef _HAVE_STATVFS
 extern int statfs_yod(const char *path, struct statfs *sbuf);
 extern int fstatfs_yod(int fd, struct statfs *buf);
+#endif
 extern int mkdir_yod(const char *path, mode_t mode);
 extern int rmdir_yod(const char *path);
 extern int getdirentries_yod(int fd, char *buf, size_t nbytes, loff_t *basep);
 extern int link_yod(const char *path1,  const char *path2);
 extern int unlink_yod(const char *path);
 extern int symlink_yod(const  char *path1, const char *path2 );
+extern int rename_yod( const char *path1, const char *path2 );
 extern int open_yod(const char *fname, int flags, mode_t mode);
 extern int close_yod(int);
 extern ssize_t write_yod(int fd, const void *buff, size_t nbytes);
