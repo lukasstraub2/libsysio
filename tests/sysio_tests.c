@@ -13,9 +13,6 @@
 #include <sys/queue.h>
 #include <dirent.h>
 
-#include <pwd.h>
-#include <grp.h>
-
 #include "sysio.h"
 #include "mount.h"
 #include "test.h"
@@ -31,7 +28,6 @@
  */
 int initilize_sysio()
 {
-  int err;
   char *wd;
  
   /* 
@@ -438,8 +434,6 @@ int sysio_chown(char *new_id, char *file)
 {
   char *owner = NULL;
   char *group = NULL;
-  struct group *g_ent = NULL;
-  struct  passwd *o_ent = NULL;
   uid_t o_id=-1, g_id=-1;
   int len, j, i=0;
   int state = 0; /* Correspond to getting owner name */
@@ -450,17 +444,17 @@ int sysio_chown(char *new_id, char *file)
     if (new_id[i] == ':') {
       /* Group name */
       if (!group) 
-	group = malloc(strlen(new_id) -i +2);
+				group = malloc(strlen(new_id) -i +2);
       state = 1; /* Now getting group name */
       j = 0;
       if (owner)
-	owner[i] = '\0';
+				owner[i] = '\0';
     }
-
+		
     if (!state) {
       /* Getting owner name */
       if (!owner)
-	owner = malloc(strlen(new_id) +1 ); 
+				owner = malloc(strlen(new_id) +1 ); 
       owner[i] = new_id[i];
     } else {
       /* Group name */
@@ -479,18 +473,11 @@ int sysio_chown(char *new_id, char *file)
       /* Numeric -- just convert */
       o_id = (uid_t) atoi(owner);
 
-      /* Make sure it is valid */
-      if ((o_ent = getpwuid(o_id)) == NULL) {
-	DBG(2, sprintf(output, "Error:  uid %d not found \n", o_id));
-	return INVALID_ARGS;
-      }
-    } else {
-      /* Get the id from the passwd file */
-      if ((o_ent = getpwnam(owner)) == NULL) {
-	DBG(2, sprintf(output, "Error: name %s not found\n", owner));
-	return INVALID_ARGS;
-      }
-      o_id = o_ent->pw_uid;
+		} else {
+      /* No longer support non-numeric ids */
+			
+			DBG(2, sprintf(output, "Error: non-numeric ids unsupported\n"));
+			return INVALID_ARGS;
     }
   }
 
@@ -500,19 +487,10 @@ int sysio_chown(char *new_id, char *file)
     if (isdigit(group[0])) {
       /* Numeric -- just convert */
       g_id = (uid_t) atoi(group);
-
-      /* Make sure it is valid */
-      if ((g_ent = getgrgid(g_id)) == NULL) {
-	DBG(2, sprintf(output, "Error:  gid %d not found \n", g_id));
-	return INVALID_ARGS;
-      } 
-    } else {
-      /* Find group in group file */
-      if ((g_ent = getgrnam(group)) == NULL) {
-	DBG(2, sprintf(output, "Error:  group %s not found \n", group));
-	return INVALID_ARGS;
-      }
-      g_id = g_ent->gr_gid;
+		} else {
+      /* Don't support group names either */
+			DBG(2, sprintf(output, "Error: non-numeric ids unsupported\n"));
+			return INVALID_ARGS;
     }
   }
 
