@@ -154,6 +154,9 @@ _sysio_p_path(struct pnode *pno, char **buf, size_t size)
 
 	cur = pno;
 
+	if (!size)
+		return -EINVAL;
+
 	/*
 	 * Walk up the tree to the root, summing the component name
 	 * lengths and counting the vertices.
