@@ -298,7 +298,7 @@ extern int mount(const char *source, const char *target,
 extern int umount(const char *target);
 
 /* for debugging */
-#if 1
+#if 0
 #define ASSERT(cond)							\
 	if (!(cond)) {							\
 		printf("ASSERTION(" #cond ") failed: " __FILE__ ":"	\
@@ -317,11 +317,7 @@ extern int umount(const char *target);
 #endif
 
 /* syscall enter/leave hook functions  */
-#if 1
-#define SYSIO_ENTER
-#define SYSIO_LEAVE
-
-#else
+#if 0
 extern void _sysio_sysenter();
 extern void _sysio_sysleave();
 
@@ -334,4 +330,8 @@ extern void _sysio_sysleave();
 	do {								\
 		_sysio_sysleave();					\
 	} while(0)
+#else
+#define SYSIO_ENTER
+#define SYSIO_LEAVE
+
 #endif
