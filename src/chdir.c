@@ -89,28 +89,17 @@ int
 _sysio_p_chdir(struct pnode *pno)
 {
 	int	err;
-	struct intnl_stat stbuf;
 
 	/*
-	 * Revalidate
+	 * Revalidate the pnode, and ensure it's a directory
 	 */
 	err = _sysio_p_validate(pno, NULL, NULL);
 	if (err)
 		return err;
-	if (!pno->p_base->pb_ino)
-		return -ENOTDIR;
-	/*
-	 * Stat the node and ensure it's a directory.
-	 */
-	err =
-	    pno->p_base->pb_ino->i_ops.inop_getattr(pno,
-						    NULL,
-						    &stbuf);
-	if (err)
-		return err;
-	if (!S_ISDIR(stbuf.st_mode))
-		return -ENOTDIR;
 
+	if (!(pno->p_base->pb_ino &&
+	      S_ISDIR(pno->p_base->pb_ino->i_mode)))
+		return -ENOTDIR;
 	/*
 	 * Release old if set.
 	 */
