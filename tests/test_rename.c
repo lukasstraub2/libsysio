@@ -79,7 +79,7 @@ int
 main(int argc, char * const argv[])
 {
 	int	i;
-	int	err;
+	int	err = 0;
 	const char *spath, *dpath;
 
 	/*
