@@ -1,8 +1,12 @@
-To run the tests, just do ./test_all.pl (at some point I will 
-integrate that into the build environment).  This will run the 6 
-basic functionality tests (explained below) and report the total
-number of passes and failures.  This is not currently working on
-alpha/cplant architectures, however.
+To run the tests, just do a "make check" in the tests subdirectory.   
+On the CPlant alpha systems, 3 of the 7 tests in test_all.pl are excluded 
+due to known problems (problems as of the date of writing this; they
+may have since been fixed).  You can also manually run the individual
+tests or ./test_all.pl.  If you are running on CPlant, you need to 
+run test_all.pl with a -alpha argument. Either "make check" or 
+test_all.pl  will run the 7 basic functionality tests (explained 
+below) and report the total number of passes and failures.
+number of passes and failures.  
 
 -----------------------SCRIPTS---------------------------------
 

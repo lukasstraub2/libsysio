@@ -11,11 +11,16 @@ my $alpha_arg = "";
 my $is_broke = 1; # Don't test certain areas known to not work on Cplant
 if ((@ARGV > 0) && ($ARGV[0] eq "-alpha")) {
   $alpha_arg = "-alpha";
+} else {
+    my $alpha_env = $ENV{"IS_ALPHA"};
+    # If there is no command line arg, check the environment vars
+    if ($alpha_env eq "yes") {
+	$alpha_arg = "-alpha";
+    }
 }
 
-
 # Will use this directory...
-system("mkdir ./tmp_dir");
+system("mkdir -p ./tmp_dir");
 
 my $failures = 0;
 my $success = 0;
@@ -124,3 +129,5 @@ print "$failures tests failed and $success tests succeeded\n";
 
 # cleanup
 system(`rm -rf tmp_dir`);
+
+exit $failures;
