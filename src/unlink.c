@@ -60,7 +60,7 @@ unlink(const char *path)
 	struct pnode *pno;
 
 	INTENT_INIT(&intent, INT_UPDPARENT, NULL, NULL);
-	err = _sysio_namei(_sysio_cwd, path, 0, &intent, &pno);
+	err = _sysio_namei(_sysio_cwd, path, ND_NOFOLLOW, &intent, &pno);
 	if (err)
 		goto out;
 	if (IS_RDONLY(pno, pno->p_base->pb_ino)) {
