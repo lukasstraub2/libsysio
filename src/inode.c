@@ -265,13 +265,25 @@ _sysio_i_gone(struct inode *ino)
 
 	if (ino->i_ref)
 		abort();
-	LIST_REMOVE(ino, i_link);
+	if (!ino->i_zombie) 
+		LIST_REMOVE(ino, i_link);
 	TAILQ_REMOVE(&_sysio_inodes, ino, i_nodes);
 	(*ino->i_ops.inop_gone)(ino);
 	free(ino);
 
 	assert(n_inodes);
 	n_inodes--;
+}
+
+/*
+ * Stale inode, zombie it and move it out of the way 
+ */
+void
+_sysio_i_undead(struct inode *ino)
+{
+	
+	LIST_REMOVE(ino, i_link);
+	ino->i_zombie = 1;
 }
 
 /*

@@ -151,6 +151,9 @@ do {                                            \
 struct native_inode_identifier {
 	dev_t	dev;					/* device number */
 	ino_t	ino;					/* i-number */
+#ifdef HAVE_GENERATION
+	unsigned int gen;                               /* generation number */
+#endif
 };
 
 /*
@@ -310,8 +313,12 @@ native_i_new(struct filesys *fs, struct intnl_stat *buf)
 	nino = malloc(sizeof(struct native_inode));
 	if (!nino)
 		return NULL;
+	bzero(&nino->ni_ident, sizeof(nino->ni_ident));
 	nino->ni_ident.dev = buf->st_dev;
 	nino->ni_ident.ino = buf->st_ino;
+#ifdef HAVE_GENERATION
+	nino->ni_ident.gen = buf->st_gen;
+#endif
 	nino->ni_fileid.fid_data = &nino->ni_ident;
 	nino->ni_fileid.fid_len = sizeof(nino->ni_ident);
 	nino->ni_fd = -1;
@@ -496,6 +503,27 @@ native_fsswop_mount(const char *source,
 	return err;
 }
 
+static int
+native_i_validate(struct inode *inop, struct intnl_stat stbuf)
+{
+	/*
+	 * Validate passed in inode against stat struct info
+	 */
+	struct native_inode *nino = I2NI(inop);
+	
+	if ((nino->ni_ident.dev == stbuf.st_dev &&
+	     nino->ni_ident.ino == stbuf.st_ino &&
+#ifdef HAVE_GENERATION
+	     nino->ni_ident.gen == stbuf.st_gen &&
+#endif
+	     ((inop)->i_mode & stbuf.st_mode) == (inop)->i_mode) &&
+	    ((!(S_ISCHR((inop)->i_mode) || S_ISBLK((inop)->i_mode)) ||
+	      (inop)->i_rdev == stbuf.st_rdev)))
+		return 0;
+
+	return 1;
+}
+
 /*
  * Find, and validate, or create i-node by host-relative path. Returned i-node
  * is referenced.
@@ -525,11 +553,7 @@ native_iget(struct filesys *fs,
 	 * Validate?
 	 */
 	if (*inop) {
-		struct native_inode *nino = I2NI(*inop);
-
-		if (nino->ni_ident.dev == stbuf.st_dev &&
-		    nino->ni_ident.ino == stbuf.st_ino &&
-		    ((*inop)->i_mode & stbuf.st_mode) == (*inop)->i_mode)
+		if (!native_i_validate(*inop, stbuf))
 			return 0;
 		/*
 		 * Invalidate.
@@ -540,23 +564,40 @@ native_iget(struct filesys *fs,
 	/*
 	 * I-node is not already known. Find or create it.
 	 */
+	bzero(&ident, sizeof(ident)); 
 	ident.dev = stbuf.st_dev;
 	ident.ino = stbuf.st_ino;
+#ifdef HAVE_GENERATION
+	ident.gen = stbuf.st_gen;
+#endif
 	fileid.fid_data = &ident;
 	fileid.fid_len = sizeof(ident);
 	ino = _sysio_i_find(fs, stbuf.st_ino, &fileid);
+	if (ino && forced) {
+		/*
+		 * Insertion was forced but it's already present!
+		 */
+		if (native_i_validate(ino, stbuf)) {
+			/* 
+			 * Cached inode has stale attrs
+			 * make way for the new one
+			 */
+			I_RELE(ino);
+			_sysio_i_undead(ino);
+			ino = NULL;
+		} else
+			/* 
+			 * OK to reuse cached inode
+			 */
+			goto out;
+	}
+
 	if (!ino) {
 		ino = native_i_new(fs, &stbuf);
 		if (!ino)
 			err = -ENOMEM;
-	} else if (forced) {
-		/*
-		 * Insertion was forced but it's already present!
-		 */
-		I_RELE(ino);
-		err = -EEXIST;
 	}
-
+out:
 	if (!err)
 		*inop = ino;
 	return err;
