@@ -206,6 +206,22 @@ extern int SYSIO_INTERFACE_NAME(stat)(const char *path, struct stat *buf);
 #if _LARGEFILE64_SOURCE
 extern int SYSIO_INTERFACE_NAME(stat64)(const char *path, struct stat64 *buf);
 #endif
+extern ssize_t  SYSIO_INTERFACE_NAME(read)(int fd, void *buf, size_t count);
+extern ssize_t  SYSIO_INTERFACE_NAME(pread)(int fd, void *buf, size_t count,
+					    off_t offset);
+extern ssize_t SYSIO_INTERFACE_NAME(readv)(int fd,
+					   const struct iovec *iov,
+					   int count);
+extern ssize_t SYSIO_INTERFACE_NAME(write)(int fd,
+					   const void *buf,
+					   size_t count);
+extern ssize_t SYSIO_INTERFACE_NAME(pwrite)(int fd,
+					    const void *buf,
+					    size_t count,
+					    off_t offset);
+extern ssize_t SYSIO_INTERFACE_NAME(writev)(int fd,
+					    const struct iovec *iov,
+					    int count);
 #ifdef _HAVE_STATVFS
 extern int SYSIO_INTERFACE_NAME(statvfs)(const char *path, struct statvfs *buf);
 #if _LARGEFILE64_SOURCE
