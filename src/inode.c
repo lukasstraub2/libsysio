@@ -197,9 +197,6 @@ _sysio_i_new(struct filesys *fs,
 	ino = malloc(sizeof(struct inode));
 	if (!ino)
 		return NULL;
-#ifndef AUTOMOUNT_FILE_NAME
-	type &= S_IFMT;
-#endif
 	I_INIT(ino, fs, inum, type, ops, fid, private);
 	ino->i_ref = 1;
 	TAILQ_INSERT_TAIL(&_sysio_inodes, ino, i_nodes);

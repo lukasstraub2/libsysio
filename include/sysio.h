@@ -80,6 +80,17 @@ typedef unsigned ioid_t;
 #endif
 
 /*
+ * Internally, all directory entries are carried in the 64-bit capable
+ * structure.
+ */
+#ifdef _LARGEFILE64_SOURCE
+#define intnl_dirent dirent64
+#else
+#define intnl_dirent dirent
+#endif
+struct dirent;
+
+/*
  * Internally, all file status is carried in the 64-bit capable
  * structure.
  */
@@ -124,6 +135,7 @@ extern int ftruncate(int fd, off_t length);
 extern char *getwd(char *buf);
 extern off_t lseek(int fd, off_t offset, int whence);
 extern int lstat(const char *path, struct stat *buf);
+extern ssize_t getdirentries(int fd, char *buf, size_t nbytes , off_t *basep);
 extern int mkdir(const char *path, mode_t mode);
 extern int open(const char *path, int flag, ...);
 extern int creat(const char *path, mode_t mode);

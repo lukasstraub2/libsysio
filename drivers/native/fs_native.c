@@ -142,7 +142,9 @@ struct native_inode {
 	struct file_identifier ni_fileid;		/* ditto */
 	int	ni_fd;					/* host fildes */
 	int	ni_oflags;				/* flags, from open */
+#if 0
 	unsigned ni_nopens;				/* soft ref count */
+#endif
 	off_t	ni_fpos;				/* current pos */
 };
 
@@ -157,6 +159,10 @@ static int native_inop_setattr(struct pnode *pno,
 			       struct inode *ino,
 			       unsigned mask,
 			       struct intnl_stat *stbuf);
+static ssize_t native_getdirentries(struct inode *ino,
+				    char *buf,
+				    size_t nbytes,
+				    off64_t *basep);
 static int native_inop_mkdir(struct pnode *pno, mode_t mode);
 static int native_inop_rmdir(struct pnode *pno);
 static int native_inop_symlink(struct pnode *pno, const char *data);
@@ -186,6 +192,7 @@ static struct inode_ops native_i_ops = {
 	native_inop_lookup,
 	native_inop_getattr,
 	native_inop_setattr,
+	native_getdirentries,
 	native_inop_mkdir,
 	native_inop_rmdir,
 	native_inop_symlink,
@@ -285,7 +292,9 @@ native_i_new(struct filesys *fs, struct intnl_stat *buf)
 	nino->ni_fileid.fid_len = sizeof(nino->ni_ident);
 	nino->ni_fd = -1;
 	nino->ni_oflags = 0;
+#if 0
 	nino->ni_nopens = 0;
+#endif
 	nino->ni_fpos = 0;
 	ino =
 	    _sysio_i_new(fs,
@@ -739,6 +748,34 @@ out:
 	return err;
 }
 
+static ssize_t
+native_getdirentries(struct inode *ino,
+		     char *buf,
+		     size_t nbytes,
+		     off64_t *basep)
+{
+	struct native_inode *nino = I2NI(ino);
+	loff_t	result;
+	ssize_t	cc;
+
+	assert(nino->ni_fd >= 0);
+
+	result = *basep;
+	if (*basep != nino->ni_fpos &&
+	    syscall(SYS_lseek,
+		    nino->ni_fd,
+		    *basep,
+		    &result,
+		    SEEK_SET) == -1)
+		return -errno;
+	nino->ni_fpos = result;
+	cc = syscall(SYS_getdents64, nino->ni_fd, buf, nbytes);
+	if (cc < 0)
+		return -errno;
+	nino->ni_fpos += cc;
+	return cc;
+}
+
 static int
 native_inop_mkdir(struct pnode *pno, mode_t mode)
 {
@@ -850,12 +887,14 @@ native_inop_open(struct pnode *pno, int flags, mode_t mode)
 	 * Remember this new open.
 	 */
 	nino = I2NI(pno->p_base->pb_ino);
+#if 0
 	nino->ni_nopens++;
 	assert(nino->ni_nopens);
+#endif
 
 	if (nino->ni_fd >= 0) {
 		if ((nino->ni_oflags & O_RDWR) ||
-		     (flags & (O_RDONLY|O_WRONLY|O_RDWR)) == O_RDONLY) {
+		    (flags & (O_RDONLY|O_WRONLY|O_RDWR)) == O_RDONLY) {
 			/*
 			 * Keep existing.
 			 */
@@ -882,14 +921,17 @@ native_inop_close(struct inode *ino)
 	if (nino->ni_fd < 0)
 		abort();
 
+#if 0
 	assert(nino->ni_nopens);
 	if (--nino->ni_nopens)
 		return 0;
+#endif
 
 	err = syscall(SYS_close, nino->ni_fd);
 	if (err)
 		return -errno;
 	nino->ni_fd = -1;
+	nino->ni_fpos = 0;
 	return 0;
 }
 

@@ -61,6 +61,7 @@ struct file_identifier {
 struct pnode;
 struct inode;
 struct intent;
+struct intnl_dirent;
 struct intnl_stat;
 struct intnl_statvfs;
 struct io_arguments;
@@ -83,6 +84,10 @@ struct inode_ops {
                         struct inode *ino,
                         unsigned mask,
                         struct intnl_stat *stbuf);
+    ssize_t (*inop_getdirentries)(struct inode *ino,
+				  char *buf,
+				  size_t nbytes,
+				  off64_t *basep);
     int (*inop_mkdir)(struct pnode *pno, mode_t mode);
     int (*inop_rmdir)(struct pnode *pno);
     int (*inop_symlink)(struct pnode *pno, const char *data);

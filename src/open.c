@@ -182,12 +182,13 @@ open(const char *path, int flags, ...)
 		err = -ENOMEM;
 		goto error;
 	}
-	pno = NULL;					/* captured by fil */
 	err = _sysio_fd_set(fil, -1);
 	if (err < 0)
 		goto error;
 
-	goto out;
+	P_RELE(pno);
+
+	return 0;
 
 error:
 	if (fil)
@@ -195,9 +196,7 @@ error:
 	if (pno)
 		P_RELE(pno);
 	errno = -err;
-
-out:
-	return err;
+	return -1;
 }
 
 int

@@ -84,10 +84,12 @@ _sysio_fnew(struct inode *ino, int flags)
 void
 _sysio_fgone(struct file *fil)
 {
+	int	err;
 
 	assert(!fil->f_ref);
 	assert(fil->f_ino);
-	I_RELE(fil->f_ino);
+	err = (*fil->f_ino->i_ops.inop_close)(fil->f_ino);
+	assert(!err);
 	free(fil);
 }
 
