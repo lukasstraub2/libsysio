@@ -961,7 +961,18 @@ int main(int argc, char *argv[])
   char *input, *name;
   char **cmd;
   cmd_tree *tree;
+	extern int _test_sysio_startup(void);
 
+  /*
+   * Init sysio lib.
+   */
+  err = _test_sysio_startup();
+  
+	/* Temp. hack until I do the right thing to fix this...*/
+	open("/dev/stdin",O_RDONLY); 
+	open("/dev/stdout",O_WRONLY); 
+	open("/dev/stderr",O_WRONLY);
+ 
   infp = stdin;
   outfp = stdout;
 

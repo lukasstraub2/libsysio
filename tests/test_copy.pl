@@ -68,21 +68,24 @@ sub process_cmd
     $bufsize = $size;
   }
 
-  
+  my $cmdstr;
   # Open src 
-  my $cmdstr = '$src = CALL open '."$src O_RDONLY\n";
-  helper::send_cmd($cmdfh, $outfh, "open", $cmdstr);
-	helper::verify_cmd($cmdfh, $outfh, "open $src");
-
-  # Open dest
-	my $flags = "O_WRONLY|O_CREAT";
-	if ($overwrite == 0) {
-		$flags .= "|O_EXCL";
+	if ($src ne "/dev/stdin") {
+		$cmdstr = '$src = CALL open '."$src O_RDONLY\n";
+		helper::send_cmd($cmdfh, $outfh, "open", $cmdstr);
+		helper::verify_cmd($cmdfh, $outfh, "open $src");
 	}
-  $cmdstr = '$dest = CALL open '."$dest $flags 0666\n";
-  helper::send_cmd($cmdfh, $outfh, "open", $cmdstr);
-	my $destfile = helper::verify_cmd($cmdfh, $outfh, "open $dest");
- 
+	if ($dest ne "/dev/stdout") {
+		# Open dest
+		my $flags = "O_WRONLY|O_CREAT";
+		if ($overwrite == 0) {
+			$flags .= "|O_EXCL";
+		}
+		$cmdstr = '$dest = CALL open '."$dest $flags 0666\n";
+		helper::send_cmd($cmdfh, $outfh, "open", $cmdstr);
+		my $destfile = helper::verify_cmd($cmdfh, $outfh, "open $dest");
+	}
+
   # Allocate buffer
   $cmdstr = '$buf = ALLOC '."$bufsize\n";
   helper::send_cmd($cmdfh, $outfh, "ALLOC", $cmdstr);
@@ -96,7 +99,7 @@ sub process_cmd
 		if ($src eq "/dev/stdin") {
 			 # Send "delay" option to read which will give us time to 
 			# put something in stdin (since we can't send an eof)
-			my $cmdstr = "CALL read ".'$src $buf '."$bytes delay\n";
+			my $cmdstr = "CALL read ".'0 $buf '."$bytes delay\n";
 			print $cmdfh $cmdstr;
 			# Give time to process command
 			sleep 1;
@@ -119,7 +122,11 @@ sub process_cmd
 				helper::print_and_exit($cmdfh, $outfh, 0, "Short read\n");
 			}
 
-			$cmdstr = "CALL write ".'$dest $buf '."$readb\n";
+			if ($dest eq "/dev/stdout") {
+				$cmdstr = "CALL write ".'1 $buf '."$readb\n";
+			} else {
+				$cmdstr = "CALL write ".'$dest $buf '."$readb\n";
+			}
 			print $cmdfh $cmdstr;
 
 			# Suck up the stdout...
@@ -156,11 +163,14 @@ sub process_cmd
   } 
    
   # Clean up
-  $cmdstr = 'CALL close $src'."\n";
-  helper::send_cmd($cmdfh, $outfh, "close", $cmdstr);
-  $cmdstr = 'CALL close $dest'."\n";
-  helper::send_cmd($cmdfh, $outfh, "close", $cmdstr);
-
+	if ($src ne "/dev/stdin") {
+		$cmdstr = 'CALL close $src'."\n";
+		helper::send_cmd($cmdfh, $outfh, "close", $cmdstr);
+	}
+	if ($dest ne "/dev/stdout") {
+		$cmdstr = 'CALL close $dest'."\n";
+		helper::send_cmd($cmdfh, $outfh, "close", $cmdstr);
+	}
 	if ($src ne "/dev/stdin") {
 		my $cmpres = system("cmp -s $src $dest");
 		if ($cmpres != 0) {

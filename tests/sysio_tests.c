@@ -33,20 +33,7 @@ int initilize_sysio()
 {
   int err;
   char *wd;
-  extern int _test_sysio_startup(void);
-
-  /*
-   * Init sysio lib.
-   */
-  err = _test_sysio_startup();
-  DBG(5, sprintf(output, "%s_test_sysio_startup: err %d\n", output, err));
-  if (err) {
-    my_errno = err;
-    my_perror("sysio startup");
-    last_ret_val = errno;
-    return SUCCESS;
-  }
-
+ 
   /* 
    * Attempt to set the cwd by getting it out of the
    * user's environment.  If that does not work, set
