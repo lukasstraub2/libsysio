@@ -32,7 +32,7 @@ AC_ARG_WITH(lib-dir,
         esac;],
   [ LIBBUILD_DIR=`pwd`/lib;
     test -d ${LIBBUILD_DIR} || mkdir ${LIBBUILD_DIR} || have_lib_dir=no;])
-if test x${have_lib_dir} == xyes; then
+if test x${have_lib_dir} = xyes; then
   echo "Using sysio library directory ${LIBBUILD_DIR}"
 else
   AC_MSG_ERROR(Need writeable path to sysio library directory ${LIBBUILD_DIR})
@@ -224,7 +224,7 @@ fi
 # Check for fdatasync syscall
 #
 AC_MSG_CHECKING(for fdatasync system call)
-if test x$alpha_linux_env == xyes; then
+if test x$alpha_linux_env = xyes; then
 	_syscallnum=SYS_osf_fdatasync
 else
 	_syscallnum=SYS_fdatasync
