@@ -1,3 +1,4 @@
+#include <unistd.h>
 #include <stdlib.h>
 #ifdef __GLIBC__
 #include <alloca.h>
@@ -5,6 +6,7 @@
 #include <string.h>
 #include <errno.h>
 #include <sys/types.h>
+#include <sys/stat.h>
 #include <dirent.h>
 #include <sys/queue.h>
 
@@ -29,6 +31,11 @@ _getdirentries64(int fd,
 	fil = _sysio_fd_find(fd);
 	if (!(fil && fil->f_ino)) {
 		errno = EBADF;
+		return -1;
+	}
+
+	if (!S_ISDIR(fil->f_ino->i_mode)) {
+		errno = ENOTDIR;
 		return -1;
 	}
 
