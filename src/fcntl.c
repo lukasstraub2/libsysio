@@ -59,29 +59,9 @@
 static int
 _sysio_fcntl(int fd, int cmd, va_list ap, int *rtn)
 {
-	long	arg;
+	long arg = va_arg(ap, long);
 
-	switch (cmd) {
-	case F_GETFD:
-	case F_GETFL:
-	case F_GETOWN:
-		*rtn = syscall(SYS_fcntl, fd, cmd);
-		break;
-	case F_DUPFD:
-	case F_SETFD:
-	case F_SETFL:
-	case F_GETLK:
-	case F_SETLK:
-	case F_SETLKW:
-	case F_SETOWN:
-		arg = va_arg(ap, long);
-		*rtn = syscall(SYS_fcntl, fd, cmd, arg);
-		break;
-	default:
-		*rtn = -1;
-		errno = EINVAL;
-	}
-
+	*rtn = syscall(SYS_fcntl, fd, cmd, arg);
 	return *rtn == -1 ? -errno : 0;
 }
 #endif
