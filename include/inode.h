@@ -128,8 +128,9 @@ struct inode_ops {
  */
 struct inode {
     LIST_ENTRY(inode) i_link;                           /* FS i-nodes link */
-    unsigned i_immune			: 1;		/* immune from GC */
-    unsigned i_zombie			: 1;		/* stale inode */
+    unsigned
+	i_immune			: 1,		/* immune from GC */
+    	i_zombie			: 1;		/* stale inode */
     unsigned i_ref;                                     /* soft ref counter */
     ino_t   i_num;                                      /* i-num (deprecate!) */
     mode_t  i_mode;                                     /* mode (see stat.h) */
