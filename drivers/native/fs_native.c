@@ -86,10 +86,10 @@
 #define DIR_STREAMED 0
 #define DIR_CVT_64 0
 #elif defined(SYS_getdents64)
-#define DIR_STREAMED 0
+#define DIR_STREAMED 1
 #define DIR_CVT_64 0
 #elif defined(SYS_getdents)
-#define DIR_STREAMED 0
+#define DIR_STREAMED 1
 #if defined(_LARGEFILE64_SOURCE)
 #define DIR_CVT_64 1
 /*
@@ -157,10 +157,8 @@ do {                                            \
 } while (0);
 
 #else 
-
 #define __native_stat intnl_stat
 #define COPY_STAT(src, dest) *(dest) = *(src) 
-
 #endif
 
 #if defined(USE_NATIVE_STAT)
@@ -333,7 +331,7 @@ native_stat(const char *path, struct intnl_stat *buf)
 {
 	int	err;
 	struct __native_stat stbuf;
-	
+
 	err = syscall(__SYS_STAT, path, &stbuf);
 	if (err)
 		err = -errno;
@@ -923,7 +921,7 @@ native_filldirentries(struct native_inode *nino,
 	if (*basep < 0)
 		return -EINVAL;
 
-#if !DIR_STREAMED
+#if DIR_STREAMED
 	/*
 	 * Stream-oriented access requires that we reposition prior to the
 	 * fill call.
@@ -939,8 +937,7 @@ native_filldirentries(struct native_inode *nino,
 		    nino->ni_fd,
 		    buf,
 		    nbytes,
-		    basep,
-		    &nino->ni_fpos);
+		    basep);
 #elif defined(SYS_getdents64)
 	    syscall(SYS_getdents64, nino->ni_fd, buf, nbytes);
 #elif defined(SYS_getdents)
@@ -949,7 +946,7 @@ native_filldirentries(struct native_inode *nino,
 
 	if (cc < 0)
 		return -errno;
-#if !DIR_STREAMED
+#if DIR_STREAMED
 	/*
 	 * Stream-oriented access requires that we discover where we are
 	 * after the call.
