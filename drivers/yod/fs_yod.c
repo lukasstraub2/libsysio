@@ -904,12 +904,14 @@ yod_inop_close(struct inode *ino)
 	if (nino->ni_fd < 0)
 		abort();
 
-	err = close_yod(nino->ni_fd);
-	if (err)
-		return -errno;
 	assert(nino->ni_nopens);
 	if (--nino->ni_nopens)
 		return 0;
+
+	err = close_yod(nino->ni_fd);
+	if (err)
+		return -errno;
+
 	nino->ni_fd = -1;
 	nino->ni_fpos = 0;
 	return 0;
