@@ -591,6 +591,7 @@ _sysio_incore_fsswop_mount(const char *source,
 			 &icino->ici_fileid,
 			 icino->ici_st.st_mode,
 			 0,
+			 1,
 			 &_sysio_incore_dir_ops,
 			 icino);
 	if (!rooti) {
@@ -735,7 +736,9 @@ _sysio_incore_dirop_lookup(struct pnode *pno,
 	struct incore_inode *icino;
 	struct lookup_data lookup_data;
 	struct file_identifier fileid;
+#ifdef notdef
 	struct inode_ops *ops;
+#endif
 
 	/*
 	 * Revalidate?
@@ -769,6 +772,7 @@ _sysio_incore_dirop_lookup(struct pnode *pno,
 	fileid.fid_len = sizeof(de->d_ino);
 	ino =
 	    _sysio_i_find(ino->i_fs, de->d_ino, &fileid);
+#ifdef notdef
 	if (ino)
 		goto out;
 	icino->ici_fileid.fid_data = &icino->ici_st.st_ino;
@@ -792,12 +796,16 @@ _sysio_incore_dirop_lookup(struct pnode *pno,
 			 &icino->ici_fileid,
 			 icino->ici_st.st_mode,
 			 0,
+			 1,
 			 ops,
 			 icino);
+#endif
 	if (!ino)
 		return -ENOMEM;
 
+#ifdef notdef
 out:
+#endif
 	*inop = ino;
 	return 0;
 }
@@ -1053,6 +1061,7 @@ _sysio_incore_dirop_mkdir(struct pnode *pno, mode_t mode)
 			 &icino->ici_fileid,
 			 stat.st_mode,
 			 0,
+			 1,
 			 &_sysio_incore_dir_ops,
 			 icino);
 	if (!ino) {
@@ -1068,15 +1077,15 @@ _sysio_incore_dirop_mkdir(struct pnode *pno, mode_t mode)
 				    &pno->p_base->pb_name,
 				    stat.st_ino,
 				    INCORE_D_TYPEOF(S_IFDIR));
+
 	if (err) {
 		de->d_ino = 0;				/* bad parent */
 		I_RELE(ino);
+		_sysio_i_gone(ino);
 		return err;
 	}
 
-	/*
-	 * Leave reference so the inode is not reclaimed.
-	 */
+	pno->p_base->pb_ino = ino;
 	return 0;
 }
 
@@ -1162,6 +1171,7 @@ incore_create(struct pnode *pno, struct intnl_stat *st)
 			 &icino->ici_fileid,
 			 st->st_mode,
 			 st->st_rdev,
+			 1,
 			 S_ISREG(st->st_mode)
 			   ? &_sysio_incore_file_ops
 			   : &_sysio_incore_dev_ops,
@@ -1181,13 +1191,11 @@ incore_create(struct pnode *pno, struct intnl_stat *st)
 				    INCORE_D_TYPEOF(S_IFREG));
 	if (err) {
 		I_RELE(ino);
+		_sysio_i_gone(ino);
 		return err;
 	}
 
 	pno->p_base->pb_ino = ino;
-	/*
-	 * Leave reference so the inode is not reclaimed.
-	 */
 	return 0;
 }
 
