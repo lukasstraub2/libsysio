@@ -112,7 +112,6 @@ ipwritev(int fd, const struct iovec *iov, size_t count, _SYSIO_OFF_T offset)
 {
 	struct file *fil;
 	struct ioctx *ioctxp;
-	ioid_t rc;
 	SYSIO_ENTER;
 
 	fil = _sysio_fd_find(fd);
@@ -193,7 +192,6 @@ iwritev(int fd, const struct iovec *iov, int count)
 {
 	struct file *fil;
 	struct ioctx *ioctxp;
-	ioid_t rc;
 	SYSIO_ENTER;
 
 	fil = _sysio_fd_find(fd);

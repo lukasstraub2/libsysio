@@ -78,7 +78,6 @@ _sysio_init()
 	if (err)
 		goto error;
 
-#ifndef __CYGWIN__
 	err = _sysio_dev_init();
 	if (err)
 		goto error;
@@ -86,7 +85,6 @@ _sysio_init()
 	err = _sysio_stdfd_init();
 	if (err)
 		goto error;
-#endif
 #endif
 #ifdef WITH_SOCKETS
 	err = _sysio_sockets_init();
