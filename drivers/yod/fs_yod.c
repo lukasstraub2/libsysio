@@ -176,6 +176,8 @@ static int yod_inop_ipreadv(struct inode *ino,
 			       struct ioctx *ioctx);
 static int yod_inop_ipwritev(struct inode *ino,
 				struct ioctx *ioctx);
+#define yod_inop_pos(ino, off) \
+	(_SYSIO_OFF_T (*)(struct inode *, _SYSIO_OFF_T))_sysio_do_espipe
 static int yod_inop_iodone(struct ioctx *ioctx);
 static int yod_inop_fcntl(struct inode *ino, int cmd, va_list ap);
 static int yod_inop_sync(struct inode *ino);
@@ -207,6 +209,7 @@ static struct inode_ops yod_i_ops = {
 	yod_inop_rename,
 	yod_inop_ipreadv,
 	yod_inop_ipwritev,
+	yod_inop_pos,
 	yod_inop_iodone,
 	yod_inop_fcntl,
 	yod_inop_sync,

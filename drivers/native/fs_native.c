@@ -247,6 +247,7 @@ static int native_inop_unlink(struct pnode *pno);
 static int native_inop_rename(struct pnode *old, struct pnode *new);
 static int native_inop_read(struct inode *ino, struct ioctx *ioctx);
 static int native_inop_write(struct inode *ino, struct ioctx *ioctx);
+static _SYSIO_OFF_T native_inop_pos(struct inode *ino, _SYSIO_OFF_T off);
 static int native_inop_iodone(struct ioctx *ioctx);
 static int native_inop_fcntl(struct inode *ino, int cmd, va_list ap);
 static int native_inop_sync(struct inode *ino);
@@ -278,6 +279,7 @@ static struct inode_ops native_i_ops = {
 	native_inop_rename,
 	native_inop_read,
 	native_inop_write,
+	native_inop_pos,
 	native_inop_iodone,
 	native_inop_fcntl,
 	native_inop_sync,
@@ -1293,24 +1295,47 @@ out:
 static ssize_t
 dopio(void *buf, size_t count, _SYSIO_OFF_T off, struct native_io *nio)
 {
+#ifdef _LARGEFILE64_SOURCE
+#define _NATIVE_SYSCALL_PREAD SYS_pread64
+#define _NATIVE_SYSCALL_PWRITE SYS_pwrite64
+#else
+#define _NATIVE_SYSCALL_PREAD SYS_pread
+#define _NATIVE_SYSCALL_PWRITE SYS_pwrite
+#endif
+	ssize_t	cc;
 
-	/*
-	 * Avoid the reposition call if we're already at the right place.
-	 * Allows us to access pipes and fifos.
-	 */
-	if (off != nio->nio_nino->ni_fpos) {
-		int	err;
+	if (!(off == nio->nio_nino->ni_fpos || nio->nio_nino->ni_seekok))
+		return -ESPIPE;
+		
+	if (!nio->nio_nino->ni_seekok) {
+		if (off != nio->nio_nino->ni_fpos) {
+			/*
+			 * They've done a p{read,write} or somesuch. Can't
+			 * seek on this descriptor so we err out now.
+			 */
+			errno = ESPIPE;
+			return -1;
+		}
+		cc =
+		    syscall(nio->nio_op == 'r' ? SYS_read : SYS_write,
+			    nio->nio_nino->ni_fd,
+			    buf,
+			    count);
+		if (cc > 0)
+			nio->nio_nino->ni_fpos += cc;
+	} else
+		cc =
+		    syscall((nio->nio_op == 'r'
+			       ? _NATIVE_SYSCALL_PREAD
+			       : _NATIVE_SYSCALL_PWRITE),
+			    nio->nio_nino->ni_fd,
+			    buf,
+			    count,
+			    off);
 
-		err = native_pos(nio->nio_nino->ni_fd, &off, SEEK_SET);
-		if (err)
-			return err;
-		nio->nio_nino->ni_fpos = off;
-	}
-
-	return syscall(nio->nio_op == 'r' ? SYS_read : SYS_write,
-		       nio->nio_nino->ni_fd,
-		       buf,
-		       count);
+	return cc;
+#undef _NATIVE_SYSCALL_PREAD
+#undef _NATIVE_SYSCALL_PWRITE
 }
 
 static ssize_t
@@ -1513,6 +1538,16 @@ native_inop_write(struct inode *ino __IS_UNUSED, struct ioctx *ioctx)
 {
 
 	return doio('w', ioctx);
+}
+
+static _SYSIO_OFF_T
+native_inop_pos(struct inode *ino, _SYSIO_OFF_T off)
+{
+	struct native_inode *nino = I2NI(ino);
+	int	err;
+
+	err = native_pos(nino->ni_fd, &off, SEEK_SET);
+	return err < 0 ? err : off;
 }
 
 static int

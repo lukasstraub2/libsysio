@@ -68,6 +68,7 @@ const struct inode_ops _sysio_nodev_ops = {
 	_sysio_nodev_inop_rename,
 	_sysio_nodev_inop_read,
 	_sysio_nodev_inop_write,
+	_sysio_nodev_inop_pos,
 	_sysio_nodev_inop_iodone,
 	_sysio_nodev_inop_fcntl,
 	_sysio_nodev_inop_sync,
@@ -168,18 +169,4 @@ _sysio_dev_lookup(mode_t mode, dev_t dev)
 		return (struct inode_ops *)&_sysio_nodev_ops;
 
 	return &devtbl[major].dev_ops;
-}
-
-int
-_sysio_dev_illop()
-{
-
-	abort();
-}
-
-void
-_sysio_dev_noop()
-{
-
-	return;
 }

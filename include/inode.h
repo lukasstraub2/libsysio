@@ -101,6 +101,7 @@ struct inode_ops {
     int (*inop_rename)(struct pnode *old, struct pnode *new);
     int (*inop_read)(struct inode *ino, struct ioctx *ioctx);
     int (*inop_write)(struct inode *ino, struct ioctx *ioctx);
+    _SYSIO_OFF_T (*inop_pos)(struct inode *ino, _SYSIO_OFF_T off);
     int (*inop_iodone)(struct ioctx *iocp);
     int (*inop_fcntl)(struct inode *ino, int cmd, va_list ap);
     int (*inop_sync)(struct inode *ino);
@@ -453,6 +454,14 @@ extern int _sysio_setattr(struct pnode *pno,
 			  struct inode *ino,
 			  unsigned mask,
 			  struct intnl_stat *stbuf);
+extern void _sysio_do_noop(void);
+extern void _sysio_do_illop(void);
+extern int _sysio_do_ebadf(void);
+extern int _sysio_do_einval(void);
+extern int _sysio_do_enoent(void);
+extern int _sysio_do_espipe(void);
+extern int _sysio_do_eisdir(void);
+extern int _sysio_do_enosys(void);
 extern int _sysio_path_walk(struct pnode *parent, struct nameidata *nd);
 #ifdef AUTOMOUNT_FILE_NAME
 extern void _sysio_next_component(const char *path, struct qstr *name);

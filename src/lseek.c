@@ -101,6 +101,10 @@ _sysio_lseek(int fd, _SYSIO_OFF_T offset, int whence)
 	if (pos >= _SYSIO_OFF_T_MAX)
 		return -EOVERFLOW;
 #endif
+	pos = (fil->f_ino->i_ops.inop_pos)(fil->f_ino, pos);
+	if (pos < 0)
+		return pos;
+	
 	return fil->f_pos = pos;
 }
 
