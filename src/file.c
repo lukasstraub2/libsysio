@@ -267,7 +267,7 @@ _sysio_fd_dup2(int oldfd, int newfd)
 	int	fd;
 
 	if (oldfd == newfd)
-		return 0;
+		return newfd;
 
 	fil = _sysio_fd_find(oldfd);
 	if (!fil)
