@@ -766,9 +766,9 @@ _ut(const char *path, time_t actime, time_t modtime)
 	struct timeval tv[2];
 
 	tv[0].tv_sec = actime;
-	tv[0].tv_nsec = 0;
+	tv[0].tv_usec = 0;
 	tv[1].tv_sec = modtime;
-	tv[1].tv_nsec = 0;
+	tv[1].tv_usec = 0;
 	return syscall(SYSIO_SYS_utimes, path, &tv);
 }
 #endif
