@@ -78,9 +78,15 @@ rename(const char *oldpath, const char *newpath)
 	if (err && !new)
 		goto error2;
 
-	if (old->p_mount->mnt_root != new->p_mount->mnt_root) {
+	if (old->p_mount->mnt_root == old || old->p_cover ||
+	    new->p_mount->mnt_root == new) {
+		err = -EBUSY;
+		goto error1;
+	}
+
+	if (old->p_mount->mnt_fs != new->p_mount->mnt_fs) {
 		/*
-		 * Oops. They're trying to move it across mounts.
+		 * Oops. They're trying to move it across file systems.
 		 */
 		err = -EXDEV;
 		goto error1;
@@ -99,7 +105,7 @@ rename(const char *oldpath, const char *newpath)
 			err = -EINVAL;
 			goto error1;
 		}
-	} while (pb != nxtpb);
+	} while (nxtpb);
 
 	while (new->p_base->pb_ino) {
 		/*
@@ -134,6 +140,7 @@ rename(const char *oldpath, const char *newpath)
 			err = -EEXIST;
 			goto error1;
 		}
+		break;
 	}
 
 	/*

@@ -1,5 +1,5 @@
 noinst_PROGRAMS = test_copy test_stats test_path test_mounts test_list \
-	test_getcwd test_stdfd test_unlink test_driver
+	test_getcwd test_stdfd test_unlink test_rename test_driver
 
 CLEANFILES=drv_data.c
 
@@ -101,6 +101,11 @@ test_unlink_SOURCES=test_unlink.c $(CMNSRC)
 test_unlink_CFLAGS=$(CFL)
 test_unlink_LDADD=$(LIBS)
 test_unlink_DEPENDENCIES=$(LIBS)
+
+test_rename_SOURCES=test_rename.c $(CMNSRC)
+test_rename_CFLAGS=$(CFL)
+test_rename_LDADD=$(LIBS)
+test_rename_DEPENDENCIES=$(LIBS)
 
 test_driver_SOURCES=test_driver.c sysio_tests.c sysio_stubs.c help.c $(CMNSRC)
 test_driver_CFLAGS=$(CFL)
