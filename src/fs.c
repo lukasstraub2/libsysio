@@ -132,11 +132,11 @@ _sysio_fs_gone(struct filesys *fs)
 	if (fs->fs_ref)
 		abort();
 	n = FS_ITBLSIZ;
-	head = fs->fs_itbl;
 	do {
+		head = &fs->fs_itbl[--n];
 		while (head->lh_first)
 			_sysio_i_gone(head->lh_first);
-	} while (--n);
+	} while (n);
 	if (n)
 		abort();
 
