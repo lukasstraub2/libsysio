@@ -223,7 +223,7 @@ error:
 #undef __open
 sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(open), __open)
 #undef open64
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(open), open64)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(open), SYSIO_INTERFACE_NAME(open64))
 #undef __open64
 sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(open), __open64)
 #endif
@@ -272,7 +272,7 @@ SYSIO_INTERFACE_NAME(creat)(const char *path, mode_t mode)
 #undef __creat
 sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(creat), __creat)
 #undef creat64
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(creat), creat64)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(creat), SYSIO_INTERFACE_NAME(creat64))
 #undef __creat64
 sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(creat), __creat64)
 #endif
