@@ -273,11 +273,12 @@ _sysio_mount_root(const char *source,
 }
 
 int
-mount(const char *source,
-      const char *target,
-      const char *filesystemtype,
-      unsigned long mountflags,
-      const void *data)
+_sysio_mount(struct pnode *cwd,
+	     const char *source,
+	     const char *target,
+	     const char *filesystemtype,
+	     unsigned long mountflags,
+	     const void *data)
 {
 	int	err;
 	struct fsswent *fssw;
@@ -296,30 +297,47 @@ mount(const char *source,
 	 * Look up the target path node.
 	 */
         INTENT_INIT(&intent, INT_GETATTR, NULL, NULL);
-	err = _sysio_namei(_sysio_cwd, target, 0, &intent, &tgt);
+	err = _sysio_namei(cwd, target, 0, &intent, &tgt);
 	if (err)
-		goto out;
+		return err;
 
 	if (tgt == _sysio_root) {
 		/*
 		 * Attempting to mount over root.
 		 */
 		err = -EBUSY;
-		P_RELE(tgt);
+	} else {
+		/*
+		 * Do the deed.
+		 */
+		err =
+		    (*fssw->fssw_ops.fsswop_mount)(source,
+						   mountflags,
+						   data,
+						   tgt,
+						   &mnt);
 	}
-
-	/*
-	 * Do the deed.
-	 */
-	err =
-	    (*fssw->fssw_ops.fsswop_mount)(source,
-					   mountflags,
-					   data,
-					   tgt,
-					   &mnt);
 	if (err)
 		P_RELE(tgt);
-out:
+	return err;
+}
+
+int
+mount(const char *source,
+      const char *target,
+      const char *filesystemtype,
+      unsigned long mountflags,
+      const void *data)
+{
+	int	err;
+
+	err =
+	    _sysio_mount(_sysio_cwd,
+			 source,
+			 target,
+			 filesystemtype,
+			 mountflags,
+			 data);
 	if (err) {
 		errno = -err;
 		err = -1;
@@ -368,11 +386,13 @@ int
 _sysio_unmount_all()
 {
 	int	err;
-	struct mount *mnt;
+	struct mount *mnt, *nxt;
 	struct pnode *pno;
 
 	err = 0;
-	while ((mnt = mounts.lh_first)) {
+	nxt = mounts.lh_first;
+	while ((mnt = nxt)) {
+		nxt = mnt->mnt_link.le_next;
 		pno = mnt->mnt_root;
 		/*
 		 * If this is an automount generated mount, the root
@@ -394,8 +414,8 @@ _sysio_unmount_all()
 		if (err) {
 #ifdef notdef
 			if (pno->p_cover != pno)
-#endif
 				P_RELE(pno);
+#endif
 			break;
 		}
 		if (pno == _sysio_root)

@@ -200,9 +200,10 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 	 */
 	for (;;) {
 		ino = nd->nd_pno->p_base->pb_ino;
-		if (!(nd->nd_flags & ND_NOFOLLOW) &&
-		      S_ISLNK(ino->i_mode)) {
+		if (S_ISLNK(ino->i_mode) &&
+		    (next.len || !(nd->nd_flags & ND_NOFOLLOW))) {
 			char	*lpath;
+			ssize_t	cc;
 			struct nameidata nameidata;
 
 			if (nd->nd_slicnt >= MAX_SYMLINK) {
@@ -213,19 +214,21 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 			/*
 			 * Follow symbolic link.
 			 */
-			lpath = malloc(MAXPATHLEN);
+			lpath = malloc(MAXPATHLEN + 1);
 			if (!lpath) {
 				err = -ENOMEM;
 				break;
 			}
-			err =
+			cc =
 			    ino->i_ops.inop_readlink(nd->nd_pno,
 						     lpath,
 						     MAXPATHLEN);
-			if (err < 0) {
+			if (cc < 0) {
 				free(lpath);
+				err = (int )cc;
 				break;
 			}
+			lpath[cc] = '\0';			/* NUL term */
 			/*
 			 * Handle symbolic links with recursion. Yuck!
 			 */

@@ -1,12 +1,5 @@
-
-if WITH_STDFD_DEV
-STDFD_DEV_TEST = test_stdfd
-else
-STDFD_DEV_TEST =
-endif
-
-noinst_PROGRAMS = test_copy test_stats test_path test_mounts test_list \
-	test_getcwd $(STDFD_DEV_TEST) test_link test_unlink test_rename \
+noinst_PROGRAMS = test_copy test_stats test_path test_list \
+	test_getcwd test_link test_unlink test_rename \
 	test_regions test_driver
 
 CLEANFILES=drv_data.c
@@ -25,14 +18,6 @@ INCORE_DRIVER_CFLAGS= -I$(top_srcdir)/drivers/incore
 else
 INCORE_DRIVER_NAME=
 INCORE_DRIVER_CFLAGS=
-endif
-
-if WITH_STDFD_DEV
-STDFD_DEV_NAME=stdfd
-STDFD_DEV_CFLAGS= -I$(top_srcdir)/dev/stdfd
-else
-STDFD_DEV_NAME=
-STDFD_DEV_CFLAGS=
 endif
 
 if WITH_CPLANT_YOD
@@ -54,7 +39,7 @@ endif
 DRIVERS=$(NATIVE_DRIVER_NAME) $(INCORE_DRIVER_NAME) $(YOD_DRIVER_NAME) \
 	$(STFD_DEV_NAME) $(SOCKETS_DRIVER_NAME)
 
-CMNSRC=drv_init_all.c drv_data.c
+CMNSRC=startup.c drv_init_all.c drv_data.c
 
 BUILT_SOURCES=drv_data.c
 check_PROGRAMS=test_driver
@@ -86,11 +71,6 @@ test_path_CFLAGS=$(CFL)
 test_path_LDADD=$(LIBS)
 test_path_DEPENDENCIES=$(LIBS)
 
-test_mounts_SOURCES=test_mounts.c $(CMNSRC)
-test_mounts_CFLAGS=$(CFL)
-test_mounts_LDADD=$(LIBS)
-test_mounts_DEPENDENCIES=$(LIBS)
-
 test_list_SOURCES=test_list.c $(CMNSRC)
 test_list_CFLAGS=$(CFL)
 test_list_LDADD=$(LIBS)
@@ -100,11 +80,6 @@ test_getcwd_SOURCES=test_getcwd.c $(CMNSRC)
 test_getcwd_CFLAGS=$(CFL)
 test_getcwd_LDADD=$(LIBS)
 test_getcwd_DEPENDENCIES=$(LIBS)
-
-test_stdfd_SOURCES=test_stdfd.c $(CMNSRC)
-test_stdfd_CFLAGS=$(CFL)
-test_stdfd_LDADD=$(LIBS)
-test_stdfd_DEPENDENCIES=$(LIBS)
 
 test_link_SOURCES=test_link.c $(CMNSRC)
 test_link_CFLAGS=$(CFL)

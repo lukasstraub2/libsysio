@@ -1262,17 +1262,7 @@ _sysio_incore_dirop_rmdir(struct pnode *pno)
 	err =
 	    incore_unlink_entry(I2IC(pno->p_parent->p_base->pb_ino),
 				&pno->p_base->pb_name);
-	if (err)
-		return err;
-	I_RELE(ino);
-
-	/*
-	 * Adjust link count.
-	 */
-	assert(icino->ici_st.st_nlink > 2);
-	icino->ici_st.st_nlink--;
-
-	return 0;
+	return err;
 }
 
 static int
@@ -1417,9 +1407,6 @@ _sysio_incore_dirop_rename(struct pnode *old, struct pnode *new)
 					&new->p_base->pb_name);
 		if (err)
 			return err;
-		I_RELE(new->p_base->pb_ino);
-		_sysio_i_gone(new->p_base->pb_ino);
-		new->p_base->pb_ino = NULL;
 	}
 
 	/*
@@ -1468,11 +1455,7 @@ _sysio_incore_dirop_unlink(struct pnode *pno)
 	err =
 	    incore_unlink_entry(I2IC(pno->p_parent->p_base->pb_ino),
 				&pno->p_base->pb_name);
-	if (err)
-		return err;
-	I_RELE(ino);
-
-	return 0;
+	return err;
 }
 
 static int

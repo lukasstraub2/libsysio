@@ -69,7 +69,7 @@ rename(const char *oldpath, const char *newpath)
 	INTENT_INIT(&intent, INT_UPDPARENT, NULL, NULL);
 	err = _sysio_namei(_sysio_cwd, oldpath, 0, &intent, &old);
 	if (err)
-		goto out;
+		goto error3;
 	/*
 	 * Resolve newpath to a path node.
 	 */
@@ -148,7 +148,8 @@ rename(const char *oldpath, const char *newpath)
 	 * a rename. However, it is onerous and I don't want to do it right
 	 * now. If it becomes an issue, we can do it later. For now, I've
 	 * elected to use the semantic that says, basically, the entire
-	 * sub-tree must be unreferenced.
+	 * sub-tree must be unreferenced. That's per POSIX, but it's a nasty
+	 * this to do to the caller.
 	 */
 	if (_sysio_p_prune(new) != 1) {
 		err = -EBUSY;
@@ -157,11 +158,19 @@ rename(const char *oldpath, const char *newpath)
 	err = old->p_base->pb_ino->i_ops.inop_rename(old, new);
 	if (err)
 		goto error1;
+	/*
+	 * Reflect the successful rename in the active name space graph.
+	 */
+	if (new->p_base->pb_ino)
+		I_GONE(new->p_base->pb_ino);
+	new->p_base->pb_ino = old->p_base->pb_ino;
+	I_REF(new->p_base->pb_ino);
 
 error1:
 	P_RELE(new);
 error2:
 	P_RELE(old);
+error3:
 	if (err) {
 		errno = -err;
 		err = -1;

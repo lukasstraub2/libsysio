@@ -286,6 +286,7 @@ readv(int fd, const struct iovec *iov, int count)
 	struct intnl_xtvec xtvector;
 	struct ioctx *ioctx;
 	int	err;
+	ssize_t	cc;
 
 	SYSIO_ENTER;
 	fil = _sysio_fd_find_capable(fd, O_WRONLY);
@@ -301,13 +302,14 @@ readv(int fd, const struct iovec *iov, int count)
 			iov, count, NULL,
 			&xtvector, NULL,
 			&ioctx);
+	if (!err && (cc = _sysio_ioctx_wait(ioctx)) < 0)
+		err = (int )cc;
+	SYSIO_LEAVE;
 	if (err) {
 		errno = -err;
-		SYSIO_LEAVE;
-		return -1;
+		cc = -1;
 	}
-	SYSIO_LEAVE;
-	return _sysio_ioctx_wait(ioctx);
+	return cc;
 }
 
 #if defined(__GLIBC__)
@@ -384,6 +386,7 @@ read(int fd, void *buf, size_t count)
 	struct intnl_xtvec xtvector;
 	int	err;
 	struct ioctx *ioctx;
+	ssize_t	cc;
 
 	SYSIO_ENTER;
 	fil = _sysio_fd_find_capable(fd, O_WRONLY);
@@ -401,13 +404,14 @@ read(int fd, void *buf, size_t count)
 			&iovector, 1, NULL,
 			&xtvector, NULL,
 			&ioctx);
+	if (!err && (cc = _sysio_ioctx_wait(ioctx)) < 0)
+		err = (int )cc;
+	SYSIO_LEAVE;
 	if (err) {
 		errno = -err;
-		SYSIO_LEAVE;
-		return -1;
+		cc = -1;
 	}
-	SYSIO_LEAVE;
-	return _sysio_ioctx_wait(ioctx);
+	return cc;
 }
 
 #ifdef __GLIBC__
@@ -512,6 +516,7 @@ _preadv(int fd, const struct iovec *iov, size_t count, _SYSIO_OFF_T offset)
 	struct intnl_xtvec xtvector;
 	struct ioctx *ioctx;
 	int	err;
+	ssize_t	cc;
 
 	SYSIO_ENTER;
 	fil = _sysio_fd_find_capable(fd, O_WRONLY);
@@ -528,13 +533,14 @@ _preadv(int fd, const struct iovec *iov, size_t count, _SYSIO_OFF_T offset)
 			 offset,
 			 &xtvector, NULL,
 			 &ioctx);
+	if (!err && (cc = _sysio_ioctx_wait(ioctx)) < 0)
+		err = (int )cc;
+	SYSIO_LEAVE;
 	if (err) {
 		errno = -err;
-		SYSIO_LEAVE;
-		return -1;
+		cc = -1;
 	}
-	SYSIO_LEAVE;
-	return _sysio_ioctx_wait(ioctx);
+	return cc;
 }
 
 #if _LARGEFILE64_SOURCE
@@ -616,6 +622,7 @@ _pread(int fd, void *buf, size_t count, _SYSIO_OFF_T offset)
 	struct iovec iovec;
 	struct ioctx *ioctx;
 	int	err;
+	ssize_t	cc;
 
 	SYSIO_ENTER;
 	fil = _sysio_fd_find_capable(fd, O_WRONLY);
@@ -635,13 +642,14 @@ _pread(int fd, void *buf, size_t count, _SYSIO_OFF_T offset)
 			 offset,
 			 &xtvec, NULL,
 			 &ioctx);
+	if (!err && (cc = _sysio_ioctx_wait(ioctx)) < 0)
+		err = (int )cc;
+	SYSIO_LEAVE;
 	if (err) {
 		errno = -err;
-		SYSIO_LEAVE;
-		return -1;
+		cc = -1;
 	}
-	SYSIO_LEAVE;
-	return _sysio_ioctx_wait(ioctx);
+	return cc;
 }
 
 #if _LARGEFILE64_SOURCE
@@ -847,6 +855,7 @@ writev(int fd, const struct iovec *iov, int count)
 	struct intnl_xtvec xtvector;
 	struct ioctx *ioctx;
 	int	err;
+	ssize_t	cc;
 
 	SYSIO_ENTER;
 	fil = _sysio_fd_find_capable(fd, O_RDONLY);
@@ -862,13 +871,14 @@ writev(int fd, const struct iovec *iov, int count)
 			iov, count, NULL,
 			&xtvector, NULL,
 			&ioctx);
+	if (!err && (cc = _sysio_ioctx_wait(ioctx)) < 0)
+		err = (int )cc;
+	SYSIO_LEAVE;
 	if (err) {
 		errno = -err;
-		SYSIO_LEAVE;
-		return -1;
+		cc = -1;
 	}
-	SYSIO_LEAVE;
-	return _sysio_ioctx_wait(ioctx);
+	return cc;
 }
 
 #ifdef __GLIBC__
@@ -937,6 +947,7 @@ write(int fd, const void *buf, size_t count)
 	struct intnl_xtvec xtvector;
 	int	err;
 	struct ioctx *ioctx;
+	ssize_t	cc;
 
 	SYSIO_ENTER;
 	fil = _sysio_fd_find_capable(fd, O_RDONLY);
@@ -954,13 +965,14 @@ write(int fd, const void *buf, size_t count)
 			&iovector, 1, NULL,
 			&xtvector, NULL,
 			&ioctx);
+	if (!err && (cc = _sysio_ioctx_wait(ioctx)) < 0)
+		err = (int )cc;
+	SYSIO_LEAVE;
 	if (err) {
 		errno = -err;
-		SYSIO_LEAVE;
-		return -1;
+		cc = -1;
 	}
-	SYSIO_LEAVE;
-	return _sysio_ioctx_wait(ioctx);
+	return cc;
 }
 
 #ifdef __GLIBC__
@@ -1027,6 +1039,7 @@ _pwritev(int fd, const struct iovec *iov, size_t count, _SYSIO_OFF_T offset)
 	struct intnl_xtvec xtvector;
 	struct ioctx *ioctx;
 	int	err;
+	ssize_t	cc;
 
 	SYSIO_ENTER;
 	fil = _sysio_fd_find_capable(fd, O_RDONLY);
@@ -1043,13 +1056,14 @@ _pwritev(int fd, const struct iovec *iov, size_t count, _SYSIO_OFF_T offset)
 			 offset,
 			 &xtvector, NULL,
 			 &ioctx);
+	if (!err && (cc = _sysio_ioctx_wait(ioctx)) < 0)
+		err = (int )cc;
+	SYSIO_LEAVE;
 	if (err) {
 		errno = -err;
-		SYSIO_LEAVE;
-		return -1;
+		cc = -1;
 	}
-	SYSIO_LEAVE;
-	return _sysio_ioctx_wait(ioctx);
+	return cc;
 }
 
 #if _LARGEFILE64_SOURCE
@@ -1131,6 +1145,7 @@ _pwrite(int fd, const void *buf, size_t count, _SYSIO_OFF_T offset)
 	struct iovec iovec;
 	struct ioctx *ioctx;
 	int	err;
+	ssize_t	cc;
 
 	SYSIO_ENTER;
 	fil = _sysio_fd_find_capable(fd, O_RDONLY);
@@ -1150,13 +1165,14 @@ _pwrite(int fd, const void *buf, size_t count, _SYSIO_OFF_T offset)
 			 offset,
 			 &xtvec, NULL,
 			 &ioctx);
+	if (!err && (cc = _sysio_ioctx_wait(ioctx)) < 0)
+		err = (int )cc;
+	SYSIO_LEAVE;
 	if (err) {
 		errno = -err;
-		SYSIO_LEAVE;
-		return -1;
+		cc = -1;
 	}
-	SYSIO_LEAVE;
-	return _sysio_ioctx_wait(ioctx);
+	return cc;
 }
 
 #if _LARGEFILE64_SOURCE

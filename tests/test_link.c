@@ -46,11 +46,11 @@
 #include <string.h>
 #ifndef REDSTORM
 #include <getopt.h>
-#else
-#include <unistd.h>
 #endif
+#include <unistd.h>
 #include <errno.h>
 #include <sys/types.h>
+#include <sys/stat.h>
 #include <sys/queue.h>
 #if 0
 #include <dirent.h>
@@ -64,24 +64,11 @@
 /*
  * Test hard link
  *
- * Usage: link [-a] [-m <fsname>] [-r <mntpath>] oldpath newpath
+ * Usage: link oldpath newpath
  *
  */
 
-static int linkit(const char *old, const char *new);
 static void usage(void);
-
-static const char *root_driver = DEFAULT_DRIVER;
-static const char *mntpath = "/";
-static unsigned mntflgs = 0;
-
-#ifdef AUTOMOUNT_FILE_NAME
-#define EXTRA_AUTOMOUNT_OPT	"a"
-#else
-#define EXTRA_AUTOMOUNT_OPT
-#endif
-
-const char *opts = EXTRA_AUTOMOUNT_OPT "m:r:";
 
 int
 main(int argc, char *const argv[])
@@ -89,24 +76,14 @@ main(int argc, char *const argv[])
 	int	i;
 	int	err;
 	int	n;
+	extern int _test_sysio_startup(void);
 
 	/*
 	 * Parse command line arguments.
 	 */
-	while ((i = getopt(argc, argv, opts)) != -1)
+	while ((i = getopt(argc, argv, "")) != -1)
 		switch (i) {
 
-#ifdef AUTOMOUNT_FILE_NAME
-		case 'a':
-			mntflgs |= MOUNT_F_AUTO;
-			break;
-#endif
-		case 'm':
-			root_driver = optarg;
-			break;
-		case 'r':
-			mntpath = optarg;
-			break;
 		default:
 			usage();
 		}
@@ -114,22 +91,10 @@ main(int argc, char *const argv[])
 	/*
 	 * Init sysio lib.
 	 */
-	_sysio_init();
-
-	/*
-	 * Init native file system driver and request mount of specified
-	 * source directory.
-	 */
-	err = drv_init_all();
+	err = _test_sysio_startup();
 	if (err) {
 		errno = -err;
-		perror("drv_init_all");
-		exit(1);
-	}
-	err = _sysio_mount_root(mntpath, root_driver, mntflgs, NULL);
-	if (err) {
-		errno = -err;
-		perror("_sysio_mount_root");
+		perror("sysio startup");
 		exit(1);
 	}
 
@@ -141,10 +106,18 @@ main(int argc, char *const argv[])
 	 */
 	while (optind < argc) {
 		const char *old, *new;
+		struct stat stbuf;
 
 		old = argv[optind++];
 		new = argv[optind++];
-		(void )linkit(old, new);
+		if ((err = link(old, new)) != 0) {
+			perror("link");
+			break;
+		}
+		if ((err = lstat(new, &stbuf)) != 0) {
+			perror(new);
+			break;
+		}
 	}
 
 	/*
@@ -152,19 +125,7 @@ main(int argc, char *const argv[])
 	 */
 	_sysio_shutdown();
 
-	return 0;
-}
-
-static int
-linkit(const char *old, const char *new)
-{
-	unlink(new);
-	if (link(old, new) < 0) {
-		perror(old);
-		return -1;
-	}
-
-	return 0;
+	return err ? -1 : 0;
 }
 
 static void
@@ -172,7 +133,7 @@ usage()
 {
 
 	(void )fprintf(stderr,
-		       "Usage: unlink [-a] [-m <driver>] [-r <mntpath>]"
+		       "Usage: unlink"
 		       " oldpath newpath\n");
 
 	exit(1);

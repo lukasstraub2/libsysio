@@ -41,8 +41,6 @@
  * lee@sandia.gov
  */
 
-#define DEFAULT_DRIVER		"native"
-
 extern int (*drvinits[])(void);
 
 extern int drv_init_all(void);

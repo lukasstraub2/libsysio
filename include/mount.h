@@ -86,6 +86,12 @@ extern int _sysio_mount_root(const char *source,
 			     const char *type,
 			     unsigned flags,
 			     const void *data);
+extern int _sysio_mount(struct pnode *cwd,
+			const char *source,
+			const char *target,
+			const char *filesystemtype,
+			unsigned long mountflags,
+			const void *data);
 extern int _sysio_unmount_all(void);
 #ifdef AUTOMOUNT_FILE_NAME
 extern int _sysio_automount(struct pnode *mntpno);

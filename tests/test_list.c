@@ -64,7 +64,7 @@
 /*
  * Stat files.
  *
- * Usage: test_list [-a] [-m <fsname>] [-r <mntpath>] [path...]
+ * Usage: test_list [path...]
  *
  * Without any path arguments, the program reads from standard-in, dealing with
  * each line as an absolute or relative path until EOF.
@@ -73,69 +73,34 @@
 static int listit(const char *path);
 static void usage(void);
 
-static const char *root_driver = DEFAULT_DRIVER;
-static const char *mntpath = "/";
-static unsigned mntflgs = 0;
-
-#ifdef AUTOMOUNT_FILE_NAME
-#define EXTRA_AUTOMOUNT_OPT	"a"
-#else
-#define EXTRA_AUTOMOUNT_OPT
-#endif
-
-const char *opts = EXTRA_AUTOMOUNT_OPT "m:r:";
-
 int
 main(int argc, char *const argv[])
 {
 	int	i;
 	int	err;
 	int	n;
+	extern int _test_sysio_startup(void);
 
 	/*
 	 * Parse command line arguments.
 	 */
-	while ((i = getopt(argc, argv, opts)) != -1)
+	while ((i = getopt(argc, argv, "")) != -1)
 		switch (i) {
 
-#ifdef AUTOMOUNT_FILE_NAME
-		case 'a':
-			mntflgs |= MOUNT_F_AUTO;
-			break;
-#endif
-		case 'm':
-			root_driver = optarg;
-			break;
-		case 'r':
-			mntpath = optarg;
-			break;
 		default:
 			usage();
 		}
 
-#ifndef CPLANT_YOD
 	/*
 	 * Init sysio lib.
 	 */
-	_sysio_init();
+	err = _test_sysio_startup();
+	if (err) {
+		errno = -err;
+		perror("sysio startup");
+		exit(1);
+	}
 
-	/*
-	 * Init native file system driver and request mount of specified
-	 * source directory.
-	 */
-	err = drv_init_all();
-	if (err) {
-		errno = -err;
-		perror("drv_init_all");
-		exit(1);
-	}
-	err = _sysio_mount_root(mntpath, root_driver, mntflgs, NULL);
-	if (err) {
-		errno = -err;
-		perror("_sysio_mount_root");
-		exit(1);
-	}
-#endif
 	n = argc - optind;
 
 	/*
@@ -170,12 +135,10 @@ main(int argc, char *const argv[])
 		}
 	}
 
-#ifndef CPLANT_YOD
 	/*
 	 * Clean up.
 	 */
 	_sysio_shutdown();
-#endif
 
 	return 0;
 }
@@ -243,7 +206,7 @@ usage()
 {
 
 	(void )fprintf(stderr,
-		       "Usage: list_path [-a] [-m <driver>] [-r <mntpath>]"
+		       "Usage: list_path"
 		       " [<path> ...\n]");
 
 	exit(1);

@@ -59,24 +59,36 @@ unlink(const char *path)
 	struct intent intent;
 	int	err;
 	struct pnode *pno;
-	SYSIO_ENTER;
+	struct inode *ino;
 
+	SYSIO_ENTER;
 	INTENT_INIT(&intent, INT_UPDPARENT, NULL, NULL);
 	err = _sysio_namei(_sysio_cwd, path, ND_NOFOLLOW, &intent, &pno);
 	if (err)
 		goto out;
-	if (IS_RDONLY(pno, pno->p_base->pb_ino)) {
+	ino = pno->p_base->pb_ino;
+	if (IS_RDONLY(pno, ino)) {
 		err = -EROFS;
 		goto error;
 	}
-	err = (*pno->p_base->pb_ino->i_ops.inop_unlink)(pno);
+	err = (*ino->i_ops.inop_unlink)(pno);
 	if (err)
 		goto error;
+	assert(pno->p_base->pb_ino);
 	/*
-	 * Invalidate the path-base node. The inode reference was
-	 * dropped by the driver.
+	 * Invalidate the path node.
 	 */
+	ino = pno->p_base->pb_ino;
 	pno->p_base->pb_ino = NULL;
+	/*
+	 * Kill the i-node. I've thought and thought about this. We
+	 * can't allow it to be found via namei any longer because we
+	 * can't count on generation numbers support and have no
+	 * clue why there might be other soft-references -- Could
+	 * be an open file.
+	 */
+	I_GONE(ino);
+
 error:
 	P_RELE(pno);
 out:

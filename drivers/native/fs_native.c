@@ -608,8 +608,7 @@ native_iget(struct filesys *fs,
 			 * Cached inode has stale attrs
 			 * make way for the new one
 			 */
-			I_RELE(ino);
-			_sysio_i_undead(ino);
+			I_GONE(ino);
 			ino = NULL;
 		} else
 			/* 
@@ -1263,10 +1262,10 @@ doiov(const struct iovec *iov,
 						    _SYSIO_OFF_T,
 						    void *))dopio,
 				       nio);
-	if (cc > 0)
-		nio->nio_nino->ni_fpos += cc;
-	else
+	if (cc < 0)
 		cc = -errno;
+	else
+		nio->nio_nino->ni_fpos += cc;
 	return cc;
 
 #if !(defined(REDSTORM) || defined(MAX_IOVEC))
@@ -1567,8 +1566,8 @@ native_inop_gone(struct inode *ino)
 {
 	struct native_inode *nino = I2NI(ino);
 
-	if (nino->ni_fd)
-		(void )close(nino->ni_fd);
+	if (nino->ni_fd >= 0)
+		(void )syscall(SYS_close, nino->ni_fd);
 	free(ino->i_private);
 }
 

@@ -20,17 +20,17 @@ sub usage
 
 sub process_cmd
 {
-  my ($src, $dest, $is_alpha) = @_;
+  my ($src, $dest, $overwrite, $is_alpha) = @_;
   
 # Get tests directory
   my $testdir = $FindBin::Bin;
 
   eval {
-      if ($is_alpha == 0) {
-	  open2(\*OUTFILE, \*CMDFILE, "$testdir/test_driver --np");
-      } else {
-	  open2(\*OUTFILE, \*CMDFILE, "yod -quiet -sz 1 $testdir/test_driver --np");
-      }
+		if ($is_alpha == 0) {
+			open2(\*OUTFILE, \*CMDFILE, "$testdir/test_driver --np");
+		} else {
+			open2(\*OUTFILE, \*CMDFILE, "yod -quiet -sz 1 $testdir/test_driver --np");
+		}
   };
 
   if ($@) {
@@ -45,6 +45,8 @@ sub process_cmd
   my $outfh = \*OUTFILE;
   my $cmdfh = \*CMDFILE;
 
+
+
   if ($is_alpha == 0) {
     helper::send_cmd($cmdfh, $outfh, "init", "CALL init\n");
   }
@@ -52,6 +54,13 @@ sub process_cmd
   # Get the filesize of src
   my $size = -s $src;
   my $bufsize;
+
+	# If reading from stdin, just read one line
+	my $line;
+	if ($src eq "/dev/stdin") {
+		$line = <STDIN>;
+		$size = length($line);
+	}
 
   if ( $size > 1024) { # Arbitrary limit
     $bufsize = 1024;
@@ -63,11 +72,17 @@ sub process_cmd
   # Open src 
   my $cmdstr = '$src = CALL open '."$src O_RDONLY\n";
   helper::send_cmd($cmdfh, $outfh, "open", $cmdstr);
+	helper::verify_cmd($cmdfh, $outfh, "open $src");
 
-  # Open dest 
-  $cmdstr = '$dest = CALL open '."$dest O_RDWR|O_CREAT 7777\n";
+  # Open dest
+	my $flags = "O_WRONLY|O_CREAT";
+	if ($overwrite == 0) {
+		$flags .= "|O_EXCL";
+	}
+  $cmdstr = '$dest = CALL open '."$dest $flags 0666\n";
   helper::send_cmd($cmdfh, $outfh, "open", $cmdstr);
-  
+	my $destfile = helper::verify_cmd($cmdfh, $outfh, "open $dest");
+ 
   # Allocate buffer
   $cmdstr = '$buf = ALLOC '."$bufsize\n";
   helper::send_cmd($cmdfh, $outfh, "ALLOC", $cmdstr);
@@ -75,16 +90,61 @@ sub process_cmd
   # Read size bytes from src and write them out to dest
   my $bytes = $size;
   while ($bytes > 0) {
-    $cmdstr = 'CALL read $src $buf '."$bufsize\n";
-    helper::send_cmd($cmdfh, $outfh, "read", $cmdstr);
-    
-    my $res = helper::verify_cmd($cmdfh, $outfh, "read");
-    my $readb = oct($res);
 
-    # Now write $readb back out to dest
-    $cmdstr = 'CALL write $dest $buf '."$readb\n";
-    helper::send_cmd($cmdfh, $outfh, "write", $cmdstr);
+		my $readb;
+		my $res;
+		if ($src eq "/dev/stdin") {
+			 # Send "delay" option to read which will give us time to 
+			# put something in stdin (since we can't send an eof)
+			my $cmdstr = "CALL read ".'$src $buf '."$bytes delay\n";
+			print $cmdfh $cmdstr;
+			# Give time to process command
+			sleep 1;
+
+			# Send line from stdin
+			print $cmdfh $line;
+			sleep 0.5;
+ 
+      # Make sure read was OK
+			$res = <$outfh>;
+			chop($res);
+			if ($res ne "0000 ") {
+				helper::print_and_exit($cmdfh, $outfh, 1, "ERROR! Read failed with code $res\n");
+			}
     
+			# See how many bytes we got...
+			$readb = helper::verify_cmd($cmdfh, $outfh, "read");
+			$readb = oct($readb);
+			if ($readb != $bytes) {
+				helper::print_and_exit($cmdfh, $outfh, 0, "Short read\n");
+			}
+
+			$cmdstr = "CALL write ".'$dest $buf '."$readb\n";
+			print $cmdfh $cmdstr;
+
+			# Suck up the stdout...
+			$res = <$outfh>;
+			chop($res);
+  
+			$res = <$outfh>;
+			chop($res);
+			$res = oct($res);
+
+			if ($res != 0) {
+				helper::print_and_exit($cmdfh, $outfh, 1, "ERROR! Write failed with code $res\n");
+				}
+		} else {
+			$cmdstr = 'CALL read $src $buf '."$bufsize\n";
+			helper::send_cmd($cmdfh, $outfh, "read", $cmdstr);
+    
+			$res = helper::verify_cmd($cmdfh, $outfh, "read");
+			$readb = oct($res);
+
+			# Now write $readb back out to dest
+			$cmdstr = 'CALL write $dest $buf '."$readb\n";
+			helper::send_cmd($cmdfh, $outfh, "write", $cmdstr);
+    }
+
     $res = helper::verify_cmd($cmdfh, $outfh, "write");
 
     if ($readb != oct($res)) {
@@ -101,31 +161,41 @@ sub process_cmd
   $cmdstr = 'CALL close $dest'."\n";
   helper::send_cmd($cmdfh, $outfh, "close", $cmdstr);
 
-  my $cmpres = system("cmp -s $src $dest");
-  if ($cmpres != 0) {
-    print STDOUT "ERROR! File $src differs from $dest\n";
-    exit 1;
-  }
-
+	if ($src ne "/dev/stdin") {
+		my $cmpres = system("cmp -s $src $dest");
+		if ($cmpres != 0) {
+			print STDOUT "ERROR! File $src differs from $dest\n";
+			exit 1;
+		}
+	}
   helper::print_and_exit($cmdfh, $outfh, 0, "copy test successful\n");
 }
 
 my $currarg = 0;
 my $is_alpha = 0;
+my $overwrite = 0;
+
+my $len = @ARGV-2;
 
 if (@ARGV < 2) {
   usage;
-} elsif (@ARGV > 2 ) {
-  if ($ARGV[$currarg++] eq "-alpha") {
+} 
+
+my $i;
+for ($i=0; $i < $len; $i++ ) {
+  if ($ARGV[$i] eq "-alpha") {
     $is_alpha = 1;
   }
+	if ($ARGV[$i] eq "-o") {
+		$overwrite = 1;
+	}
 }
 
-my $src = $ARGV[$currarg++];
-my $dest = $ARGV[$currarg];
+my $src = $ARGV[$i++];
+my $dest = $ARGV[$i];
 
 
-process_cmd($src, $dest, $is_alpha);
+process_cmd($src, $dest, $overwrite, $is_alpha);
 
 
 exit 0;

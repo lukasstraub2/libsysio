@@ -65,12 +65,8 @@
 /*
  * Rename a file system object.
  *
- * Usage: test_rename [-a] [-r <source>] [-m <root-driver>] <src> <dest>
+ * Usage: test_rename <src> <dest>
  */
-
-char	*root_driver = DEFAULT_DRIVER;
-char	*mntpath = "/";
-unsigned mntflgs = 0;
 
 void	usage(void);
 int	rename_file(const char *spath, const char *dpath);
@@ -81,52 +77,31 @@ main(int argc, char * const argv[])
 	int	i;
 	int	err;
 	const char *spath, *dpath;
+	extern int _test_sysio_startup(void);
 
 	/*
 	 * Parse command-line args.
 	 */
 	while ((i = getopt(argc,
 			   argv,
-#ifdef AUTOMOUNT_FILE_NAME
-			   "a"
-#endif
-			   "r:m:")) != -1)
+			   ""
+			   )) != -1)
 		switch (i) {
 
-#ifdef AUTOMOUNT_FILE_NAME
-		case 'a':
-			mntflgs |= MOUNT_F_AUTO;
-			break;
-#endif
-		case 'r':				/* set working dir */
-			mntpath = optarg;
-			break;
-		case 'm':
-			root_driver = optarg;
-			break;
 		default:
 			usage();
 		}
 
 	if (!(argc - optind))
 		usage();
-#ifndef CPLANT_YOD
-	if (_sysio_init() != 0) {
-		perror("init sysio");
-		exit(1);
-	}
-	err = drv_init_all();
-	if (err) {
-		perror("init drivers");
-		exit(1);
-	}	
-	err = _sysio_mount_root(mntpath, root_driver, mntflgs, NULL);
+
+	err = _test_sysio_startup();
 	if (err) {
 		errno = -err;
-		perror(root_driver);
+		perror("sysio startup");
 		exit(1);
 	}	
-#endif
+
 	(void )umask(022);
 
 	/*
@@ -146,9 +121,7 @@ main(int argc, char * const argv[])
 	if (err)
 		perror("rename");
 
-#ifndef CPLANT_YOD
 	_sysio_shutdown();
-#endif
 
 	return err;
 }
@@ -158,11 +131,7 @@ usage()
 {
 
 	(void )fprintf(stderr,
-		       "Usage: test_rename "
-#ifdef AUTOMOUNT_FILE_NAME
-		       "[-a] "
-#endif
-		       "[-r <source>] [-m <fsname>]"
+		       "Usage: test_rename"
 		       " source destination\n");
 	exit(1);
 }

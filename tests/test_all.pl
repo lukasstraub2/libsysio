@@ -16,9 +16,9 @@ my $is_broke = 1; # Don't test certain areas known to not work on Cplant
 my $arg_count = @ARGV;
 foreach my $arg (@ARGV) {
     if ($arg eq "-alpha") {
-	$alpha_arg = "-alpha";
+			$alpha_arg = "-alpha";
     } elsif ($arg eq "-nosystem") {
-	$use_system = 0;
+			$use_system = 0;
     }
 }
 my $alpha_env = $ENV{"IS_ALPHA"};
@@ -35,6 +35,38 @@ my $cwd = $ENV{PWD};
 # Get tests directory
 my $testdir = $FindBin::Bin;
 
+my $namespace_env = "SYSIO_NAMESPACE";
+my $home = $ENV{"HOME"};
+my $auto_mount = $ENV{"SYSIO_AUTOMOUNT"};
+my $root_flags = "0";
+my $extras = "";
+if ((defined($auto_mount)) && ($auto_mount == "xyes")) {
+	$root_flags = "2";
+
+	#
+	# Add a /auto directory for automounted file systems. We
+	# craft one automount that mounts /usr/home from the native
+	# file system. Further automounts in the sub-mounts are not enabled.
+	#
+	$extras=" \
+		{mnt,	dev=\"incore:0755+0+0\",dir=\"/mnt\",fl=2} \
+		{creat, ft=dir,nm=\"/mnt/home\",pm=0755,ow=0,gr=0} \
+		{creat, ft=file,nm=\"/mnt/home/.mount\",pm=0600, \
+			str=\"native:/usr/home\"}";
+}
+$ENV{$namespace_env} = "\
+	{mnt,	dev=\"native:/\",dir=/,fl=$root_flags} \
+	{mnt,	dev=\"incore:0755+0+0\",dir=\"/dev\"} \
+	{creat,	ft=chr,nm=\"/dev/stdin\",pm=0400,mm=0+0} \
+	{creat,	ft=chr,nm=\"/dev/stdout\",pm=0200,mm=0+1} \
+	{creat,	ft=chr,nm=\"/dev/stderr\",pm=0200,mm=0+2} \
+	{creat,	ft=dir,nm=\"/dev/fd\",pm=0755,ow=0,gr=0} \
+	{creat,	ft=chr,nm=\"/dev/fd/0\",pm=0400,mm=0+0} \
+	{creat,	ft=chr,nm=\"/dev/fd/1\",pm=0200,mm=0+1} \
+	{creat,	ft=chr,nm=\"/dev/fd/2\",pm=0200,mm=0+2} \
+	{cd,	dir=\"$home\"} \
+	$extras ";
+
 my $res;
 
 if ($use_system == 1) {
@@ -50,8 +82,8 @@ if ($use_system == 1) {
     $res = `perl $testdir/setup.pl $alpha_arg $cwd`;
     chop($res);
     if ($res ne "setup successful") {
-	print "Test setup failed with $res, bailing out\n";
-	exit 1;
+			print "Test setup failed with $res, bailing out\n";
+			exit 1;
     }
 }
 
@@ -61,11 +93,11 @@ if (($alpha_arg eq "") || ($is_broke == 0)) {
     $res = `perl $testdir/test_list.pl $alpha_arg $cwd/tmp_dir`;
     chop($res);
     if ($res ne "list test successful") {
-	print "Basic getdirentries test failed with message: $res\n";
-	$failures++;
+			print "Basic getdirentries test failed with message: $res\n";
+			$failures++;
     } else {
-	print "test_list finished successfully\n";
-	$success++;
+			print "test_list finished successfully\n";
+			$success++;
     }
 }
 
@@ -77,35 +109,22 @@ if ($resarr[0] ne $res) {
     print "path test returned $resarr[0] instead of $res\n";
     $failures++;
 } else {
-    $res = $cwd.": d\n";
-    if ($resarr[1] ne $res) {
-	print "path test returned $resarr[1] instead of $res\n";
-	$failures++;
-    } else {
-	$res = $cwd."/tmp_dir: d\n";
-	if ($resarr[2] ne $res) {
+	$res = $cwd.": d\n";
+	if ($resarr[1] ne $res) {
+		print "path test returned $resarr[1] instead of $res\n";
+		$failures++;
+	} else {
+		$res = $cwd."/tmp_dir: d\n";
+		if ($resarr[2] ne $res) {
 	    print "path test returned $resarr[2] instead of $res\n";
 	    $failures++;
-	} else {
+		} else {
 	    print "test_path finished successfully\n";
 	    $success++;
+		}
 	}
-    }
 }
 
-if (($alpha_arg eq "") || ($is_broke == 0)) {
-    # Test mount
-    $res = `perl $testdir/test_list.pl $alpha_arg -m native:$testdir $cwd/tmp_dir/test2`;
-    chop($res);
-    if ($res ne "list test successful") {
-	print "Mount test failed with message: $res\n";
-	$failures++;
-    } else {
-	$success++;
-	print "test_mount finished successfully\n";
-    }
-
-}
 # Test getcwd
 $res = `perl $testdir/test_getcwd.pl $alpha_arg $cwd/tmp_dir/test1`;
 chop($res);
@@ -140,9 +159,9 @@ if ($res ne "stat test successful") {
 }
 
 # Test stdfd
-$res = `perl $testdir/test_stdfd.pl $alpha_arg foo_dir`;
+$res = `echo "foobar" | perl $testdir/test_copy.pl $alpha_arg -o /dev/stdin /dev/stdout`;
 chop($res);
-if ($res ne "test_stdfd successful") {
+if ($res ne "copy test successful") {
   print "stdfd test failed with message: $res\n";
   $failures++;
 } else {
@@ -185,5 +204,4 @@ if ($use_system == 1) {
 	exit 1;
     }   
 }
- 
 exit $failures;

@@ -76,7 +76,7 @@
 /*
  * Copy one file to another.
  *
- * Usage: test_regions [-a] [-r <source>] [-m <root-driver>] [-x] \
+ * Usage: test_regions [-x] \
  * 		{r,w} <off> <count> <path>
  *
  * Destination will not be overwritten if it already exist.
@@ -89,10 +89,6 @@
 #else
 #warning Cannot prompt the 64-bit interface
 #endif
-
-char	*root_driver = DEFAULT_DRIVER;
-char	*mntpath = "/";
-unsigned mntflgs = 0;
 
 char	which;
 #ifdef GO64
@@ -119,6 +115,7 @@ main(int argc, char * const argv[])
 	int	flags;
 	int	fd;
 	ssize_t	cc;
+	extern int _test_sysio_startup(void);
 
 	/*
 	 * Parse command-line args.
@@ -128,26 +125,12 @@ main(int argc, char * const argv[])
 #ifdef __GLIBC__
 			   "+"
 #endif
-#ifdef AUTOMOUNT_FILE_NAME
-			   "a"
-#endif
 #ifdef GO64
 			   "x"
 #endif
-			   "r:m:")) != -1)
+			   "")) != -1)
 		switch (i) {
 
-#ifdef AUTOMOUNT_FILE_NAME
-		case 'a':
-			mntflgs |= MOUNT_F_AUTO;
-			break;
-#endif
-		case 'r':				/* set working dir */
-			mntpath = optarg;
-			break;
-		case 'm':
-			root_driver = optarg;
-			break;
 #ifdef GO64
 		case 'x':
 			use64 = 1;
@@ -196,30 +179,22 @@ main(int argc, char * const argv[])
 		usage();
 	path = argv[optind++];
 
-#ifndef CPLANT_YOD
-	if (_sysio_init() != 0) {
-		perror("init sysio");
-		exit(1);
-	}
-	err = drv_init_all();
-	if (err) {
-		perror("init drivers");
-		exit(1);
-	}	
-	err = _sysio_mount_root(mntpath, root_driver, mntflgs, NULL);
+	err = _test_sysio_startup();
 	if (err) {
 		errno = -err;
-		perror(root_driver);
+		perror("sysio startup");
 		exit(1);
 	}	
-#endif
+
 	(void )umask(022);
 
 	buf = malloc(nbytes);
 	if (!buf) {
 		perror("malloc");
-		exit(1);
+		err = 1;
+		goto out;
 	}
+	(void )memset(buf, 0, nbytes);
 
 	err = 0;
 	flags = which == 'r' ? O_RDONLY : (O_WRONLY|O_CREAT|O_EXCL);
@@ -231,7 +206,7 @@ main(int argc, char * const argv[])
 	if (fd < 0) {
 		perror(path);
 		err = 1;
-		goto out;
+		goto error;
 	}
 #ifdef GO64
 	if (use64)
@@ -243,12 +218,14 @@ main(int argc, char * const argv[])
 #ifdef GO64
 	if ((use64 && off64 < 0) || (!use64 && off < 0)) {
 		perror(use64 ? "lseek64" : "lseek");
-		exit(1);
+		err = 1;
+		goto error;
 	}
 #else
 	if (off < 0) {
 		perror("lseek");
-		exit(1);
+		err = 1;
+		goto error;
 	}
 #endif
 	if (which == 'r')
@@ -297,12 +274,11 @@ main(int argc, char * const argv[])
 		      );
 
 error:
-	if (close(fd) != 0)
+	if (fd > 0 && close(fd) != 0)
 		perror(path);
+	free(buf);
 out:
-#ifndef CPLANT_YOD
 	_sysio_shutdown();
-#endif
 
 	return err;
 }
@@ -313,13 +289,9 @@ usage()
 
 	(void )fprintf(stderr,
 		       "Usage: test_regions "
-#ifdef AUTOMOUNT_FILE_NAME
-		       "[-a] "
-#endif
 #ifdef GO64
 		       "[-x] "
 #endif
-		       "[-r <source>] [-m <fsname>]"
 		       " {r,w} <offset> <nbytes> <path>\n");
 	exit(1);
 }

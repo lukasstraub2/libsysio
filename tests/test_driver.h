@@ -209,7 +209,7 @@ extern int test_do_umount(int argc, char **argv);
 /* Functions defined in sysio_tests.c */
 extern int sysio_mount(char *from, char *to);
 extern int sysio_list(char *path);
-extern int initilize_sysio(char *root_driver, char *root_path, int mntflgs);
+extern int initilize_sysio(void);
 extern int sysio_chdir(char *newdir);
 extern int sysio_chmod(char *mode_arg, const char *path);
 extern int sysio_chown(char *new_id, char *file);

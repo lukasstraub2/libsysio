@@ -227,10 +227,47 @@ char *get_str(char *var_name)
   return var_name;
 }
 
+static char* 
+get_or_part(char **str, int* did_alloc)
+{
+	char *tmp_str = *str;
+	int i, norm_str=0;
+
+	if (tmp_str == NULL)
+		return NULL;
+
+	if (tmp_str[0] == '|') {
+		tmp_str++;
+		norm_str=1;
+	}
+
+	for (i=0; (unsigned int)i < strlen(tmp_str); i++) {
+		if (tmp_str[i] == '|') {
+			char *new_str = (char *)malloc(i+1);
+			memcpy(new_str, tmp_str, i);
+			new_str[i] = '\0';
+			*did_alloc = 1;
+			*str = &tmp_str[i];
+			return new_str;
+		}
+	}
+
+	if (norm_str) {
+		*did_alloc = 0;
+		*str = NULL;
+		return tmp_str;
+	} 
+
+	return NULL;
+}
+
 int get_obj(char *var_name) 
 {
+	char** str = &var_name;
+	char *str1;
   struct var_mapping *var_map;
-  int i;
+  int did_alloc=0;
+	int obj=0, got_obj=0;
 
   DBG(5, fprintf(outfp, "Getting object for %s\n", var_name));
   
@@ -242,53 +279,33 @@ int get_obj(char *var_name)
    * Check for '|', indicates that one or more values are or'd
    * together
    */
-  for (i=0; (unsigned int)i < strlen(var_name); i++) {
-    if (var_name[i] == '|') {
-      char *str1 = malloc(i+1);
-      char *str2 = malloc(strlen(var_name)-i+1);
-      int obj;
-      struct var_mapping *tmp_map;
+	while ((str1 = get_or_part(str, &did_alloc)) != NULL) {
 
-      memcpy(str1, var_name, i);
-      str1[i] = '\0';
-      memcpy(str2, (char *)&var_name[i+1], strlen(var_name)-i);
+		if (isdigit(str1[0])) {
+			if (str1[0] == '0') {
+				/* Assume octal format */
+				obj |= strtol(str1, NULL, 8);
+			} else 
+				obj |= atoi(str1);
+		} else {
+			var_map = get_map(str1);
+			if (!var_map) {
+				if (did_alloc)
+					free(str1);
+				return -1;
+			}
+			obj |= var_map->obj;
+		}
 
-      if (isdigit(str1[0])) {
-	if (str1[0] == '0') {
-	  /* Assume octal format */
-	  obj = strtol(str1, NULL, 8);
-	} else 
-	  obj = atoi(str1);
-      } else {
-	tmp_map = get_map(str1);
-	if (!tmp_map) {
-	  free(str1);
-	  free(str2);
-	  return -1;
+		if (did_alloc) {
+			did_alloc = 0;
+			free(str1);
+		}
+		got_obj++;
 	}
-	obj = tmp_map->obj;
-      }
 
-      if (isdigit(str2[0])) {
-	if (str2[0] == '0') {
-	  /* Assume octal format */
-	  obj |= strtol(str2, NULL, 8);
-	} else 
-	  obj = atoi(str2);
-      } else {
-	tmp_map = get_map(str2);
-	if (!tmp_map) {
-	  free(str1);
-	  free(str2);
-	  return -1;
-	}
-	obj |= tmp_map->obj;
-      }
-      free(str1);
-      free(str2);
-      return obj;
-    }
-  } 
+	if (got_obj)
+		return obj;
  
   var_map = get_map(var_name);
   if (!var_map)
@@ -983,10 +1000,12 @@ int main(int argc, char *argv[])
   print_line = 0;
 
 
+#if 0
   /* sysio defaults */
   strcpy(root_driver, DEFAULT_DRIVER);
   strcpy(mntpath, "/");
   mntflgs = 0;
+#endif
 
   my_errno = 0;
 

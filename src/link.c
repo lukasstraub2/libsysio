@@ -67,32 +67,34 @@ link(const char *oldpath, const char *newpath)
 		goto out;
 	if (S_ISDIR(old->p_base->pb_ino->i_mode)) {
 		err = -EPERM;
-		goto error2;
+		goto error1;
 	}
 	INTENT_INIT(&intent, INT_UPDPARENT, NULL, NULL);
+	new = NULL;
 	err = _sysio_namei(_sysio_cwd, newpath, ND_NEGOK, &intent, &new);
-	if (err && !new)
-		goto error2;
-	if (err && err != -ENOENT) {
-		err = -EEXIST;
+	if (err)
 		goto error1;
+	if (new->p_base->pb_ino) {
+		err = -EEXIST;
+		goto error2;
 	}
 	if (old->p_mount->mnt_root != new->p_mount->mnt_root) {
 		err = -EXDEV;
-		goto error1;
+		goto error2;
 	}
 	err = old->p_base->pb_ino->i_ops.inop_link(old, new);
 	if (err)
-		goto error1;
+		goto error2;
 	/*
-	 * The new path-base node must point to the inode referenced by
-	 * the old. As well, we need to record the new reference of the inode.
+	 * The new p-node must be pointed at the inode referenced by the old.
 	 */
+	assert(!new->p_base->pb_ino && old->p_base->pb_ino);
 	new->p_base->pb_ino = old->p_base->pb_ino;
 	I_REF(new->p_base->pb_ino);
-error1:
-	P_RELE(new);
+
 error2:
+	P_RELE(new);
+error1:
 	P_RELE(old);
 	if (err) {
 		errno = -err;

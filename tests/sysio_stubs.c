@@ -394,9 +394,8 @@ int test_do_init(int argc, char **argv)
   
   DBG(5, fprintf(outfp, "In test_do_init\n"));
   last_type = SINT;
-  DBG(3, fprintf(outfp, "Using driver %s, path %s, flags %x\n",
-		 root_driver, mntpath, mntflgs));
-  return initilize_sysio(root_driver, mntpath, mntflgs);
+  DBG(3, fprintf(outfp, "initializing\n"));
+  return initilize_sysio();
 }
 
 

@@ -176,7 +176,18 @@ struct inode {
 #define I_RELE(ino) \
     do { \
         assert((ino)->i_ref); \
-        --(ino)->i_ref; \
+	--(ino)->i_ref; \
+    } while (0)
+
+/*
+ * Attempt to kill an inode.
+ */
+#define I_GONE(ino) \
+    do { \
+	_sysio_i_undead(ino); \
+	I_RELE(ino); \
+	if (!(ino)->i_ref) \
+		_sysio_i_gone(ino); \
     } while (0)
 
 /*

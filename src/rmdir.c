@@ -59,8 +59,9 @@ rmdir(const char *path)
 	struct intent intent;
 	int	err;
 	struct pnode *pno;
-	SYSIO_ENTER;
+	struct inode *ino;
 
+	SYSIO_ENTER;
 	INTENT_INIT(&intent, INT_UPDPARENT, NULL, NULL);
 	err = _sysio_namei(_sysio_cwd, path, 0, &intent, &pno);
 	if (err)
@@ -73,10 +74,11 @@ rmdir(const char *path)
 	if (err)
 		goto error;
 	/*
-	 * Invalide the path-base node. The inode reference was dropped
-	 * by the driver.
+	 * Invalidate the path-base node and kill the i-node.
 	 */
+	ino = pno->p_base->pb_ino;
 	pno->p_base->pb_ino = NULL;
+	I_GONE(ino);
 error:
 	P_RELE(pno);
 out:

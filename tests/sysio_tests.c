@@ -29,35 +29,21 @@
  * #  every function document in sysio.h             #
  * ###################################################
  */
-int initilize_sysio(char *root_driver, char *root_path, int mntflgs)
+int initilize_sysio()
 {
   int err;
   char *wd;
+  extern int _test_sysio_startup(void);
 
   /*
    * Init sysio lib.
    */
-  _sysio_init();
-
-  /*
-   * Init native file system driver and request mount of specified
-   * source directory.
-   */
-  err = drv_init_all();
-  DBG(5, sprintf(output, "%sdrv_init_all: err %d\n", output, err));
+  err = _test_sysio_startup();
+  DBG(5, sprintf(output, "%s_test_sysio_startup: err %d\n", output, err));
   if (err) {
     my_errno = err;
-    my_perror("drv_init_all");
+    my_perror("sysio startup");
     last_ret_val = errno;
-    return SUCCESS;
-  }
-  err = _sysio_mount_root(root_path, root_driver, mntflgs, NULL);
-  DBG(5, sprintf(output, "%ssysio_mount_root: err %d\n", output, err));
-  if (err) {
-    my_errno = errno;
-    my_perror("_sysio_mount_root");
-    perror("_sysio_mount_root");
-    last_ret_val = err;
     return SUCCESS;
   }
 

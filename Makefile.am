@@ -65,7 +65,7 @@ __LIBBUILD_DIR__libsysio_a_SOURCES = \
 
 include $(top_srcdir)/Rules.make
 
-EXTRA_DIST = Rules.make $(TESTS_EXTRA) $(SRCDIR_EXTRA) \
+EXTRA_DIST = Rules.make misc/init-env.sh $(TESTS_EXTRA) $(SRCDIR_EXTRA) \
 	$(INCLUDE_EXTRA) $(STDFD_EXTRA) $(INCORE_EXTRA) \
 	$(SOCKETS_EXTRA) $(NATIVE_EXTRA) $(YOD_EXTRA)
 

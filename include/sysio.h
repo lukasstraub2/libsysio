@@ -163,6 +163,7 @@ extern mode_t _sysio_umask;
 
 extern int _sysio_init(void);
 extern void _sysio_shutdown(void);
+extern int _sysio_boot(const char *buf);
 
 /*
  * The following should be defined by the system includes, and probably are,

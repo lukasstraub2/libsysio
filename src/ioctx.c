@@ -344,6 +344,7 @@ _sysio_enumerate_extents(const struct intnl_xtvec *xtv, size_t xtvlen,
 	const struct iovec *start;
 	_SYSIO_OFF_T off;
 	size_t	n;
+	size_t	remain;
 
 	acc = 0;
 	iovec.iov_len = 0;
@@ -406,6 +407,7 @@ _sysio_enumerate_extents(const struct intnl_xtvec *xtv, size_t xtvlen,
 						iovec.iov_len = n;
 					continue;
 				}
+				remain = xtvec.xtv_len - n;
 				cc =
 				    (*f)(start, iov - start,
 					 xtvec.xtv_off,
@@ -416,10 +418,13 @@ _sysio_enumerate_extents(const struct intnl_xtvec *xtv, size_t xtvlen,
 						return acc;
 					return cc;
 				}
+				remain -= cc;
 				cc += acc;
 				if (acc && cc <= acc)
 					abort();		/* paranoia */
 				acc = cc;
+				if (remain)
+					return acc;		/* short */
 			}
 			xtvec.xtv_off += cc;
 			xtvec.xtv_len -= cc;

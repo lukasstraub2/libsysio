@@ -65,14 +65,12 @@
 /*
  * Copy one file to another.
  *
- * Usage: test_copy [-a] [-r <source>] [-m <root-driver>] <src> <dest>
+ * Usage: test_copy [-o] <src> <dest>
  *
  * Destination will not be overwritten if it already exist.
  */
 
-char	*root_driver = DEFAULT_DRIVER;
-char	*mntpath = "/";
-unsigned mntflgs = 0;
+static int overwrite = 0;				/* over-write? */
 
 void	usage(void);
 int	copy_file(const char *spath, const char *dpath);
@@ -83,28 +81,19 @@ main(int argc, char * const argv[])
 	int	i;
 	int	err;
 	const char *spath, *dpath;
+	extern int _test_sysio_startup(void);
 
 	/*
 	 * Parse command-line args.
 	 */
 	while ((i = getopt(argc,
 			   argv,
-#ifdef AUTOMOUNT_FILE_NAME
-			   "a"
-#endif
-			   "r:m:")) != -1)
+			   "o"
+			   )) != -1)
 		switch (i) {
 
-#ifdef AUTOMOUNT_FILE_NAME
-		case 'a':
-			mntflgs |= MOUNT_F_AUTO;
-			break;
-#endif
-		case 'r':				/* set working dir */
-			mntpath = optarg;
-			break;
-		case 'm':
-			root_driver = optarg;
+		case 'o':
+			overwrite = 1;
 			break;
 		default:
 			usage();
@@ -112,24 +101,12 @@ main(int argc, char * const argv[])
 
 	if (!(argc - optind))
 		usage();
-#ifndef CPLANT_YOD
-	if (_sysio_init() != 0) {
-		perror("init sysio");
-		exit(1);
-	}
-	err = drv_init_all();
-	if (err) {
-		perror("init drivers");
-		exit(1);
-	}	
-	err = _sysio_mount_root(mntpath, root_driver, mntflgs, NULL);
+	err = _test_sysio_startup();
 	if (err) {
 		errno = -err;
-		perror(root_driver);
+		perror("sysio startup");
 		exit(1);
-	}	
-#endif
-	(void )umask(022);
+	}
 
 	/*
 	 * Source
@@ -146,9 +123,7 @@ main(int argc, char * const argv[])
 
 	err = copy_file(spath, dpath);
 
-#ifndef CPLANT_YOD
 	_sysio_shutdown();
-#endif
 
 	return err;
 }
@@ -159,10 +134,6 @@ usage()
 
 	(void )fprintf(stderr,
 		       "Usage: test_copy "
-#ifdef AUTOMOUNT_FILE_NAME
-		       "[-a] "
-#endif
-		       "[-r <source>] [-m <fsname>]"
 		       " source destination\n");
 	exit(1);
 }
@@ -183,6 +154,7 @@ int
 copy_file(const char *spath, const char *dpath)
 {
 	int	sfd, dfd;
+	int	flags;
 	int	rtn;
 	static char buf[1024];
 	ssize_t	cc, wcc;
@@ -193,7 +165,10 @@ copy_file(const char *spath, const char *dpath)
 	sfd = open_file(spath, O_RDONLY, 0);
 	if (sfd < 0)
 		goto out;
-	dfd = open_file(dpath, O_CREAT|O_EXCL|O_WRONLY, 0666);
+	flags = O_CREAT|O_WRONLY;
+	if (!overwrite)
+		flags |= O_EXCL;
+	dfd = open_file(dpath, flags, 0666);
 	if (dfd < 0)
 		goto out;
 
