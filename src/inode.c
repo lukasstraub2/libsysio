@@ -196,15 +196,15 @@ static unsigned
 hash(struct file_identifier *fid)
 {
 	size_t	n;
-	void	*p;
+	unsigned char *ucp;
 	unsigned hkey;
 
 	n = fid->fid_len;
-	p = fid->fid_data;
+	ucp = fid->fid_data;
 	hkey = 0;
 	do {
 		hkey <<= 1;
-		hkey += *(unsigned char *)p++;
+		hkey += *ucp++;
 	} while (--n);
 	return hkey;
 }
@@ -388,7 +388,7 @@ _sysio_pb_new(struct qstr *name, struct pnode_base *parent, struct inode *ino)
 		 * We have put the space for the name immediately behind
 		 * the record in order to maximize spatial locality.
 		 */
-		cp = (void *)pb + sizeof(struct pnode_base);
+		cp = (char *)pb + sizeof(struct pnode_base);
 		(void )strncpy(cp, name->name, name->len);
 		pb->pb_name.name = cp;
 		assert(name->hashval);

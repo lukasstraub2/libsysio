@@ -96,7 +96,7 @@ _sysio_fssw_register(const char *name, struct fssw_ops *ops)
 	fssw = malloc(sizeof(struct fsswent) + strlen(name) + 1);
 	if (!fssw)
 		return -errno;
-	fssw->fssw_name = (void *)fssw + sizeof(struct fsswent);
+	fssw->fssw_name = (char *)fssw + sizeof(struct fsswent);
 	(void )strcpy((char *)fssw->fssw_name, name);
 	fssw->fssw_ops = *ops;
 

@@ -175,7 +175,7 @@ listit(const char *path)
 				      (unsigned long long )dp->d_ino,
 				      (int )dp->d_type);
 			cc -= dp->d_reclen;
-			dp = (void *)dp + dp->d_reclen;
+			dp = (struct dirent *)((char *)dp + dp->d_reclen);
 		}
 		if (!base)
 			break;

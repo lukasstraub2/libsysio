@@ -386,7 +386,7 @@ _sysio_enumerate_extents(const struct intnl_xtvec *xtv, size_t xtvlen,
 				if (acc && cc <= acc)
 					abort();	/* paranoia */
 				acc = cc;
-				iovec.iov_base += cc;
+				iovec.iov_base = (char *)iovec.iov_base + cc;
 				iovec.iov_len -= cc;
 			} else {
 				start = iov;

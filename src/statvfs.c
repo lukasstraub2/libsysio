@@ -41,8 +41,6 @@
  * lee@sandia.gov
  */
 
-#ifdef _HAVE_STATVFS
-
 #ifndef BSD
 
 #include <unistd.h>
@@ -157,4 +155,3 @@ sysio_sym_weak_alias(fstatvfs, __fstatvfs)
 #endif
 
 #endif /* ifndef BSD */
-#endif /* defined(_HAVE_STATVFS) */

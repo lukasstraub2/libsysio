@@ -186,13 +186,13 @@ getdirentries(int fd,
 		}
 		dp->d_type = d64p->d_type;
 		dp->d_reclen = reclen;
-		nxtdp = (void *)dp + dp->d_reclen;
+		nxtdp = (struct dirent *)((char *)dp + dp->d_reclen);
 		(void )memcpy(dp->d_name, d64p->d_name, n);
 		for (cp = dp->d_name + n; cp < (char *)nxtdp; *cp++ = '\0')
 			;
 		cc -= d64p->d_reclen;
 		od64p = d64p;
-		d64p = (void *)d64p + d64p->d_reclen;
+		d64p = (struct dirent64 *)((char *)d64p + d64p->d_reclen);
 		nbytes -= reclen;
 #if defined(BSD) || defined(REDSTORM)
 		off += reclen;

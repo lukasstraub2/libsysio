@@ -1,3 +1,7 @@
+#
+# Note; Remove statvfs{,64}.c until we decide what to do with them.
+# Lee; Tue Feb 24 09:37:32 EST 2004
+#
 SRCDIR_SRCS = src/access.c src/chdir.c src/chmod.c \
 	src/chown.c src/dev.c src/dup.c src/fcntl.c \
 	src/file.c src/fs.c src/fsync.c \
@@ -7,6 +11,6 @@ SRCDIR_SRCS = src/access.c src/chdir.c src/chmod.c \
 	src/mknod.c src/mount.c src/namei.c \
 	src/open.c src/rw.c src/rename.c \
 	src/rmdir.c src/stat64.c src/stat.c \
-	src/statvfs64.c src/statvfs.c src/symlink.c \
+	src/symlink.c \
 	src/truncate.c src/unlink.c src/utime.c
 SRCDIR_EXTRA = src/module.mk
