@@ -459,6 +459,7 @@ sub od_verify
 	}
 
 	close(ODFILE);
+	system("rm -f tmp.out.$$");
 }
 
 sub process_cmd
