@@ -187,6 +187,7 @@ _sysio_do_mount(struct filesys *fs,
 		 */
 		mnt->mnt_covers = tocover = mnt->mnt_root;
 	}
+	assert(!tocover->p_cover);
 	tocover->p_cover = mnt->mnt_root;
 
 	LIST_INSERT_HEAD(&mounts, mnt, mnt_link);
