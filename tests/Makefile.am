@@ -84,8 +84,8 @@ test_stdfd_DEPENDENCIES=$(LIBS)
 
 EXTRA_DIST=gendrvdata.sh test.h
 
-drv_data.c: $(CONFIG_DEPENDENCIES) gendrvdata.sh
+drv_data.c: $(CONFIG_DEPENDENCIES) $(top_srcdir)/tests/gendrvdata.sh
 	test -z "drv_data.c" && rm -f drv_data.c; \
-	$(SHELL) gendrvdata.sh $(DRIVERS) > drv_data.c
+	$(SHELL) $(top_srcdir)/tests/gendrvdata.sh $(DRIVERS) > drv_data.c
 
 include $(top_srcdir)/Rules.make
