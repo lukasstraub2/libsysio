@@ -76,7 +76,7 @@ do_ipreadv(struct file *fil,
 		/*
 		 * Huh? It's dead.
 		 */
-		errno = -EBADF;
+		errno = EBADF;
 		return NULL;
 	}
 	IOARG_INIT(&ioarguments,
