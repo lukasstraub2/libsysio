@@ -79,7 +79,7 @@ int
 main(int argc, char * const argv[])
 {
 	int	i;
-	int	err = 0;
+	int	err;
 	const char *spath, *dpath;
 
 	/*
@@ -142,7 +142,8 @@ main(int argc, char * const argv[])
 	if (argc - optind)
 		usage();
 
-	if (rename(spath, dpath) != 0)
+	err = rename(spath, dpath);
+	if (err)
 		perror("rename");
 
 #ifndef CPLANT_YOD
