@@ -24,13 +24,13 @@ _test_sysio_startup()
 	s = getenv("SYSIO_NAMESPACE");
 	if (s)
 		return _sysio_boot(s);
-	s = getenv("SYSIO_NATIVE");
+	s = getenv("SYSIO_MANUAL");
 	if (s)
-		return _sysio_boot("{mnt,dev=\"native:/\",dir=/,fl=0}");
+		return 0;
 	/*
-	 * Compatibility with the older tests: They did it all themselves.
+	 * Assume a native mount at root.
 	 */
-	return 0;
+	return _sysio_boot("{mnt,dev=\"native:/\",dir=/,fl=0}");
 }
 
 void
