@@ -177,7 +177,8 @@ struct inode {
 #define I_RELE(ino) \
     do { \
         assert((ino)->i_ref); \
-	--(ino)->i_ref; \
+	if (!--(ino)->i_ref && (ino)->i_zombie) \
+		_sysio_i_gone(ino); \
     } while (0)
 
 /*
@@ -187,8 +188,6 @@ struct inode {
     do { \
 	_sysio_i_undead(ino); \
 	I_RELE(ino); \
-	if (!(ino)->i_ref) \
-		_sysio_i_gone(ino); \
     } while (0)
 
 /*

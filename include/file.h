@@ -64,6 +64,7 @@ struct file {
 	do { \
 		(fil)->f_ref++; \
 		assert((fil)->f_ref); \
+		I_REF((fil)->f_ino); \
 	} while (0)
 
 /*
@@ -71,14 +72,20 @@ struct file {
  */
 #define F_RELE(fil) \
 	do { \
+		struct inode *ino; \
+		\
 		assert((fil)->f_ref); \
 		(fil)->f_ref--; \
+		ino = (fil)->f_ino; \
 		if (!(fil)->f_ref) \
 			_sysio_fgone(fil); \
+		I_RELE(ino); \
 	} while (0)
 
 /*
  * Init file record.
+ *
+ * NB: Don't forget to take a reference to the inode too!
  */
 #define _SYSIO_FINIT(fil, ino, flags) \
 	do { \
