@@ -112,5 +112,5 @@ out:
 
 #ifdef REDSTORM
 #undef __fchmod
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(fchmod)), __chmod)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(fchmod)), __fchmod)
 #endif
