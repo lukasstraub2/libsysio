@@ -92,15 +92,15 @@ out:
 
 #ifndef REDSTORM
 int
-fstat64(int fd, struct stat64 *buf)
+SYSIO_INTERFACE_NAME(fstat64)(int fd, struct stat64 *buf)
 {
 	int rc;
-	SYSIO_ENTER;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	rc = __fxstat64(_STAT_VER, fd, buf);
 
-	SYSIO_LEAVE;
-	return rc;
+	SYSIO_INTERFACE_RETURN(rc, rc);
 }
 #endif
 
@@ -135,15 +135,15 @@ out:
 
 #ifndef REDSTORM
 int
-stat64(const char *filename, struct stat64 *buf)
+SYSIO_INTERFACE_NAME(stat64)(const char *filename, struct stat64 *buf)
 {
 	int rc;
-	SYSIO_ENTER;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	rc = __xstat64(_STAT_VER, filename, buf);
 
-	SYSIO_LEAVE;
-	return rc;
+	SYSIO_INTERFACE_RETURN(rc, rc);
 }
 #endif
 
@@ -178,15 +178,15 @@ out:
 
 #ifndef REDSTORM
 int
-lstat64(const char *filename, struct stat64 *buf)
+SYSIO_INTERFACE_NAME(lstat64)(const char *filename, struct stat64 *buf)
 {
 	int rc;
-	SYSIO_ENTER;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	rc = __lxstat64(_STAT_VER, filename, buf);
 
-	SYSIO_LEAVE;
-	return rc;
+	SYSIO_INTERFACE_RETURN(rc, rc);
 }
 #endif
 #endif /* !_LARGEFILE64_SOURCE */

@@ -54,13 +54,14 @@
 #include "sysio-symbols.h"
 
 int
-fcntl(int fd, int cmd, ...)
+SYSIO_INTERFACE_NAME(fcntl)(int fd, int cmd, ...)
 {
 	int	err;
 	struct file *fil;
 	va_list	ap;
-	SYSIO_ENTER;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	err = 0;
 	fil = _sysio_fd_find(fd);
 	if (!fil) {
@@ -84,8 +85,7 @@ fcntl(int fd, int cmd, ...)
 			}
 			rc = _sysio_fd_dup2(fd, (int )newfd);
 
-			SYSIO_LEAVE;
-			return rc;
+			SYSIO_INTERFACE_RETURN(rc, err);
 		}
 		break;
 	    default:
@@ -100,16 +100,15 @@ out:
 		errno = -err;
 		err = -1;
 	}
-	SYSIO_LEAVE;
-	return err;
+	SYSIO_INTERFACE_RETURN(err, err);
 }
 
 #ifdef __GLIBC__
 #undef __fcntl
-sysio_sym_weak_alias(fcntl, __fcntl)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(fcntl), __fcntl)
 #endif
 
 #ifdef BSD
 #undef _fcntl
-sysio_sym_weak_alias(fcntl, _fcntl)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(fcntl), _fcntl)
 #endif

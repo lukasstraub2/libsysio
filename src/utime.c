@@ -56,13 +56,15 @@
 #include "file.h"
 
 int
-utime(const char *path, const struct utimbuf *buf)
+SYSIO_INTERFACE_NAME(utime)(const char *path, const struct utimbuf *buf)
 {
 	int	err;
 	struct pnode *pno;
 	struct utimbuf _utbuffer;
 	struct intnl_stat stbuf;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
 	if (err)
 		goto out;
@@ -84,5 +86,5 @@ out:
 		errno = -err;
 		err = -1;
 	}
-	return err;
+	SYSIO_INTERFACE_RETURN(err, err);
 }

@@ -127,7 +127,7 @@ _sysio_open(struct pnode *pno, int flags, mode_t mode)
 #undef open
 
 int
-open(const char *path, int flags, ...)
+SYSIO_INTERFACE_NAME(open)(const char *path, int flags, ...)
 {
 	mode_t	mode;
 	unsigned ndflags;
@@ -135,8 +135,9 @@ open(const char *path, int flags, ...)
 	int	err;
 	struct pnode *pno;
 	struct file *fil;
-	SYSIO_ENTER;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	/*
 	 * Get mode argument and determine parameters for namei
 	 */
@@ -207,8 +208,7 @@ open(const char *path, int flags, ...)
 
 	P_RELE(pno);
 
-	SYSIO_LEAVE;
-	return err;
+	SYSIO_INTERFACE_RETURN(err, 0);
 
 error:
 	if (fil)
@@ -216,54 +216,53 @@ error:
 	if (pno)
 		P_RELE(pno);
 	errno = -err;
-	SYSIO_LEAVE;
-	return -1;
+	SYSIO_INTERFACE_RETURN(-1, err);
 }
 
 #ifdef __GLIBC__
 #undef __open
-sysio_sym_weak_alias(open, __open)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(open), __open)
 #undef open64
-sysio_sym_weak_alias(open, open64)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(open), open64)
 #undef __open64
-sysio_sym_weak_alias(open, __open64)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(open), __open64)
 #endif
 
 #ifdef REDSTORM
 #undef __libc_open64
-sysio_sym_weak_alias(open, __libc_open64)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(open), __libc_open64)
 #endif
 
 #ifdef BSD
 #undef _open
-sysio_sym_weak_alias(open, _open)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(open), _open)
 #endif
 
 int
-close(int fd)
+SYSIO_INTERFACE_NAME(close)(int fd)
 {
 	int	err;
-	SYSIO_ENTER;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	err = _sysio_fd_close(fd);
 	if (err)
 		errno = -err;
-	SYSIO_LEAVE;
-	return err ? -1 : 0;
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }
 
 #ifdef __GLIBC__
 #undef __close
-sysio_sym_weak_alias(close, __close)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(close), __close)
 #endif
 
 #ifdef BSD
 #undef _close
-sysio_sym_weak_alias(close, _close)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(close), _close)
 #endif
 
 int
-creat(const char *path, mode_t mode)
+SYSIO_INTERFACE_NAME(creat)(const char *path, mode_t mode)
 {
 
 	return open(path, O_CREAT|O_WRONLY|O_TRUNC, mode);
@@ -271,25 +270,25 @@ creat(const char *path, mode_t mode)
 
 #ifdef __GLIBC__
 #undef __creat
-sysio_sym_weak_alias(creat, __creat)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(creat), __creat)
 #undef creat64
-sysio_sym_weak_alias(creat, creat64)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(creat), creat64)
 #undef __creat64
-sysio_sym_weak_alias(creat, __creat64)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(creat), __creat64)
 #endif
 
 #ifdef REDSTORM
 #undef __libc_creat
-sysio_sym_weak_alias(creat, __libc_creat)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(creat), __libc_creat)
 #endif
 
 #ifdef BSD
 #undef _creat
-sysio_sym_weak_alias(creat, _creat)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(creat), _creat)
 #endif
 
 mode_t
-umask(mode_t mask)
+SYSIO_INTERFACE_NAME(umask)(mode_t mask)
 {
 	mode_t	omask;
 
@@ -300,5 +299,5 @@ umask(mode_t mask)
 
 #ifdef REDSTORM
 #undef __umask
-sysio_sym_weak_alias(umask, __umask)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(umask), __umask)
 #endif

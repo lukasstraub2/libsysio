@@ -50,56 +50,54 @@
 #include "file.h"
 #include "sysio-symbols.h"
 
-#include "sysio-symbols.h"
-
 int
-dup2(int oldfd, int newfd)
+SYSIO_INTERFACE_NAME(dup2)(int oldfd, int newfd)
 {
-	int rc;
-	SYSIO_ENTER;
+	int	rc;
+	int	err;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
+	err = 0;
 	if (newfd < 0) {
 		errno = EBADF;
-		SYSIO_LEAVE;
-		return -1;
+		SYSIO_INTERFACE_RETURN(-1, -EBADF);
 	}
 
-	if (oldfd == newfd) {
-		SYSIO_LEAVE;
-		return newfd;
-	}
+	if (oldfd == newfd)
+		SYSIO_INTERFACE_RETURN(newfd, 0);
 
 	rc = _sysio_fd_dup2(oldfd, newfd);
 	if (rc < 0) {
-		errno = -rc;
+		errno = err = -rc;
 		rc = -1;
 	}
-	SYSIO_LEAVE;
-	return rc;
+	SYSIO_INTERFACE_RETURN(rc, err);
 }
 
 #ifdef REDSTORM
-#undef __dup2
-sysio_sym_weak_alias(dup2, __dup2)
+#undef __dup2 
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(dup2), __dup2)
 #endif
 
 int
-dup(int oldfd)
+SYSIO_INTERFACE_NAME(dup)(int oldfd)
 {
-	int rc;
-	SYSIO_ENTER;
+	int	rc;
+	int	err;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
+	err = 0;
 	rc = _sysio_fd_dup2(oldfd, -1);
 	if (rc < 0) {
-		errno = -rc;
+		errno = err = -rc;
 		rc = -1;
 	}
-
-	SYSIO_LEAVE;
-	return rc;
+	SYSIO_INTERFACE_RETURN(rc, err);
 }
 
 #ifdef __GLIBC__
 #undef __dup
-sysio_sym_weak_alias(dup, __dup)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(dup), __dup)
 #endif

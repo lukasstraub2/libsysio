@@ -67,22 +67,21 @@ lookup_ioid(ioid_t ioid)
  * Poll status of asynch IO request.
  */
 int
-iodone(ioid_t ioid)
+SYSIO_INTERFACE_NAME(iodone)(ioid_t ioid)
 {
 	struct ioctx *ioctx;
 	int rc;
-	SYSIO_ENTER;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	ioctx = lookup_ioid(ioid);
-	if (!ioctx) {
-		SYSIO_LEAVE;
-		return -1;
-	}
+	if (!ioctx)
+		SYSIO_INTERFACE_RETURN(-1, -1);
 
 	rc = (ioctx->ioctx_done ||
 		(*ioctx->ioctx_ino->i_ops.inop_iodone)(ioctx));
-	SYSIO_LEAVE;
-	return rc;
+
+	SYSIO_INTERFACE_RETURN(rc, rc >= 0 ? 0 : -1);
 }
 
 /*
@@ -92,23 +91,21 @@ iodone(ioid_t ioid)
  * The identifier is no longer valid after return.
  */
 ssize_t
-iowait(ioid_t ioid)
+SYSIO_INTERFACE_NAME(iowait)(ioid_t ioid)
 {
 	struct ioctx *ioctx;
 	ssize_t	cc;
-	SYSIO_ENTER;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	ioctx = lookup_ioid(ioid);
-	if (!ioctx) {
-		SYSIO_LEAVE;
-		return -1;
-	}
+	if (!ioctx)
+		SYSIO_INTERFACE_RETURN(-1, -1);
 
 	cc = _sysio_ioctx_wait(ioctx);
 	if (cc < 0) {
 		errno = -(int )cc;
 		cc = -1;
 	}
-	SYSIO_LEAVE;
-	return cc;
+	SYSIO_INTERFACE_RETURN(cc, cc >= 0 ? 0 : -1);
 }

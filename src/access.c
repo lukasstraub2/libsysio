@@ -48,16 +48,19 @@
 #include <unistd.h>
 
 #include "sysio-symbols.h"
+#include "sysio.h"
 
 int
-access(const char *path, int amode)
+SYSIO_INTERFACE_NAME(access)(const char *path, int amode)
 {
 	gid_t	*list, *entry;
 	size_t	n;
 	int	err = 0;
 	unsigned mask, mode;
 	struct stat stbuf;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	err = 0;
 
 	n = getgroups(0, NULL);
@@ -108,10 +111,10 @@ out:
 	if (list)
 		free(list);
 
-	return err;
+	SYSIO_INTERFACE_RETURN(err, err);
 }
 
 #ifdef REDSTORM
 #undef __access
-sysio_sym_weak_alias(access, __access)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(access), __access)
 #endif

@@ -60,8 +60,9 @@ rmdir(const char *path)
 	int	err;
 	struct pnode *pno;
 	struct inode *ino;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_ENTER;
+	SYSIO_INTERFACE_ENTER;
 	INTENT_INIT(&intent, INT_UPDPARENT, NULL, NULL);
 	err = _sysio_namei(_sysio_cwd, path, 0, &intent, &pno);
 	if (err)
@@ -90,12 +91,10 @@ out:
 		errno = -err;
 		err = -1;
 	}
-
-	SYSIO_LEAVE;
-	return err;
+	SYSIO_INTERFACE_RETURN(err, err);
 }
 
 #ifdef REDSTORM
 #undef __rmdir
-sysio_sym_weak_alias(rmdir, __rmdir)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(rmdir)), __rmdir)
 #endif

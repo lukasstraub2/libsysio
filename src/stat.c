@@ -90,7 +90,9 @@ convstat(struct stat64 *st64_buf, struct stat *st_buf)
 #endif
 
 int
-__fxstat(int __ver, int __fildes, struct stat *__stat_buf)
+PREPEND(__,SYSIO_INTERFACE_NAME(fxstat))(int __ver, 
+					 int __fildes, 
+					 struct stat *__stat_buf)
 {
 	struct file *fil;
 	int	err;
@@ -98,7 +100,9 @@ __fxstat(int __ver, int __fildes, struct stat *__stat_buf)
 #if _LARGEFILE64_SOURCE
 	struct stat64 st64;
 #endif
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	if (__ver != _STAT_VER) {
 		err = -ENOSYS;
 		goto out;
@@ -125,37 +129,42 @@ out:
 #if _LARGEFILE64_SOURCE
 	convstat(buf, __stat_buf);
 #endif
-	return err;
+	SYSIO_INTERFACE_RETURN(err, err);
 }
 
 #ifdef REDSTORM
 #undef _fxstat
-sysio_sym_weak_alias(__fxstat, _fxstat)
+sysio_sym_weak_alias(PREPEND(__,SYSIO_INTERFACE_NAME(fxstat)), _fxstat)
 #endif
 
 #ifndef REDSTORM
 static int
-__fstat(int fd, struct stat *buf)
+PREPEND(__,SYSIO_INTERFACE_NAME(fstat))(int fd, struct stat *buf)
 {
 	int rc;
-	SYSIO_ENTER;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	rc = __fxstat(_STAT_VER, fd, buf);
+	SYSIO_INTERFACE_ENTER;
+	rc = PREPEND(__,SYSIO_INTERFACE_NAME(fxstat))(_STAT_VER, 
+						      fd, 
+						      buf);
 
-	SYSIO_LEAVE;
-	return rc;
+	SYSIO_INTERFACE_RETURN(rc, rc);
 }
 
-sysio_sym_weak_alias(__fstat, fstat)
+sysio_sym_weak_alias(PREPEND(__, SYSIO_INTERFACE_NAME(fstat)), 
+		     SYSIO_INTERFACE_NAME(fstat))
 
 #ifdef BSD
 #undef _fstat
-sysio_sym_weak_alias(__fstat, _fstat)
+sysio_sym_weak_alias(PREPEND(__,SYSIO_INTERFACE_NAME(fstat)), _fstat) 
 #endif
 #endif
 
 int
-__xstat(int __ver, const char *__filename, struct stat *__stat_buf)
+PREPEND(__,SYSIO_INTERFACE_NAME(xstat))(int __ver, 
+					const char *__filename, 
+					struct stat *__stat_buf)
 {
 	struct intent intent;
 	int     err;
@@ -165,7 +174,9 @@ __xstat(int __ver, const char *__filename, struct stat *__stat_buf)
 #if _LARGEFILE64_SOURCE
 	struct stat64 st64;
 #endif
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	if (__ver != _STAT_VER) {
 		err = -ENOSYS;
 		goto out;
@@ -195,37 +206,43 @@ out:
 		errno = -err;
 		err = -1;
 	}
-	return err;
+	SYSIO_INTERFACE_RETURN(err, err);
 }
 
 #ifdef REDSTORM
 #undef _xstat
-sysio_sym_weak_alias(__xstat, _xstat)
+sysio_sym_weak_alias(PREPEND(__,SYSIO_INTERFACE_NAME(xstat)), _xstat)
 #endif
 
 #ifndef REDSTORM
 static int
-__stat(const char *filename, struct stat *buf)
+PREPEND(__,SYSIO_INTERFACE_NAME(stat))(const char *filename, 
+				       struct stat *buf)
 {
 	int rc;
-	SYSIO_ENTER;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	rc = __xstat(_STAT_VER, filename, buf);
+	SYSIO_INTERFACE_ENTER;
+	rc = PREPEND(__,SYSIO_INTERFACE_NAME(xstat))(_STAT_VER, 
+						     filename, 
+						     buf);
 
-	SYSIO_LEAVE;
-	return rc;
+	SYSIO_INTERFACE_RETURN(rc, rc);
 }
 
-sysio_sym_weak_alias(__stat, stat)
+sysio_sym_weak_alias(PREPEND(__,SYSIO_INTERFACE_NAME(stat)), 
+			     SYSIO_INTERFACE_NAME(stat))
 
 #ifdef BSD
 #undef _stat
-sysio_sym_weak_alias(__stat, _stat)
+sysio_sym_weak_alias(PREPEND(__,SYSIO_INTERFACE_NAME(stat)), _stat)
 #endif
 #endif
 
 int
-__lxstat(int __ver, const char *__filename, struct stat *__stat_buf)
+PREPEND(__,SYSIO_INTERFACE_NAME(lxstat))(int __ver, 
+					 const char *__filename, 
+					 struct stat *__stat_buf)
 {
 	struct intent intent;
 	int     err;
@@ -235,7 +252,9 @@ __lxstat(int __ver, const char *__filename, struct stat *__stat_buf)
 #if _LARGEFILE64_SOURCE
 	struct stat64 st64;
 #endif
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	if (__ver != _STAT_VER) {
 		err = -ENOSYS;
 		goto out;
@@ -265,31 +284,33 @@ out:
 		errno = -err;
 		err = -1;
 	}
-	return err;
+	SYSIO_INTERFACE_RETURN(err, err);
 }
 
 #ifdef REDSTORM
 #undef _lxstat
-sysio_sym_weak_alias(__lxstat, _lxstat)
+sysio_sym_weak_alias(PREPEND(__,SYSIO_INTERFACE_NAME(lxstat)), _lxstat)
 #endif
 
 #ifndef REDSTORM
 static int
-__lstat(const char *filename, struct stat *buf)
+PREPEND(__,SYSIO_INTERFACE_NAME(lstat))(const char *filename, struct stat *buf)
 {
 	int rc;
-	SYSIO_ENTER;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	rc = __lxstat(_STAT_VER, filename, buf);
-
-	SYSIO_LEAVE;
-	return rc;
+	SYSIO_INTERFACE_ENTER;
+	rc = PREPEND(__,SYSIO_INTERFACE_NAME(lxstat))(_STAT_VER, 
+						      filename, 
+						      buf);
+	SYSIO_INTERFACE_RETURN(rc, rc);
 }
 
-sysio_sym_weak_alias(__lstat, lstat)
+sysio_sym_weak_alias(PREPEND(__,SYSIO_INTERFACE_NAME(lstat)), 
+			     SYSIO_INTERFACE_NAME(lstat))
 
 #ifdef BSD
 #undef _lstat
-sysio_sym_weak_alias(__lstat, _lstat)
+sysio_sym_weak_alias(PREPEND(__,SYSIO_INTERFACE_NAME(lstat)), _lstat)
 #endif
 #endif

@@ -77,7 +77,7 @@ convstatvfs(struct statvfs *stvfsbuf, struct intnl_statvfs *istvfsbuf)
 #endif
 
 int
-statvfs(const char *path, struct statvfs *buf)
+SYSIO_INTERFACE_NAME(statvfs)(const char *path, struct statvfs *buf)
 {
 	int	err;
 	struct pnode *pno;
@@ -87,8 +87,9 @@ statvfs(const char *path, struct statvfs *buf)
 	struct intnl_statvfs _call_buffer;
 	struct intnl_statvfs *_call_buf = &_call_buffer;
 #endif
-	SYSIO_ENTER;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
 	if (err)
 		goto out;
@@ -105,17 +106,16 @@ err:
 	errno = -err;
 	err = -1;
 out:
-	SYSIO_LEAVE;
-	return err;
-#ifdef REDSTORM
-#undef __statvfs
-sysio_sym_weak_alias(statvfs, __statvfs)
-#endif
-
+	SYSIO_INTERFACE_RETURN(err, err);
 }
 
+#ifdef REDSTORM
+#undef __statvfs
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(statvfs), __statvfs)
+#endif
+
 int
-fstatvfs(int fd, struct statvfs *buf)
+SYSIO_INTERFACE_NAME(fstatvfs)(int fd, struct statvfs *buf)
 {
 	int	err;
 	struct file *filp;
@@ -125,8 +125,9 @@ fstatvfs(int fd, struct statvfs *buf)
 	struct intnl_statvfs _call_buffer;
 	struct intnl_statvfs *_call_buf = &_call_buffer;
 #endif
-	SYSIO_ENTER;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	err = 0;
 	filp = _sysio_fd_find(fd);
 	if (!filp) {
@@ -145,13 +146,12 @@ err:
 	errno = -err;
 	err = -1;
 out:
-	SYSIO_LEAVE;
-	return err;
+	SYSIO_INTERFACE_RETURN(err, err);
 }
 
 #ifdef REDSTORM
 #undef __fstatvfs
-sysio_sym_weak_alias(fstatvfs, __fstatvfs)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(fstatvfs), __fstatvfs)
 #endif
 
 #endif /* ifndef BSD */

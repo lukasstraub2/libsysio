@@ -60,7 +60,6 @@ _do_chown(struct pnode *pno, struct inode *ino, uid_t owner, gid_t group)
 	int	err;
 	struct intnl_stat stbuf;
 	unsigned mask;
-	SYSIO_ENTER;
 
 	(void )memset(&stbuf, 0, sizeof(struct intnl_stat));
 	mask = 0;
@@ -77,11 +76,13 @@ _do_chown(struct pnode *pno, struct inode *ino, uid_t owner, gid_t group)
 }
 
 int
-chown(const char *path, uid_t owner, gid_t group)
+SYSIO_INTERFACE_NAME(chown)(const char *path, uid_t owner, gid_t group)
 {
 	int	err;
 	struct pnode *pno;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
 	if (err)
 		goto out;
@@ -93,21 +94,23 @@ out:
 		errno = -err;
 		err = -1;
 	}
-	SYSIO_LEAVE;
-	return err;
+
+	SYSIO_INTERFACE_RETURN(err, err);
 }
 
 #ifdef REDSTORM
 #undef __chown
-sysio_sym_weak_alias(chown, __chown)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(chown)), __chown)
 #endif
 
 int
-fchown(int fd, uid_t owner, gid_t group)
+SYSIO_INTERFACE_NAME(fchown)(int fd, uid_t owner, gid_t group)
 {
 	int	err;
 	struct file *fil;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	err = 0;
 	fil = _sysio_fd_find(fd);
 	if (!fil) {
@@ -122,11 +125,11 @@ out:
 		err = -1;
 	}
 
-	return err;
+	SYSIO_INTERFACE_RETURN(err, err);
 }
 
 #ifdef REDSTORM
 #undef __fchown
-sysio_sym_weak_alias(fchown, __fchown)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(fchown)), __fchown)
 #endif
 

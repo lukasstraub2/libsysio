@@ -54,13 +54,14 @@
 #include "sysio-symbols.h"
 
 int
-mkdir(const char *path, mode_t mode)
+SYSIO_INTERFACE_NAME(mkdir)(const char *path, mode_t mode)
 {
 	int	err;
 	struct intent intent;
 	struct pnode *pno;
-	SYSIO_ENTER;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	INTENT_INIT(&intent, INT_CREAT, &mode, NULL);
 	err = _sysio_namei(_sysio_cwd, path, ND_NEGOK, &intent, &pno);
 	if (err)
@@ -82,12 +83,11 @@ out:
 		errno = -err;
 		err = -1;
 	}
-
-	SYSIO_LEAVE;
-	return err;
+	SYSIO_INTERFACE_RETURN(err, err);
 }
 
 #ifdef REDSTORM
 #undef __mkdir
 sysio_sym_weak_alias(mkdir, __mkdir)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(mkdir)), __mkdir)
 #endif

@@ -67,12 +67,17 @@
 #endif
 
 int
-__xmknod(int __ver, const char *path, mode_t mode, dev_t *dev)
+PREPEND(__,SYSIO_INTERFACE_NAME(xmknod))(int __ver, 
+					 const char *path, 
+					 mode_t mode, 
+					 dev_t *dev)
 {
 	int	err;
 	struct intent intent;
 	struct pnode *pno;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	if (__ver != _MKNOD_VER) {
 		err = -ENOSYS;
 		goto out;
@@ -108,24 +113,28 @@ out:
 		errno = -err;
 		err = -1;
 	}
-	return err;
+	SYSIO_INTERFACE_RETURN(err, err);
 }
 
 #ifdef REDSTORM
 #undef _xmknod
-sysio_sym_weak_alias(__xmknod, _xmknod)
+sysio_sym_weak_alias(PREPEND(__,SYSIO_INTERFACE_NAME(xmknod)), _xmknod)
 #endif
 
 static int
-__mknod(const char *path, mode_t mode, dev_t dev)
+PREPEND(__,SYSIO_INTERFACE_NAME(mknod))(const char *path, 
+					mode_t mode, 
+					dev_t dev)
 {
 	int rc;
-	SYSIO_ENTER;
 
-	rc = __xmknod(_MKNOD_VER, path, mode, &dev);
+	rc = PREPEND(__,SYSIO_INTERFACE_NAME(xmknod))(_MKNOD_VER, 
+						      path, 
+						      mode, 
+						      &dev);
 
-	SYSIO_LEAVE;
 	return rc;
 }
 
-sysio_sym_weak_alias(__mknod, mknod)
+sysio_sym_weak_alias(PREPEND(__,SYSIO_INTERFACE_NAME(mknod)), \
+		     SYSIO_INTERFACE_NAME(mknod))

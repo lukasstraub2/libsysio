@@ -69,12 +69,13 @@ do_chmod(struct pnode *pno, struct inode *ino, mode_t mode)
 }
 
 int
-chmod(const char *path, mode_t mode)
+SYSIO_INTERFACE_NAME(chmod)(const char *path, mode_t mode)
 {
 	int	err;
 	struct pnode *pno;
-	SYSIO_ENTER;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
 	if (err)
 		goto out;
@@ -85,21 +86,22 @@ out:
 		errno = -err;
 		err = -1;
 	}
-	SYSIO_LEAVE;
-	return err;
+	SYSIO_INTERFACE_RETURN(err, err);
 }
 
 #ifdef REDSTORM
 #undef __chmod
-sysio_sym_weak_alias(chmod, __chmod)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(chmod)), __chmod)
 #endif
 
 int
-fchmod(int fd, mode_t mode)
+SYSIO_INTERFACE_NAME(fchmod)(int fd, mode_t mode)
 {
 	int	err;
 	struct file *fil;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	err = 0;
 	fil = _sysio_fd_find(fd);
 	if (!fil) {
@@ -113,10 +115,10 @@ out:
 		errno = -err;
 		err = -1;
 	}
-	return err;
+	SYSIO_INTERFACE_RETURN(err, err);
 }
 
 #ifdef REDSTORM
 #undef __fchmod
-sysio_sym_weak_alias(fchmod, __fchmod)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(fchmod)), __chmod)
 #endif

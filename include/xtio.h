@@ -60,35 +60,51 @@ struct xtvec64 {
 };
 #endif
 
-extern ioid_t ireadx(int fd,
-		     const struct iovec *iov, size_t iov_count,
-		     const struct xtvec *xtv, size_t xtv_count);
+extern ioid_t SYSIO_INTERFACE_NAME(ireadx)(int fd,
+					   const struct iovec *iov, 
+					   size_t iov_count,
+					   const struct xtvec *xtv, 
+					   size_t xtv_count);
 #ifdef __USE_LARGEFILE64
-extern ioid_t iread64x(int fd,
-		       const struct iovec *iov, size_t iov_count,
-		       const struct xtvec64 *xtv, size_t xtv_count);
+extern ioid_t SYSIO_INTERFACE_NAME(iread64x)(int fd,
+					     const struct iovec *iov, 
+					     size_t iov_count,
+					     const struct xtvec64 *xtv, 
+					     size_t xtv_count);
 #endif
-extern ssize_t readx(int fd,
-		     const struct iovec *iov, size_t iov_count,
-		     const struct xtvec *xtv, size_t xtv_count);
+extern ssize_t SYSIO_INTERFACE_NAME(readx)(int fd,
+					   const struct iovec *iov, 
+					   size_t iov_count,
+					   const struct xtvec *xtv, 
+					   size_t xtv_count);
 #ifdef __USE_LARGEFILE64
-extern ssize_t read64x(int fd,
-		       const struct iovec *iov, size_t iov_count,
-		       const struct xtvec64 *xtv, size_t xtv_count);
+extern ssize_t SYSIO_INTERFACE_NAME(read64x)(int fd,
+					     const struct iovec *iov, 
+					     size_t iov_count,
+					     const struct xtvec64 *xtv, 
+					     size_t xtv_count);
 #endif
-extern ioid_t iwritex(int fd,
-		      const struct iovec *iov, size_t iov_count,
-		      const struct xtvec *xtv, size_t xtv_count);
+extern ioid_t SYSIO_INTERFACE_NAME(iwritex)(int fd,
+					    const struct iovec *iov, 
+					    size_t iov_count,
+					    const struct xtvec *xtv, 
+					    size_t xtv_count);
 #ifdef __USE_LARGEFILE64
-extern ioid_t iwrite64x(int fd,
-			const struct iovec *iov, size_t iov_count,
-			const struct xtvec64 *xtv, size_t xtv_count);
+extern ioid_t SYSIO_INTERFACE_NAME(iwrite64x)(int fd,
+					      const struct iovec *iov, 
+					      size_t iov_count,
+					      const struct xtvec64 *xtv, 
+					      size_t xtv_count);
 #endif
-extern ssize_t writex(int fd,
-		      const struct iovec *iov, size_t iov_count,
-		      const struct xtvec *xtv, size_t xtv_count);
+extern ssize_t SYSIO_INTERFACE_NAME(writex)(int fd,
+					    const struct iovec *iov, 
+					    size_t iov_count,
+					    const struct xtvec *xtv, 
+					    size_t xtv_count);
 #ifdef __USE_LARGEFILE64
-extern ssize_t write64x(int fd,
-			const struct iovec *iov, size_t iov_count,
-			const struct xtvec64 *xtv, size_t xtv_count);
+extern ssize_t SYSIO_INTERFACE_NAME(write64x)(int fd,
+					      const struct iovec *iov, 
+					      size_t iov_count,
+					      const struct xtvec64 *xtv, 
+					      size_t xtv_count);
 #endif

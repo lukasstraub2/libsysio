@@ -54,13 +54,14 @@
 #include "sysio-symbols.h"
 
 int
-symlink(const char *oldpath, const char *newpath)
+SYSIO_INTERFACE_NAME(symlink)(const char *oldpath, const char *newpath)
 {
 	int	err;
 	struct intent intent;
 	struct pnode *pno;
-	SYSIO_ENTER;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	INTENT_INIT(&intent, INT_CREAT, NULL, NULL);
 	err = _sysio_namei(_sysio_cwd, newpath, ND_NEGOK, &intent, &pno);
 	if (err)
@@ -83,11 +84,10 @@ out:
 		errno = -err;
 		err = -1;
 	}
-	SYSIO_LEAVE;
-	return err;
+	SYSIO_INTERFACE_RETURN(err, err);
 }
 
 #ifdef REDSTORM
 #undef __symlink
-sysio_sym_weak_alias(symlink, __symlink)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(symlink), __symlink)
 #endif

@@ -60,7 +60,9 @@ _sysio_lseek(int fd, _SYSIO_OFF_T offset, int whence)
 	struct file *fil;
 	_SYSIO_OFF_T off, pos;
 	struct intnl_stat stbuf;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	fil = _sysio_fd_find(fd);
 	if (!fil)
 		return -EBADF;
@@ -83,7 +85,8 @@ _sysio_lseek(int fd, _SYSIO_OFF_T offset, int whence)
 							      fil->f_ino,
 							      &stbuf);
 			if (err)
-				return err;
+				SYSIO_INTERFACE_RETURN(err, err);
+	
 		}
 		off = stbuf.st_size;
 		break;
@@ -93,24 +96,26 @@ _sysio_lseek(int fd, _SYSIO_OFF_T offset, int whence)
 	pos = off + offset;
 	if ((offset < 0 && -offset >= off) ||
 	    (offset > 0 && pos <= off))
-		return -EINVAL;
+		SYSIO_INTERFACE_RETURN(-EINVAL, -EINVAL);
+
 #ifdef O_LARGEFILE
 	if (pos >= ((fil->f_flags & O_LARGEFILE) ? _SYSIO_OFF_T_MAX : LONG_MAX))
-		return -EOVERFLOW;
+		SYSIO_INTERFACE_RETURN(-EOVERFLOW, -EOVERFLOW);
 #else
 	if (pos >= _SYSIO_OFF_T_MAX)
-		return -EOVERFLOW;
+		SYSIO_INTERFACE_RETURN(-EOVERFLOW, -EOVERFLOW);
 #endif
 	pos = (fil->f_ino->i_ops.inop_pos)(fil->f_ino, pos);
 	if (pos < 0)
 		return pos;
-	
-	return fil->f_pos = pos;
+	fil->f_pos = pos;
+
+	SYSIO_INTERFACE_RETURN(pos, -1);
 }
 
 #if _LARGEFILE64_SOURCE
 #undef lseek64
-sysio_sym_weak_alias(_sysio_lseek, lseek64)
+sysio_sym_weak_alias(_sysio_lseek, SYSIO_INTERFACE_NAME(lseek64))
 #ifdef __GLIBC__
 #undef __lseek64
 sysio_sym_weak_alias(_sysio_lseek, __lseek64)
@@ -124,34 +129,33 @@ sysio_sym_weak_alias(_sysio_lseek, __libc_lseek64)
 #undef lseek
 
 extern off_t
-lseek(int fd, off_t offset, int whence)
+SYSIO_INTERFACE_NAME(lseek)(int fd, off_t offset, int whence)
 {
 	_SYSIO_OFF_T off;
 	off_t	rtn;
-	SYSIO_ENTER;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	off = _sysio_lseek(fd, offset, whence);
 	if (off < 0) {
 		errno = -off;
-		SYSIO_LEAVE;
-		return -1;
+		SYSIO_INTERFACE_RETURN((off_t )-1, off);
 	}
 	rtn = (off_t )off;
 	assert(rtn == off);
-	SYSIO_LEAVE;
-	return rtn;
+	SYSIO_INTERFACE_RETURN(rtn, 0);
 }
 
 #ifdef __GLIBC__
 #undef __lseek
-sysio_sym_weak_alias(lseek, __lseek)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(lseek), __lseek)
 #endif
 
 #if 0
 #ifdef __linux__
 #undef llseek
 int
-llseek(unsigned int fd __IS_UNUSED,
+SYSIO_INTERFACE_NAME(llseek)(unsigned int fd __IS_UNUSED,
        unsigned long offset_high __IS_UNUSED,
        unsigned long offset_low __IS_UNUSED,
        loff_t *result __IS_UNUSED,
@@ -166,6 +170,6 @@ llseek(unsigned int fd __IS_UNUSED,
 }
 
 #undef __llseek
-sysio_sym_weak_alias(llseek, __llseek)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(llseek), __llseek)
 #endif
 #endif

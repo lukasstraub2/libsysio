@@ -51,49 +51,43 @@
 #include "inode.h"
 
 int
-fsync(int fd)
+SYSIO_INTERFACE_NAME(fsync)(int fd)
 {
 	struct file *fil;
 	int	err;
-	SYSIO_ENTER;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	fil = _sysio_fd_find(fd);
 	if (!(fil && fil->f_ino)) {
 		errno = -EBADF;
-		SYSIO_LEAVE;
-		return -1;
+		SYSIO_INTERFACE_RETURN(-1, -EBADF);
 	}
 	err = (*fil->f_ino->i_ops.inop_sync)(fil->f_ino);
 	if (err) {
 		errno = -err;
-		SYSIO_LEAVE;
-		return -1;
+		SYSIO_INTERFACE_RETURN(-1, err);
 	}
-
-	SYSIO_LEAVE;
-	return 0;
+	SYSIO_INTERFACE_RETURN(err, err);
 }
 
 int
-fdatasync(int fd)
+SYSIO_INTERFACE_NAME(fdatasync)(int fd)
 {
 	struct file *fil;
 	int	err;
-	SYSIO_ENTER;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	fil = _sysio_fd_find(fd);
 	if (!(fil && fil->f_ino)) {
 		errno = -EBADF;
-		SYSIO_LEAVE;
-		return -1;
+		SYSIO_INTERFACE_RETURN(-1, -EBADF);
 	}
 	err = (*fil->f_ino->i_ops.inop_datasync)(fil->f_ino);
 	if (err) {
 		errno = -err;
-		SYSIO_LEAVE;
-		return -1;
+		SYSIO_INTERFACE_RETURN(-1, err);
 	}
-
-	SYSIO_LEAVE;
-	return 0;
+	SYSIO_INTERFACE_RETURN(err, err);
 }

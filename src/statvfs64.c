@@ -55,12 +55,13 @@
 #include "sysio-symbols.h"
 
 int
-statvfs64(const char *path, struct statvfs64 *buf)
+SYSIO_INTERFACE_NAME(statvfs64)(const char *path, struct statvfs64 *buf)
 {
 	int	err;
 	struct pnode *pno;
-	SYSIO_ENTER;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
 	if (err)
 		goto out;
@@ -72,23 +73,22 @@ out:
 		errno = -err;
 		err = -1;
 	}
-
-	SYSIO_LEAVE;
-	return err;
+	SYSIO_INTERFACE_RETURN(err, err);
 }
 
 #ifdef REDSTORM
 #undef __statvfs64
-sysio_sym_weak_alias(statvfs64, __statvfs64)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(statvfs64), __statvfs64)
 #endif
 
 int
-fstatvfs64(int fd, struct statvfs64 *buf)
+SYSIO_INTERFACE_NAME(fstatvfs64)(int fd, struct statvfs64 *buf)
 {
 	int	err;
 	struct file *filp;
-	SYSIO_ENTER;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	err = 0;
 	filp = _sysio_fd_find(fd);
 	if (!filp) {
@@ -102,14 +102,12 @@ out:
 		errno = -err;
 		err = -1;
 	}
-
-	SYSIO_LEAVE;
-	return err;
+	SYSIO_INTERFACE_RETURN(err, err);
 }
 
 #ifdef REDSTORM
 #undef __fstatvfs64
-sysio_sym_weak_alias(fstatvfs64, __fstatvfs64)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(fstatvfs64), __fstatvfs64)
 #endif
 
 #endif /* ifndef BSD */

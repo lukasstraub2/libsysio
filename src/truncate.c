@@ -83,12 +83,14 @@ do_truncate(struct pnode *pno, struct inode *ino, _SYSIO_OFF_T length)
 }
 
 static int
-_truncate(const char *path, _SYSIO_OFF_T length)
+PREPEND(_,SYSIO_INTERFACE_NAME(truncate))(const char *path, 
+					  _SYSIO_OFF_T length)
 {
 	int	err;
 	struct pnode *pno;
-	SYSIO_ENTER;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
 	if (err)
 		goto out;
@@ -100,33 +102,35 @@ out:
 		errno = -err;
 		err = -1;
 	}
-	SYSIO_LEAVE;
-	return err;
+	SYSIO_INTERFACE_RETURN(err, err);
 }
 
 #if _LARGEFILE64_SOURCE
 #undef truncate64
-sysio_sym_weak_alias(_truncate, truncate64)
+sysio_sym_weak_alias(PREPEND(_,SYSIO_INTERFACE_NAME(truncate)), \
+		     SYSIO_INTERFACE_NAME(truncate64))
 
 #undef truncate
 int
-truncate(const char *path, off_t length)
+SYSIO_INTERFACE_NAME(truncate)(const char *path, off_t length)
 {
 
-	return _truncate(path, length);
+	return PREPEND(_,SYSIO_INTERFACE_NAME(truncate))(path, length);
 }
 #else
 #undef truncate
-sysio_sym_weak_alias(_truncate, truncate)
+sysio_sym_weak_alias(PREPEND(_,SYSIO_INTERFACE_NAME(truncate)), \
+		     SYSIO_INTERFACE_NAME(truncate))
 #endif
 
 static int
-_ftruncate(int fd, _SYSIO_OFF_T length)
+PREPEND(_,SYSIO_INTERFACE_NAME(ftruncate))(int fd, _SYSIO_OFF_T length)
 {
 	int	err;
 	struct file *fil;
-	SYSIO_ENTER;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	err = 0;
 	fil = _sysio_fd_find(fd);
 	if (!fil) {
@@ -139,22 +143,21 @@ out:
 		errno = -err;
 		err = -1;
 	}
-	SYSIO_LEAVE;
-	return err;
+	SYSIO_INTERFACE_RETURN(err, err);
 }
 
 #if _LARGEFILE64_SOURCE
 #undef ftruncate64
-sysio_sym_weak_alias(_ftruncate, ftruncate64)
+sysio_sym_weak_alias(PREPEND(_,SYSIO_INTERFACE_NAME(ftruncate)), SYSIO_INTERFACE_NAME(ftruncate64))
 
 #undef ftruncate
 int
-ftruncate(int fd, off_t length)
+SYSIO_INTERFACE_NAME(ftruncate)(int fd, off_t length)
 {
 
-	return _ftruncate(fd, length);
+	return PREPEND(_,SYSIO_INTERFACE_NAME(ftruncate))(fd, length);
 }
 #else
 #undef ftruncate
-sysio_sym_weak_alias(_ftruncate, ftruncate)
+sysio_sym_weak_alias(PREPEND(_,SYSIO_INTERFACE_NAME(ftruncate)), SYSIO_INTERFACE_NAME(ftruncate))
 #endif

@@ -323,14 +323,16 @@ _sysio_mount(struct pnode *cwd,
 }
 
 int
-mount(const char *source,
+SYSIO_INTERFACE_NAME(mount)(const char *source,
       const char *target,
       const char *filesystemtype,
       unsigned long mountflags,
       const void *data)
 {
 	int	err;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	err =
 	    _sysio_mount(_sysio_cwd,
 			 source,
@@ -342,15 +344,17 @@ mount(const char *source,
 		errno = -err;
 		err = -1;
 	}
-	return err;
+	SYSIO_INTERFACE_RETURN(err, err);
 }
 
 int
-umount(const char *target)
+SYSIO_INTERFACE_NAME(umount)(const char *target)
 {
 	int	err;
 	struct pnode *pno;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	/*
 	 * Look up the target path node.
 	 */
@@ -375,8 +379,8 @@ out:
 	if (err) {
 		errno = -err;
 		err = -1;
-	}
-	return err;
+	}	
+	SYSIO_INTERFACE_RETURN(err, err);
 }
 
 /*

@@ -55,14 +55,16 @@
 #include "inode.h"
 
 int
-rename(const char *oldpath, const char *newpath)
+SYSIO_INTERFACE_NAME(rename)(const char *oldpath, const char *newpath)
 {
 	struct intent intent;
 	int	err;
 	struct pnode *old, *new;
 	struct pnode_base *nxtpb, *pb;
 	struct intnl_stat ostbuf, nstbuf;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	/*
 	 * Resolve oldpath to a path node.
 	 */
@@ -178,5 +180,5 @@ error3:
 	}
 	_sysio_p_gone(old);					/* kill it! */
 out:
-	return err;
+	SYSIO_INTERFACE_RETURN(err, err);
 }
