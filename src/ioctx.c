@@ -125,7 +125,6 @@ _sysio_ioctx_new(struct inode *ino,
 
 	IOCTX_INIT(ioctx,
 		   0,
-		   (ioid_t )ioctx,
 		   wr,
 		   ino,
 		   iov, iovlen,
@@ -172,12 +171,12 @@ _sysio_ioctx_cb(struct ioctx *ioctx,
  * this implementation.
  */
 struct ioctx *
-_sysio_ioctx_find(ioid_t id)
+_sysio_ioctx_find(void *id)
 {
 	struct ioctx *ioctx;
 
 	for (ioctx = aioq.lh_first; ioctx; ioctx = ioctx->ioctx_link.le_next)
-		if (ioctx->ioctx_id == id)
+		if (ioctx == id)
 			return ioctx;
 
 	return NULL;

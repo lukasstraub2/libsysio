@@ -35,7 +35,6 @@
 #include <fcntl.h>
 #include <dirent.h>
 
-#include "xtio.h"
 #include <sysio.h>
 
 #include "sysio-symbols.h"

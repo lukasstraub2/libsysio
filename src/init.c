@@ -392,7 +392,6 @@ do_creat(char *args)
 			xtvec.xtv_len = iovec.iov_len;
 			IOCTX_INIT(&io_context,
 				   1,
-				   (ioid_t )&io_context,
 				   1,
 				   ino,
 				   &iovec, 1,
