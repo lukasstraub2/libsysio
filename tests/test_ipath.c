@@ -56,7 +56,7 @@
 #include "mount.h"
 #include "inode.h"
 
-#include "fs_native.h"
+#include "test.h"
 
 /*
  * Resolve path node(s) from paths and report file type.
@@ -64,7 +64,7 @@
  * This test does not use the API but limits itself ot using the
  * internal sysio routines directly.
  *
- * Usage: test_ipath [-m <local sub-tree for root>] [path...]
+ * Usage: test_ipath [-m <fsname>] [-r <mntpath>] [path...]
  *
  * Without any path arguments, the program reads from standard-in, dealing with
  * each line as an absolute or relative path until EOF.
@@ -73,6 +73,7 @@
 static int statit(const char *path);
 static void usage(void);
 
+static const char *root_driver = DEFAULT_DRIVER;
 static const char *mntpath = "/";
 
 int
@@ -81,15 +82,17 @@ main(int argc, char *const argv[])
 	int	i;
 	int	err;
 	int	n;
-	extern int _native_init(void);
 
 	/*
 	 * Parse command line arguments.
 	 */
-	while ((i = getopt(argc, argv, "m:")) != -1)
+	while ((i = getopt(argc, argv, "m:r:")) != -1)
 		switch (i) {
 
 		case 'm':
+			root_driver = optarg;
+			break;
+		case 'r':
 			mntpath = optarg;
 			break;
 		default:
@@ -105,13 +108,13 @@ main(int argc, char *const argv[])
 	 * Init native file system driver and request mount of specified
 	 * source directory.
 	 */
-	err = _sysio_native_init();
+	err = drv_init_all();
 	if (err) {
 		errno = -err;
-		perror("_native_init");
+		perror("drv_init_all");
 		exit(1);
 	}
-	err = _sysio_mount_root(mntpath, "native", 0, NULL);
+	err = _sysio_mount_root(mntpath, root_driver, 0, NULL);
 	if (err) {
 		errno = -err;
 		perror("_sysio_mount_root");
@@ -258,7 +261,9 @@ static void
 usage()
 {
 
-	(void )fprintf(stderr, "Usage: a.out [-m <mntpath>] [<path> ...\n]");
+	(void )fprintf(stderr,
+		       "Usage: a.out [-m <driver>] [-r <mntpath>]"
+		       " [<path> ...\n]");
 
 	exit(1);
 }

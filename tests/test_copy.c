@@ -47,6 +47,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <getopt.h>
+#include <errno.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
@@ -54,69 +55,47 @@
 
 #include "sysio.h"
 #include "mount.h"
+
 #include "fs_native.h"
+
+#include "test.h"
 
 /*
  * Copy one file to another.
  *
- * Usage: test_copy [-i <internal working directory>] <src> <dest>
+ * Usage: test_copy [-i <directory>] [-m <root-driver>] <src> <dest>
  *
  * Destination will not be overwritten if it already exist.
  */
 
+char	*root_driver = DEFAULT_DRIVER;
+char	*wd = "/";
+
 void	usage(void);
 int	copy_file(const char *spath, const char *dpath);
-
-extern int stdfd_init(void);
 
 int
 main(int argc, char * const argv[])
 {
 	int	i;
+	int	err;
 	const char *spath, *dpath;
-
-	if (_sysio_init() != 0)
-		abort();				/* no std{in,out,err} */
-
-	if (_sysio_native_init() != 0)
-		abort();				/* no std{in,out,err} */
-
-	if (_sysio_mount_root("/", "native", 0, NULL) != 0)
-		abort();				/* no std{in,out,err} */
-
-	/*
-	 * Open std{in,out,err}.
-	 */
-	if (open("/proc/self/fd/0", O_RDONLY) != 0)
-		abort();				/* no std{in,out,err} */
-	if (open("/proc/self/fd/1", O_WRONLY) != 1)
-		abort();				/* no std{in,out,err} */
-	if (dup2(1, 2) != 2)
-		abort();				/* no std{in,out,err} */
-
-#if 0
-	(void )umask(0022);
-#endif
-
-	/*
-	 * Change to root.
-	 */
-	if (chdir("/") != 0) {
-		perror("/");
-		exit(1);
-	}
 
 	/*
 	 * Parse command-line args.
 	 */
-	while ((i = getopt(argc, argv, "i:")) != -1)
+	while ((i = getopt(argc, argv, "i:m:")) != -1)
 		switch (i) {
 
 		case 'i':				/* set working dir */
+			wd = optarg;
 			if (chdir(optarg) != 0) {
 				perror(optarg);
 				exit(1);
 			}
+			break;
+		case 'm':
+			root_driver = optarg;
 			break;
 		default:
 			usage();
@@ -124,6 +103,32 @@ main(int argc, char * const argv[])
 
 	if (!(argc - optind))
 		usage();
+	if (_sysio_init() != 0) {
+		perror("init sysio");
+		exit(1);
+	}
+	err = drv_init_all();
+	if (err) {
+		perror("init drivers");
+		exit(1);
+	}	
+	err = _sysio_mount_root("/", root_driver, 0, NULL);
+	if (err) {
+		errno = -err;
+		perror(root_driver);
+		exit(1);
+	}	
+
+	(void )umask(022);
+
+	/*
+	 * Change to working directory.
+	 */
+	if (chdir(optarg) != 0) {
+		perror(optarg);
+		exit(1);
+	}
+
 	/*
 	 * Source
 	 */
@@ -145,7 +150,8 @@ usage()
 {
 
 	(void )fprintf(stderr,
-		       "Usage: test_copy [-i <path>] source destination\n");
+		       "Usage: test_copy [-i <path>] [-m <fsname>]"
+		       " source destination\n");
 	exit(1);
 }
 
