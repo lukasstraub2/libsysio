@@ -450,8 +450,8 @@ _sysio_enumerate_iovec(const struct iovec *iov, size_t count,
 	assert(limit >= 0);
 	acc = 0;
 	n = limit;
-	for (indx = 0; indx < count; indx++) {
-		if (limit < 0 || iov[indx].iov_len < n) {
+	for (indx = 0; n && indx < count; indx++) {
+		if (iov[indx].iov_len < n) {
 			cc = (ssize_t )iov[indx].iov_len;
 			if (cc < 0)
 				return -EINVAL;
@@ -474,8 +474,8 @@ _sysio_enumerate_iovec(const struct iovec *iov, size_t count,
 			continue;
 		}
 		n =
-		    limit < 0 || iov[indx].iov_len < (size_t )limit
-		      ? iov[indx].iov_len
+		    iov->iov_len < (size_t )limit
+		      ? iov->iov_len
 		      : (size_t )limit;
 		cc = (*f)(iov->iov_base, n, off, arg);
 		if (cc <= 0) {
@@ -483,12 +483,13 @@ _sysio_enumerate_iovec(const struct iovec *iov, size_t count,
 				return acc;
 			return cc;
 		}
+		limit -= cc;
 		remain = iov->iov_len - cc;
 		cc += acc;
 		if (acc && cc <= acc)
 			abort();			/* bad driver! */
 		acc = cc;
-		if (remain)
+		if (remain || !limit)
 			break;				/* short/limited read */
 		iov++;
 	} while (--count);
