@@ -57,9 +57,10 @@
  * Schedule asynchronous read of iovec at some file extent.
  */
 static struct ioctx *
-do_ipreadv(struct file *fil,
+do_ixreadv(struct file *fil,
 	   const struct iovec *iov, size_t count,
-	   off_t offset)
+	   off_t offset,
+	   void (*fcompletio)(struct ioctx *))
 {
 	struct inode *ino;
 	int	err;
@@ -82,7 +83,7 @@ do_ipreadv(struct file *fil,
 	IOARG_INIT(&ioarguments,
 		   iov, count,
 		   offset,
-		   (void (*)(void *))_sysio_fcompletio, fil);
+		   (void (*)(void *))fcompletio, fil);
 	err = ino->i_ops.inop_ipreadv(fil->f_ino, &ioarguments, &ioctx);
 	if (err) {
 		errno = -err;
@@ -106,7 +107,7 @@ ipreadv(int fd, const struct iovec *iov, size_t count, off_t offset)
 		return IOID_FAIL;
 	}
 
-	ioctxp = do_ipreadv(fil, iov, count, offset);
+	ioctxp = do_ixreadv(fil, iov, count, offset, NULL);
 	return ioctxp ? ioctxp->ioctx_id : IOID_FAIL;
 }
 
@@ -168,7 +169,7 @@ ireadv(int fd, const struct iovec *iov, int count)
 		return IOID_FAIL;
 	}
 
-	ioctxp = do_ipreadv(fil, iov, count, fil->f_pos);
+	ioctxp = do_ixreadv(fil, iov, count, fil->f_pos, _sysio_fcompletio);
 	if (!ioctxp)
 		return IOID_FAIL;
 	return ioctxp->ioctx_id;

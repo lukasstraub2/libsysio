@@ -59,9 +59,10 @@
  * Schedule asynchronous write of iovec at some file extent.
  */
 static struct ioctx *
-do_ipwritev(struct file *fil,
+do_ixwritev(struct file *fil,
 	   const struct iovec *iov, size_t count,
-	   off_t offset)
+	   off_t offset,
+	   void (*fcompletio)(struct ioctx *))
 {
 	struct inode *ino;
 	int	err;
@@ -88,7 +89,7 @@ do_ipwritev(struct file *fil,
 	IOARG_INIT(&ioarguments,
 		   iov, count,
 		   offset,
-		   (void (*)(void *))_sysio_fcompletio, fil);
+		   (void (*)(void *))fcompletio, fil);
 	err = ino->i_ops.inop_ipwritev(fil->f_ino, &ioarguments, &ioctx);
 	if (err) {
 		errno = -err;
@@ -112,7 +113,7 @@ ipwritev(int fd, const struct iovec *iov, size_t count, off_t offset)
 		return IOID_FAIL;
 	}
 
-	ioctxp = do_ipwritev(fil, iov, count, offset);
+	ioctxp = do_ixwritev(fil, iov, count, offset, NULL);
 	return ioctxp ? ioctxp->ioctx_id : IOID_FAIL;
 }
 
@@ -174,7 +175,7 @@ iwritev(int fd, const struct iovec *iov, int count)
 		return IOID_FAIL;
 	}
 
-	ioctxp = do_ipwritev(fil, iov, count, fil->f_pos);
+	ioctxp = do_ixwritev(fil, iov, count, fil->f_pos, _sysio_fcompletio);
 	if (!ioctxp)
 		return IOID_FAIL;
 	return ioctxp->ioctx_id;
