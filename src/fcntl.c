@@ -78,7 +78,7 @@ fcntl(int fd, int cmd, ...)
 				err = -EBADF;
 				goto out;
 			}
-			err = _sysio_fd_dup2(fd, (int )newfd);
+			return _sysio_fd_dup2(fd, (int )newfd);
 		}
 		break;
 	    default:
