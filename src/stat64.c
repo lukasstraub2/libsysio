@@ -41,7 +41,7 @@
  * lee@sandia.gov
  */
 
-#ifdef _LARGFILE64_SOURCE
+#ifdef _LARGEFILE64_SOURCE
 
 #include <errno.h>
 #include <assert.h>
