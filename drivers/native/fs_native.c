@@ -636,8 +636,8 @@ native_inop_setattr(struct pnode *pno,
 	 */
 	err =
 	    fd < 0
-	      ? native_stat(path, stbuf)
-	      : native_fstat(fd, stbuf);
+	      ? native_stat(path, &st)
+	      : native_fstat(fd, &st);
 	if (err)
 		goto out;
 
