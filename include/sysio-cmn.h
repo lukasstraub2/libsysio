@@ -94,7 +94,9 @@ struct iovec;
  */
 #define XPREPEND(p,x) p ## x
 #define PREPEND(p,x) XPREPEND(p,x)
+#ifndef SYSIO_LABEL_NAMES
 #define SYSIO_LABEL_NAMES 0
+#endif
 #if SYSIO_LABEL_NAMES
 #define SYSIO_INTERFACE_NAME(x) PREPEND(sysio__, x)
 #else
