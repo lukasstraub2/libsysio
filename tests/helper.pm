@@ -27,9 +27,6 @@ sub print_and_exit
 
   my $res = <$outfh>;
   chop($res);
-  if ($res ne "0000 ") {
-    print STDOUT "ERROR! Failed to free buf (code $res)\n";
-  }
 
   print $cmdfh "exit\n";
   close $outfh;

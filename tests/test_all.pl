@@ -191,6 +191,17 @@ if ($res ne "rw test successful") {
   print "rw test finished successfully\n";
 }
 
+# Test strided I/O
+$res = `perl $testdir/test_strided.pl $alpha_arg $cwd/tmp_dir/tmp2.foo`;
+chop($res);
+if ($res ne "strided IO test successful") {
+  print "strided IO test failed with message: $res\n";
+  $failures++;
+} else {
+  $success++;
+  print "strided IO test finished successfully\n";
+}
+
 print "$failures tests failed and $success tests succeeded\n";
 
 # cleanup
