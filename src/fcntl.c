@@ -88,6 +88,7 @@ int
 SYSIO_INTERFACE_NAME(fcntl)(int fd, int cmd, ...)
 {
 	int	err;
+	int	rtn;
 	struct file *fil;
 	va_list	ap;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
@@ -127,13 +128,13 @@ SYSIO_INTERFACE_NAME(fcntl)(int fd, int cmd, ...)
 		break;
 	    default:
 		va_start(ap, cmd);
-		err = fil->f_ino->i_ops.inop_fcntl(fil->f_ino, cmd, ap);
+		err = fil->f_ino->i_ops.inop_fcntl(fil->f_ino, cmd, ap, &rtn);
 		va_end(ap);
 		break;
 	}
 
 out:
-	SYSIO_INTERFACE_RETURN((err < 0) ? -1 : err, (err < 0) ? err : 0);
+	SYSIO_INTERFACE_RETURN(rtn, err);
 }
 
 #ifdef __GLIBC__
