@@ -57,12 +57,7 @@ fsync(int fd)
 	int	err;
 
 	fil = _sysio_fd_find(fd);
-	if (!fil) {
-		errno = -EBADF;
-		return -1;
-	}
-
-	if (!fil->f_ino) {
+	if (!(fil && fil->f_ino)) {
 		errno = -EBADF;
 		return -1;
 	}
@@ -81,12 +76,7 @@ fdatasync(int fd)
 	int	err;
 
 	fil = _sysio_fd_find(fd);
-	if (!fil) {
-		errno = -EBADF;
-		return -1;
-	}
-
-	if (!fil->f_ino) {
+	if (!(fil && fil->f_ino)) {
 		errno = -EBADF;
 		return -1;
 	}
