@@ -143,3 +143,8 @@ extern ioid_t iwritev(int fd, const struct iovec *iov, int count);
 extern ioid_t iwrite(int fd, const void *buf, size_t count);
 extern ssize_t writev(int fd, const struct iovec *iov, int count);
 extern ssize_t write(int fd, const void *buf, size_t count);
+extern int mount(const char *source, const char *target,
+		 const char *filesystemtype,
+		 unsigned long mountflags,
+		 const void *data);
+extern int umount(const char *target);
