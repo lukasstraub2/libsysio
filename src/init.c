@@ -80,6 +80,9 @@ int
 _sysio_init()
 {
 	int	err;
+#ifdef WITH_SOCKETS
+        int     _sysio_sockets_init(void);
+#endif
 
 	err = _sysio_ioctx_init();
 	if (err)
@@ -98,6 +101,11 @@ _sysio_init()
 	err = _sysio_stdfd_init();
 	if (err)
 		goto error;
+#endif
+#ifdef WITH_SOCKETS
+        err = _sysio_sockets_init();
+        if (err)
+                goto error;
 #endif
 
 	goto out;
