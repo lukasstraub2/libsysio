@@ -841,7 +841,7 @@ native_inop_symlink(struct pnode *pno, const char *data)
 	if (!path)
 		return -ENOMEM;
 
-	err = syscall(SYS_symlink, path, data);
+	err = syscall(SYS_symlink, data, path);
 	free(path);
 	return err;
 }
