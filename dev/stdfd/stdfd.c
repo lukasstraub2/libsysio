@@ -49,6 +49,7 @@
 #include <sys/syscall.h>
 #include <unistd.h>
 #include <sys/types.h>
+#include <sys/stat.h>
 #include <sys/queue.h>
 
 #include "xtio.h"
@@ -151,7 +152,7 @@ stdfd_read_simple(void *buf,
 		  struct inode *ino)
 {
 
-	int	fd = SYSIO_MINOR_DEV(ino->i_rdev);
+	int	fd = SYSIO_MINOR_DEV(ino->i_stbuf.st_rdev);
 
 	return doread(fd, buf, nbytes);
 }
@@ -169,7 +170,7 @@ stdfd_write_simple(const void *buf,
 		   _SYSIO_OFF_T off __IS_UNUSED,
 		   struct inode *ino)
 {
-	int	fd = SYSIO_MINOR_DEV(ino->i_rdev);
+	int	fd = SYSIO_MINOR_DEV(ino->i_stbuf.st_rdev);
 
 	return dowrite(fd, buf, nbytes);
 }

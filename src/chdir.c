@@ -90,15 +90,19 @@ _sysio_p_chdir(struct pnode *pno)
 	int	err;
 
 	/*
-	 * Revalidate the pnode, and ensure it's a directory
+	 * Revalidate the pnode, and ensure it's an accessable directory
 	 */
 	err = _sysio_p_validate(pno, NULL, NULL);
 	if (err)
 		return err;
-
 	if (!(pno->p_base->pb_ino &&
-	      S_ISDIR(pno->p_base->pb_ino->i_mode)))
-		return -ENOTDIR;
+	      S_ISDIR(pno->p_base->pb_ino->i_stbuf.st_mode)))
+		err = -ENOTDIR;
+	else
+		err = _sysio_permitted(pno->p_base->pb_ino, X_OK);
+	if (err)
+		return err;
+
 	/*
 	 * Release old if set.
 	 */

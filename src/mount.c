@@ -155,7 +155,7 @@ _sysio_do_mount(struct filesys *fs,
 	if (err)
 		goto error;
 
-	if (!S_ISDIR(mnt->mnt_root->p_base->pb_ino->i_mode)) {
+	if (!S_ISDIR(mnt->mnt_root->p_base->pb_ino->i_stbuf.st_mode)) {
 		err = -ENOTDIR;
 		goto error;
 	}

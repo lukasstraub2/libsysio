@@ -307,11 +307,7 @@ yod_i_new(struct filesys *fs, struct intnl_stat *buf)
 	ino =
 	    _sysio_i_new(fs,
 			 &nino->ni_fileid,
-#ifndef AUTOMOUNT_FILE_NAME
-			 buf->st_mode & S_IFMT,
-#else
 			 buf->st_mode,			/* all of the bits! */
-#endif
 			 0,
 			 0,
 			 &yod_i_ops,

@@ -358,6 +358,7 @@ _sysio_sockets_inew()
 	static ino_t inum = 1;
 	struct socket_info *ski;
 	struct inode *ino;
+	static struct intnl_stat zero_stat;
 
 	ski = malloc(sizeof(struct socket_info));
 	if (!ski)
@@ -370,8 +371,7 @@ _sysio_sockets_inew()
 	ino =
 	    _sysio_i_new(sockets_fs,
 			 &ski->ski_fileid,
-			 0,
-			 0,
+			 &zero_stat,
 			 0,
 			 &sockets_i_ops,
 			 ski);
