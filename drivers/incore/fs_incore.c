@@ -143,11 +143,9 @@ static int _sysio_incore_dirop_link(struct pnode *old, struct pnode *new);
 static int _sysio_incore_dirop_unlink(struct pnode *pno);
 static int _sysio_incore_dirop_rename(struct pnode *old, struct pnode *new);
 static int _sysio_incore_filop_ipreadv(struct inode *ino,
-				      struct io_arguments *ioargs,
-				      struct ioctx **ioctxp);
+				       struct ioctx *ioctx);
 static int _sysio_incore_filop_ipwritev(struct inode *ino,
-				       struct io_arguments *ioargs,
-				       struct ioctx **ioctxp);
+				        struct ioctx *ioctx);
 static int _sysio_incore_filop_iodone(struct ioctx *ioctx);
 static int _sysio_incore_filop_fcntl(struct inode *ino, int cmd, va_list ap);
 static int _sysio_incore_inop_sync(struct inode *ino);
@@ -172,12 +170,10 @@ static void _sysio_incore_illop(void);
 	(int (*)(struct pnode *, char *, size_t))_sysio_incore_e_inval
 #define _sysio_incore_dirop_ipreadv \
 	(int (*)(struct inode *, \
-		 struct io_arguments *, \
-		 struct ioctx **))_sysio_incore_e_isdir
+		 struct ioctx *))_sysio_incore_e_isdir
 #define _sysio_incore_dirop_ipwritev \
 	(int (*)(struct inode *, \
-		 struct io_arguments *, \
-		 struct ioctx **))_sysio_incore_e_isdir
+		 struct ioctx *))_sysio_incore_e_isdir
 #define _sysio_incore_dirop_iodone \
 	(int (*)(struct ioctx *))_sysio_incore_illop
 #define _sysio_incore_dirop_fcntl \
@@ -1490,17 +1486,11 @@ _sysio_incore_dirop_unlink(struct pnode *pno)
 static int
 incore_doio(ssize_t (*f)(struct incore_inode *, off_t, char *, size_t),
 	    struct inode *ino,
-	    struct io_arguments *ioargs,
-	    struct ioctx **ioctxp)
+	    struct ioctx *ioctx)
 {
-	struct ioctx *ioctx;
 	const struct iovec *iov;
 	size_t	n;
 	ssize_t	cc = 0;
-
-	ioctx = _sysio_ioctx_new(ino, ioargs);
-	if (!ioctx)
-		return -ENOMEM;
 
 	iov = ioctx->ioctx_iovec;
 	for (n = ioctx->ioctx_iovlen, iov = ioctx->ioctx_iovec;
@@ -1522,7 +1512,6 @@ incore_doio(ssize_t (*f)(struct incore_inode *, off_t, char *, size_t),
 		ioctx->ioctx_errno = -cc;
 	}
 
-	*ioctxp = ioctx;
 	return 0;
 }
 
@@ -1545,11 +1534,10 @@ incore_read(struct incore_inode *icino, off_t off, char *buf, size_t nbytes)
 
 static int
 _sysio_incore_filop_ipreadv(struct inode *ino,
-			    struct io_arguments *ioargs,
-			    struct ioctx **ioctxp)
+			    struct ioctx *ioctx)
 {
 
-	return incore_doio(incore_read, ino, ioargs, ioctxp);
+	return incore_doio(incore_read, ino, ioctx);
 }
 
 static ssize_t
@@ -1578,8 +1566,7 @@ incore_write(struct incore_inode *icino,
 
 static int
 _sysio_incore_filop_ipwritev(struct inode *ino,
-			     struct io_arguments *ioargs,
-			     struct ioctx **ioctxp)
+			     struct ioctx *ioctx)
 {
 
 	return incore_doio((ssize_t (*)(struct incore_inode *,
@@ -1587,8 +1574,7 @@ _sysio_incore_filop_ipwritev(struct inode *ino,
 					char *,
 					size_t))incore_write,
 			   ino,
-			   ioargs,
-			   ioctxp);
+			   ioctx);
 }
 
 static int

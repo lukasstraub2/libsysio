@@ -62,13 +62,12 @@
  */
 static struct ioctx *
 do_ixwritev(struct file *fil,
-	   const struct iovec *iov, size_t count,
-	   _SYSIO_OFF_T offset,
-	   void (*fcompletio)(struct ioctx *))
+	    const struct iovec *iov, size_t count,
+	    _SYSIO_OFF_T offset,
+	    void (*fcompletio)(struct ioctx *, struct file *))
 {
 	struct inode *ino;
 	int	err;
-	struct io_arguments ioarguments;
 	struct ioctx *ioctx;
 
 	if (fil->f_flags & O_RDONLY) {
@@ -84,12 +83,21 @@ do_ixwritev(struct file *fil,
 		errno = EBADF;
 		return NULL;
 	}
-	IOARG_INIT(&ioarguments,
-		   iov, count,
-		   offset,
-		   (void (*)(void *))fcompletio, fil);
-	err = ino->i_ops.inop_ipwritev(fil->f_ino, &ioarguments, &ioctx);
+	ioctx = _sysio_ioctx_new(fil->f_ino, iov, count, offset);
+	if (!ioctx ||
+	    (fcompletio &&
+	     _sysio_ioctx_cb(ioctx,
+			     (void (*)(struct ioctx *, void *))fcompletio,
+			     fil) != 0)) {
+		err = -ENOMEM;
+		goto out;
+	}
+	err = ino->i_ops.inop_ipwritev(fil->f_ino, ioctx);
+out:
 	if (err) {
+		ioctx->ioctx_cc = -1;
+		ioctx->ioctx_errno = -err;
+		_sysio_ioctx_complete(ioctx);
 		errno = -err;
 		return NULL;
 	}

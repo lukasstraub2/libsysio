@@ -97,14 +97,12 @@ _sysio_fgone(struct file *fil)
  * IO operation completion handler.
  */
 void
-_sysio_fcompletio(struct ioctx *ioctx)
+_sysio_fcompletio(struct ioctx *ioctx, struct file *fil)
 {
-	struct file *fil;
 
 	if (ioctx->ioctx_errno)
 		return;
 
-	fil = (struct file *)ioctx->ioctx_data;
 	assert(ioctx->ioctx_ino == fil->f_ino);
 	fil->f_pos = ioctx->ioctx_offset + ioctx->ioctx_cc;
 }

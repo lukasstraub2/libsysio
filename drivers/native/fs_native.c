@@ -222,11 +222,9 @@ static int native_inop_link(struct pnode *old, struct pnode *new);
 static int native_inop_unlink(struct pnode *pno);
 static int native_inop_rename(struct pnode *old, struct pnode *new);
 static int native_inop_ipreadv(struct inode *ino,
-			       struct io_arguments *ioargs,
-			       struct ioctx **ioctxp);
+			       struct ioctx *ioctx);
 static int native_inop_ipwritev(struct inode *ino,
-			        struct io_arguments *ioargs,
-				struct ioctx **ioctxp);
+				struct ioctx *ioctx);
 static int native_inop_iodone(struct ioctx *ioctx);
 static int native_inop_fcntl(struct inode *ino, int cmd, va_list ap);
 static int native_inop_sync(struct inode *ino);
@@ -1162,11 +1160,9 @@ native_inop_unlink(struct pnode *pno)
 static int
 doio(iof f,
      struct inode *ino,
-     struct io_arguments *ioargs,
-     struct ioctx **ioctxp)
+     struct ioctx *ioctx)
 {
 	struct native_inode *nino = I2NI(ino);
-	struct ioctx *ioctx;
 #ifndef REDSTORM
 #if _LARGEFILE64_SOURCE
 	loff_t	result;
@@ -1177,17 +1173,7 @@ doio(iof f,
 
 	assert(nino->ni_fd >= 0);
 
-	if (ioargs->ioarg_iovlen && (int )ioargs->ioarg_iovlen < 0)
-		return -EINVAL;
-
-	/*
-	 * Get a new IO context.
-	 */
-	ioctx = _sysio_ioctx_new(ino, ioargs);
-	if (!ioctx)
-		return -ENOMEM;
-
-	if ((ioargs->ioarg_iovlen && (int )ioargs->ioarg_iovlen < 0) ||
+	if ((ioctx->ioctx_iovlen && (int )ioctx->ioctx_iovlen < 0) ||
 	    !(S_ISREG(ino->i_mode) ||
 	      S_ISCHR(ino->i_mode) ||
 	      S_ISSOCK(ino->i_mode) ||
@@ -1259,7 +1245,6 @@ doio(iof f,
 	if (ioctx->ioctx_cc > 0)
 		nino->ni_fpos += ioctx->ioctx_cc;
 
-	*ioctxp = ioctx;
 out:
 	return 0;
 }
@@ -1309,11 +1294,10 @@ out:
 
 static int
 native_inop_ipreadv(struct inode *ino,
-		    struct io_arguments *ioargs,
-		    struct ioctx **ioctxp)
+		    struct ioctx *ioctx)
 {
 
-	return doio(native_read, ino, ioargs, ioctxp);
+	return doio(native_read, ino, ioctx);
 }
 
 /*
@@ -1337,11 +1321,10 @@ native_write(int fd, const struct iovec *vector, int count)
 
 static int
 native_inop_ipwritev(struct inode *ino,
-		     struct io_arguments *ioargs,
-		     struct ioctx **ioctxp)
+		     struct ioctx *ioctx)
 {
 
-	return doio(native_write, ino, ioargs, ioctxp);
+	return doio(native_write, ino, ioctx);
 }
 
 static int

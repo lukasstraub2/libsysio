@@ -99,12 +99,8 @@ struct inode_ops {
     int (*inop_link)(struct pnode *old, struct pnode *new);
     int (*inop_unlink)(struct pnode *pno);
     int (*inop_rename)(struct pnode *old, struct pnode *new);
-    int (*inop_ipreadv)(struct inode *ino,
-                        struct io_arguments *ioargs,
-                        struct ioctx **ioctxp);
-    int (*inop_ipwritev)(struct inode *ino,
-                         struct io_arguments *ioargs,
-                         struct ioctx **ioctxp);
+    int (*inop_ipreadv)(struct inode *ino, struct ioctx *ioctx);
+    int (*inop_ipwritev)(struct inode *ino, struct ioctx *ioctx);
     int (*inop_iodone)(struct ioctx *iocp);
     int (*inop_fcntl)(struct inode *ino, int cmd, va_list ap);
     int (*inop_sync)(struct inode *ino);
@@ -347,27 +343,13 @@ struct nameidata {
     } while (0)
 
 /*
- * Bundled up arguments to file system driver IO calls.
+ * IO completion callback record.
  */
-struct io_arguments {
-    const struct iovec *ioarg_iovec;                    /* io vector */
-    size_t  ioarg_iovlen;                               /* iovec length */
-    _SYSIO_OFF_T ioarg_offset;                          /* beginning offset */
-    void    (*ioarg_completion)(void *);                /* callback */
-    void    *ioarg_completion_arg;                      /* callback data */
+struct ioctx_callback {
+    TAILQ_ENTRY(ioctx_callback) iocb_next;             /* list link */
+    void    (*iocb_f)(struct ioctx *, void *);         /* cb func */
+    void    *iocb_data;                                /* cb data */
 };
-
-/*
- * Init IO arguments bundle.
- */
-#define IOARG_INIT(ioarg, iov, len, off, cb, data) \
-    do { \
-        (ioarg)->ioarg_iovec = (iov); \
-        (ioarg)->ioarg_iovlen = (len); \
-        (ioarg)->ioarg_offset = (off); \
-        (ioarg)->ioarg_completion = (cb); \
-        (ioarg)->ioarg_completion_arg = (data); \
-    } while (0)
 
 /*
  * All IO internally is done with an asynchronous mechanism. This record
@@ -375,6 +357,8 @@ struct io_arguments {
  */
 struct ioctx {
     LIST_ENTRY(ioctx) ioctx_link;                       /* AIO list link */
+    unsigned
+        ioctx_fast                      : 1;		/* from stack space */
     ioid_t  ioctx_id;                                   /* unique ident */
     struct inode *ioctx_ino;                            /* i-node */
     const struct iovec *ioctx_iovec;                    /* scatter/gather vec */
@@ -382,10 +366,24 @@ struct ioctx {
     _SYSIO_OFF_T ioctx_offset;                          /* file offset */
     ssize_t ioctx_cc;                                   /* rtn char count */
     int ioctx_errno;                                    /* error number */
-    void    (*ioctx_cb)(void *);                        /* callback */
-    void    *ioctx_data;                                /* callback data */
+    TAILQ_HEAD(, ioctx_callback) ioctx_cbq;             /* error number */
 };
 
+/*
+ * Init IO context record.
+ */
+#define IOCTX_INIT(ioctx, fast, id, ino, iov, iovlen, off) \
+    do { \
+	(ioctx)->ioctx_fast = (fast); \
+        (ioctx)->ioctx_id = (id); \
+        (ioctx)->ioctx_ino = (ino); \
+        (ioctx)->ioctx_iovec = (iov); \
+        (ioctx)->ioctx_iovlen = (iovlen); \
+        (ioctx)->ioctx_offset = (off); \
+        (ioctx)->ioctx_cc = 0; \
+        (ioctx)->ioctx_errno = 0; \
+        TAILQ_INIT(&(ioctx)->ioctx_cbq); \
+    } while (0)
 /*
  * Return whether a pnode/inode is on a read-only mount or file system.
  */
@@ -450,7 +448,12 @@ extern int _sysio_namei(struct pnode *pno,
 extern int _sysio_p_chdir(struct pnode *pno);
 extern int _sysio_ioctx_init(void);
 extern struct ioctx *_sysio_ioctx_new(struct inode *ino,
-                                      struct io_arguments *ioargs);
+                                      const struct iovec *iov,
+                                      size_t iovlen,
+                                      _SYSIO_OFF_T offset);
+extern int _sysio_ioctx_cb(struct ioctx *ioctx,
+			   void (*f)(struct ioctx *, void *),
+			   void *data);
 extern struct ioctx *_sysio_ioctx_find(ioid_t id);
 extern ssize_t _sysio_ioctx_wait(struct ioctx *ioctx);
 extern void _sysio_ioctx_complete(struct ioctx *ioctx);

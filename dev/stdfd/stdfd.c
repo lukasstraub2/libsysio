@@ -79,11 +79,9 @@
 static int stdfd_open(struct pnode *pno, int flags, mode_t mode);
 static int stdfd_close(struct inode *ino);
 static int stdfd_ipreadv(struct inode *ino,
-			 struct io_arguments *ioargs,
-			 struct ioctx **ioctxp);
+			 struct ioctx *ioctx);
 static int stdfd_ipwritev(struct inode *ino,
-			  struct io_arguments *ioargs,
-			  struct ioctx **ioctxp);
+			  struct ioctx *ioctx);
 static int stdfd_iodone(struct ioctx *ioctx);
 static int stdfd_datasync(struct inode *ino);
 static int stdfd_ioctl(struct inode *ino,
@@ -128,17 +126,11 @@ stdfd_close(struct inode *ino __IS_UNUSED)
 static int
 doio(ssize_t (*f)(int, char *, size_t),
      struct inode *ino,
-     struct io_arguments *ioargs,
-     struct ioctx **ioctxp)
+     struct ioctx *ioctx)
 {
-	struct ioctx *ioctx;
 	const struct iovec *iov;
 	size_t	n;
 	ssize_t	cc = 0;
-
-	ioctx = _sysio_ioctx_new(ino, ioargs);
-	if (!ioctx)
-		return -ENOMEM;
 
 	iov = ioctx->ioctx_iovec;
 	for (n = ioctx->ioctx_iovlen, iov = ioctx->ioctx_iovec;
@@ -159,7 +151,6 @@ doio(ssize_t (*f)(int, char *, size_t),
 		ioctx->ioctx_errno = -cc;
 	}
 
-	*ioctxp = ioctx;
 	return 0;
 }
 
@@ -172,11 +163,10 @@ stdfd_read(int fd, char *buf, size_t nbytes)
 
 static int
 stdfd_ipreadv(struct inode *ino,
-	      struct io_arguments *ioargs,
-	      struct ioctx **ioctxp)
+	      struct ioctx *ioctx)
 {
 
-	return doio(stdfd_read, ino, ioargs, ioctxp);
+	return doio(stdfd_read, ino, ioctx);
 }
 
 static ssize_t
@@ -190,14 +180,12 @@ stdfd_write(int fd,
 
 static int
 stdfd_ipwritev(struct inode *ino,
-	       struct io_arguments *ioargs,
-	       struct ioctx **ioctxp)
+	       struct ioctx *ioctx)
 {
 
 	return doio((ssize_t (*)(int, char *, size_t))stdfd_write,
 		    ino,
-		    ioargs,
-		    ioctxp);
+		    ioctx);
 }
 
 static int

@@ -169,11 +169,9 @@ static int yod_inop_open(struct pnode *pno, int flags, mode_t mode);
 static int yod_inop_close(struct inode *ino);
 static int yod_inop_unlink(struct pnode *pno);
 static int yod_inop_ipreadv(struct inode *ino,
-			       struct io_arguments *ioargs,
-			       struct ioctx **ioctxp);
+			       struct ioctx *ioctx);
 static int yod_inop_ipwritev(struct inode *ino,
-			        struct io_arguments *ioargs,
-				struct ioctx **ioctxp);
+				struct ioctx *ioctx);
 static int yod_inop_iodone(struct ioctx *ioctx);
 static int yod_inop_fcntl(struct inode *ino, int cmd, va_list ap);
 static int yod_inop_sync(struct inode *ino);
@@ -958,24 +956,15 @@ yod_inop_unlink(struct pnode *pno)
 static int
 doio(ssize_t (*f)(int, const struct iovec *, int),
      struct inode *ino,
-     struct io_arguments *ioargs,
-     struct ioctx **ioctxp)
+     struct ioctx *ioctx)
 {
 	struct yod_inode *nino = I2NI(ino);
-	struct ioctx *ioctx;
 	loff_t	result;
 
 	assert(nino->ni_fd >= 0);
 
-	if (ioargs->ioarg_iovlen && (int )ioargs->ioarg_iovlen < 0)
+	if (ioctx->ioctx_iovlen && (int )ioctx->ioctx_iovlen < 0)
 		return -EINVAL;
-
-	/*
-	 * Get a new IO context.
-	 */
-	ioctx = _sysio_ioctx_new(ino, ioargs);
-	if (!ioctx)
-		return -ENOMEM;
 
 	/*
 	 * This implementation first positions the real system descriptor, then
@@ -1013,7 +1002,6 @@ doio(ssize_t (*f)(int, const struct iovec *, int),
 			nino->ni_fpos += ioctx->ioctx_cc;
 	}
 
-	*ioctxp = ioctx;
 	return 0;
 }
 
@@ -1030,11 +1018,10 @@ _readv(int fd, const struct iovec *vector, int count __IS_UNUSED)
 
 static int
 yod_inop_ipreadv(struct inode *ino,
-		    struct io_arguments *ioargs,
-		    struct ioctx **ioctxp)
+		    struct ioctx *ioctx)
 {
 
-	return doio(_readv, ino, ioargs, ioctxp);
+	return doio(_readv, ino, ioctx);
 }
 
 /*
@@ -1055,11 +1042,10 @@ _writev(int fd, const struct iovec *vector, int count)
 
 static int
 yod_inop_ipwritev(struct inode *ino,
-		     struct io_arguments *ioargs,
-		     struct ioctx **ioctxp)
+		     struct ioctx *ioctx)
 {
 
-	return doio(_writev, ino, ioargs, ioctxp);
+	return doio(_writev, ino, ioctx);
 }
 
 static int

@@ -78,37 +78,64 @@ _sysio_ioctx_init()
  * Allocate and initialisze a new IO context.
  */
 struct ioctx *
-_sysio_ioctx_new(struct inode *ino, struct io_arguments *ioargs)
+_sysio_ioctx_new(struct inode *ino,
+		 const struct iovec *iov,
+		 size_t iovlen,
+		 _SYSIO_OFF_T offset)
 {
 	struct ioctx *ioctx;
 
 	ioctx =
-	    malloc(sizeof(struct ioctx) +
-		   ioargs->ioarg_iovlen * sizeof(struct iovec));
+	    malloc(sizeof(struct ioctx) + iovlen * sizeof(struct iovec));
 	if (!ioctx)
 		return NULL;
 
 	I_REF(ino);
+
+	ioctx->ioctx_iovec = (void *)ioctx + sizeof(struct ioctx);
+	(void )memcpy((void *)ioctx->ioctx_iovec,
+		      iov,
+		      iovlen * sizeof(struct iovec));
+	IOCTX_INIT(ioctx,
+		   0,
+		   (ioid_t )ioctx,
+		   ino,
+		   ioctx->ioctx_iovec,
+		   iovlen,
+		   offset);
 
 	/*
 	 * Link request onto the outstanding requests queue.
 	 */
 	LIST_INSERT_HEAD(&aioq, ioctx, ioctx_link);
 
-	ioctx->ioctx_id = (ioid_t )ioctx;
-	ioctx->ioctx_ino = ino;
-	ioctx->ioctx_iovec = (void *)ioctx + sizeof(struct ioctx);
-	(void )memcpy((void *)ioctx->ioctx_iovec,
-		      ioargs->ioarg_iovec,
-		      ioargs->ioarg_iovlen * sizeof(struct iovec));
-	ioctx->ioctx_iovlen = ioargs->ioarg_iovlen;
-	ioctx->ioctx_offset = ioargs->ioarg_offset;
-	ioctx->ioctx_cc = 0;
-	ioctx->ioctx_errno = 0;
-	ioctx->ioctx_cb = ioargs->ioarg_completion;
-	ioctx->ioctx_data = ioargs->ioarg_completion_arg;
-
 	return ioctx;
+}
+
+/*
+ * Add an IO completion call-back to the end of the context call-back queue.
+ * These are called in iowait() as the last thing, right before the context
+ * is destroyed.
+ *
+ * They are called in order. Beware.
+ */
+int
+_sysio_ioctx_cb(struct ioctx *ioctx,
+		void (*f)(struct ioctx *, void *),
+		void *data)
+{
+	struct ioctx_callback *entry;
+
+	entry = malloc(sizeof(struct ioctx_callback));
+	if (!entry)
+		return -ENOMEM;
+
+	entry->iocb_f = f;
+	entry->iocb_data = data;
+
+	TAILQ_INSERT_TAIL(&ioctx->ioctx_cbq, entry, iocb_next);
+
+	return 0;
 }
 
 /*
@@ -170,26 +197,36 @@ _sysio_ioctx_wait(struct ioctx *ioctx)
 void
 _sysio_ioctx_complete(struct ioctx *ioctx)
 {
+#if 0
 	struct inode *ino;
+#endif
+	struct ioctx_callback *entry;
 
 	/*
 	 * Unlink from the file record's outstanding request queue.
 	 */
 	LIST_REMOVE(ioctx, ioctx_link);
 
+#if 0
 	/*
 	 * Wait for IO to complete and remember completion values.
 	 */
 	ino = ioctx->ioctx_ino;
 	while (ino && !(*ino->i_ops.inop_iodone)(ioctx))
 		;
+#endif
+
 	/*
-	 * Notify interested parties.
+	 * Run the call-back queue.
 	 */
-	if (ioctx->ioctx_cb)
-		(*ioctx->ioctx_cb)(ioctx);
+	while ((entry = ioctx->ioctx_cbq.tqh_first)) {
+		TAILQ_REMOVE(&ioctx->ioctx_cbq, entry, iocb_next);
+		(*entry->iocb_f)(ioctx, entry->iocb_data);
+		free(entry);
+	}
 
-	I_RELE(ino);
+	I_RELE(ioctx->ioctx_ino);
 
-	free(ioctx);
+	if (!ioctx->ioctx_fast)
+		free(ioctx);
 }

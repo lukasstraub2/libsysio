@@ -563,8 +563,7 @@ _sysio_automount(struct pnode *mntpno)
 	struct inode *ino;
 	struct intnl_stat stbuf;
 	struct iovec iovec;
-	struct io_arguments ioarguments;
-	struct ioctx *ioctx;
+	struct ioctx iocontext;
 	ssize_t	cc;
 	char	*fstype, *source, *opts;
 	unsigned flags;
@@ -598,13 +597,14 @@ _sysio_automount(struct pnode *mntpno)
 	err = _sysio_open(mntpno, O_RDONLY, 0);
 	if (err)
 		goto out;
-	IOARG_INIT(&ioarguments, &iovec, 1, 0, NULL, NULL);
-	err = (*ino->i_ops.inop_ipreadv)(ino, &ioarguments, &ioctx);
+	IOCTX_INIT(&iocontext, 1, (ioid_t )&iocontext, ino, &iovec, 1, 0);
+	err = (*ino->i_ops.inop_ipreadv)(ino, &iocontext);
 	if (err) {
+		_sysio_ioctx_complete(&iocontext);
 		(void )(*ino->i_ops.inop_close)(ino);
 		goto out;
 	}
-	cc = _sysio_ioctx_wait(ioctx);
+	cc = _sysio_ioctx_wait(&iocontext);
 	err = (*ino->i_ops.inop_close)(ino);
 	if (err)
 		goto out;
