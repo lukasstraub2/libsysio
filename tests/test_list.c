@@ -55,6 +55,9 @@
 #include <sys/uio.h>
 #include <sys/queue.h>
 
+#if defined(SYSIO_LABEL_NAMES) && SYSIO_LABEL_NAMES == 1
+#include "sysio.h"
+#endif
 #include "xtio.h"
 #include "test.h"
 
@@ -149,7 +152,7 @@ listit(const char *path)
 	off_t	base;
 	ssize_t	cc;
 
-	fd = open(path, O_RDONLY);
+	fd = SYSIO_INTERFACE_NAME(open)(path, O_RDONLY);
 	if (fd < 0) {
 		perror(path);
 		return -1;
@@ -164,7 +167,10 @@ listit(const char *path)
 	}
 
 	base = 0;
-	while ((cc = getdirentries(fd, (char *)buf, n, &base)) > 0) {
+	while ((cc = SYSIO_INTERFACE_NAME(getdirentries)(fd,
+							 (char *)buf,
+							 n,
+							 &base)) > 0) {
 		dp = buf;
 		while (cc > 0) {
 			(void )printf("\t%s: ino %llu type %u\n",

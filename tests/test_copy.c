@@ -53,6 +53,9 @@
 #include <sys/uio.h>
 #include <sys/queue.h>
 
+#if defined(SYSIO_LABEL_NAMES) && SYSIO_LABEL_NAMES == 1
+#include "sysio.h"
+#endif
 #include "xtio.h"
 #include "test.h"
 
@@ -136,7 +139,7 @@ open_file(const char *path, int flags, mode_t mode)
 {
 	int	fd;
 
-	fd = open(path, flags, mode);
+	fd = SYSIO_INTERFACE_NAME(open)(path, flags, mode);
 	if (fd < 0)
 		perror(path);
 
@@ -165,8 +168,8 @@ copy_file(const char *spath, const char *dpath)
 	if (dfd < 0)
 		goto out;
 
-	while ((cc = read(sfd, buf, sizeof(buf))) > 0)
-		if ((wcc = write(dfd, buf, cc)) != cc) {
+	while ((cc = SYSIO_INTERFACE_NAME(read)(sfd, buf, sizeof(buf))) > 0)
+		if ((wcc = SYSIO_INTERFACE_NAME(write)(dfd, buf, cc)) != cc) {
 			if (wcc < 0) {
 				perror(dpath);
 				break;
@@ -182,9 +185,11 @@ copy_file(const char *spath, const char *dpath)
 		perror(spath);
 
 out:
-	if (sfd >= 0 && close(sfd) != 0)
+	if (sfd >= 0 && SYSIO_INTERFACE_NAME(close)(sfd) != 0)
 		perror(spath);
-	if (dfd >= 0 && (fsync(dfd) != 0 || close(dfd) != 0))
+	if (dfd >= 0 &&
+	    (SYSIO_INTERFACE_NAME(fsync)(dfd) != 0 ||
+	     SYSIO_INTERFACE_NAME(close)(dfd) != 0))
 		perror(dpath);
 
 	return 0;
