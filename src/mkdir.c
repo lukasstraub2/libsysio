@@ -84,5 +84,5 @@ out:
 
 #ifdef REDSTORM
 #undef __mkdir
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(mkdir)), __mkdir)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(mkdir), __mkdir)
 #endif

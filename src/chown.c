@@ -95,7 +95,7 @@ out:
 
 #ifdef REDSTORM
 #undef __chown
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(chown)), __chown)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(chown), __chown)
 #endif
 
 int
@@ -120,6 +120,6 @@ out:
 
 #ifdef REDSTORM
 #undef __fchown
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(fchown)), __fchown)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(fchown), __fchown)
 #endif
 

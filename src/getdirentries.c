@@ -297,11 +297,11 @@ sysio_sym_strong_alias(PREPEND(_, SYSIO_INTERFACE_NAME(getdirentries64),
 
 #ifdef REDSTORM
 #undef __getdirentries
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(getdirentries)),
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(getdirentries),
 		     PREPEND(__, SYSIO_INTERFACE_NAME(getdirentries)))
 #endif
 #if defined(BSD) || defined(REDSTORM)
 #undef _getdirentries
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(getdirentries)),
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(getdirentries),
 		     PREPEND(_, SYSIO_INTERFACE_NAME(getdirentries)))
 #endif
