@@ -991,17 +991,11 @@ doio(ssize_t (*f)(void *, size_t, _SYSIO_OFF_T, struct yod_inode *),
 {
 	struct yod_inode *nino = I2NI(ioctx->ioctx_ino);
 
-	if (ioctx->ioctx_xtvlen != 1) {
-		/*
-		 * No scatter/gather supported in yod I/O
-		 */
-		return -EINVAL;
-	}
-
 	ioctx->ioctx_cc =
 		_sysio_doio(ioctx->ioctx_xtv, ioctx->ioctx_xtvlen,
 			    ioctx->ioctx_iov, ioctx->ioctx_iovlen,
-			    (ssize_t (*)(void *, size_t, _SYSIO_OFF_T, void *))f,
+			    (ssize_t (*)(void *, size_t, 
+					 _SYSIO_OFF_T, void *))f,
 			    nino);
 	if (ioctx->ioctx_cc < 0) {
 		ioctx->ioctx_errno = -ioctx->ioctx_cc;
