@@ -1312,7 +1312,7 @@ incore_create(struct pnode *pno, struct intnl_stat *st)
 	    incore_directory_insert(I2IC(dino),
 				    &pno->p_base->pb_name,
 				    st->st_ino,
-				    INCORE_D_TYPEOF(S_IFREG));
+				    INCORE_D_TYPEOF(icino->ici_st.st_mode));
 	if (err) {
 		I_RELE(ino);
 		_sysio_i_gone(ino);
@@ -1625,6 +1625,8 @@ _sysio_incore_dirop_mknod(struct pnode *pno, mode_t mode, dev_t dev)
 	m = mode & S_IFMT;
 	if (S_ISCHR(m))
 		m &= ~S_IFCHR;
+	else if (S_ISFIFO(m))
+		m &= ~S_IFIFO;
 	else if (S_ISBLK(m))
 		m &= ~S_IFCHR;
 	else

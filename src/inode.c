@@ -217,7 +217,7 @@ _sysio_i_new(struct filesys *fs,
 	if (!ino)
 		return NULL;
 	ino->i_ops = *ops;
-	if (S_ISBLK(type) || S_ISCHR(type)) {
+	if (S_ISBLK(type) || S_ISCHR(type) || S_ISFIFO(type)) {
 		struct inode_ops *o;
 
 		/*

@@ -158,7 +158,7 @@ _sysio_dev_lookup(mode_t mode, dev_t dev)
 	struct device *devtbl;
 	dev_t	major;
 
-	if (S_ISCHR(mode))
+	if (S_ISCHR(mode) || S_ISFIFO(mode))
 		devtbl = cdev;
 	else
 		return (struct inode_ops *)&_sysio_nodev_ops;

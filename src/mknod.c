@@ -81,7 +81,8 @@ __xmknod(int __ver, const char *path, mode_t mode, dev_t *dev)
 	/*
 	 * Support only character-special right now.
 	 */
-	if ((mode & S_IFMT) != S_IFCHR) {
+	if (((mode & S_IFMT) != S_IFIFO) &&
+	    ((mode & S_IFMT) != S_IFCHR)) {
 		err = -EPERM;
 		goto out;
 	}
