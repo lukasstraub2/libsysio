@@ -1024,7 +1024,8 @@ native_inop_unlink(struct pnode *pno)
 	 * (usually .NFSXXXXXX, where the X's are replaced by the PID and some
 	 * unique characters) in order to simulate the proper semantic.
 	 */
-	err = syscall(SYS_unlink, path);
+	if (!syscall(SYS_unlink, path))
+		err = -errno;
 	free(path);
 	return err;
 }
