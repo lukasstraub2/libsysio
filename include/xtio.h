@@ -46,7 +46,8 @@
  * and the other current SUNMos/Puma/Cougar/Catamount systems.
  */
 
-#ifndef _RSIO_H_
+#ifndef _XTIO_H_
+#define _XTIO_H_
 
 #ifndef _IOID_T_DEFINED
 #define _IOID_T_DEFINED
@@ -324,4 +325,4 @@ extern ssize_t write64x(int fd,
 			const struct xtvec64 *xtv,
 			size_t xtv_count);
 #endif
-#endif /* ! __RSIO_H_ */
+#endif /* ! _XTIO_H_ */
