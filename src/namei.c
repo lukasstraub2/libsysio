@@ -293,8 +293,7 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 				 * Must send the intent-path again.
 				 */
 				path = nd->nd_path;
-			} else if (err == -ENOENT)
-				err = 0;
+			}
 			if (!err) {
 				P_RELE(pno);
 				nd->nd_amcnt++;
