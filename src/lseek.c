@@ -91,8 +91,8 @@ _sysio_lseek(int fd, _SYSIO_OFF_T offset, int whence)
 		return -EINVAL;
 	}
 	pos = off + offset;
-	if ((offset < 0 && -offset > off) ||
-	    (off && offset && pos <= off))
+	if ((offset < 0 && -offset >= off) ||
+	    (offset > 0 && pos <= off))
 		return -EINVAL;
 #ifdef O_LARGEFILE
 	if (pos >= ((fil->f_flags & O_LARGEFILE) ? _SYSIO_OFF_T_MAX : LONG_MAX))
