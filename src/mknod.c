@@ -81,7 +81,7 @@ __xmknod(int __ver, const char *path, mode_t mode, dev_t *dev)
 	/*
 	 * Support only character-special and fifos right now.
 	 */
-	if (!(S_ISDIR(mode) || S_ISFIFO(mode))) {
+	if (!(S_ISCHR(mode) || S_ISFIFO(mode))) {
 		err = -EINVAL;
 		goto out;
 	}
