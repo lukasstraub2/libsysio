@@ -1582,6 +1582,7 @@ native_inop_fcntl(struct inode *ino,
 		err = syscall(SYS_fcntl, nino->ni_fd, cmd);
 		if (err < 0)
 			err = -errno;
+		break;
 	case F_DUPFD:
 	case F_SETFD:
 	case F_SETFL:
@@ -1593,6 +1594,7 @@ native_inop_fcntl(struct inode *ino,
 		err = syscall(SYS_fcntl, nino->ni_fd, cmd, arg);
 		if (err)
 			err = -errno;
+		break;
 	default:
 		err = -EINVAL;
 	}
