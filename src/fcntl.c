@@ -95,3 +95,18 @@ out:
 	}
 	return err;
 }
+
+#if defined(__GLIBC__) && defined(ALPHA_LINUX)
+int
+__fcntl(int fd, int cmd, ...)
+{	
+	int rc;
+	va_list ap;
+
+	va_start(ap, cmd);
+	rc = fcntl(fd, cmd, ap); 
+	va_end(ap);
+
+	return rc;
+}
+#endif

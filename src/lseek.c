@@ -113,3 +113,31 @@ lseek(int fd, off_t offset, int whence)
 
 	return (off_t )_sysio_lseek(fd, offset, whence);
 }
+
+#if defined(__GLIBC__) && defined(ALPHA_LINUX)
+
+off_t
+__lseek(int fd, off_t offset, int whence)
+{
+	return lseek(fd, offset, whence);
+}
+
+loff_t 
+__lseek64( int fd, loff_t offset, int whence) 
+{
+  return lseek( fd, offset, whence ); 
+}
+
+loff_t 
+__llseek( int fd, loff_t offset, int whence) 
+{
+  return __lseek64(fd, offset, whence);
+}
+
+loff_t 
+__llseek64( int fd, loff_t offset, int whence) 
+{
+  return __lseek64(fd, offset, whence);
+}
+
+#endif

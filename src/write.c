@@ -230,3 +230,18 @@ write_list(int fd,
 	return -1;
 }
 #endif
+
+#if defined(__GLIBC__) && defined(ALPHA_LINUX)
+ssize_t
+__write(int fd, const void *buf, size_t count)
+{
+        return write(fd, buf, count);
+}
+
+ssize_t
+__writev(int fd, const struct iovec *iov, int count)
+{
+	return writev(fd, iov, count);
+}
+#endif
+

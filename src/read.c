@@ -224,3 +224,11 @@ read_list(int fd,
 	return -1;
 }
 #endif
+
+#if defined(__GLIBC__) && defined(ALPHA_LINUX)
+ssize_t
+__read(int fd, void *buf, size_t count)
+{
+        return read(fd, buf, count);
+}
+#endif

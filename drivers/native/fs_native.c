@@ -116,9 +116,19 @@ do {                                            \
 	(dest)->st_gen     = (src)->st_gen;     \
 } while (0);
 
+/* SYS_lseek has a different interface on alpha
+ */
+#define CALL_LSEEK(fd, off, rc, wh)             \
+	(rc = syscall(SYS_lseek, fd, off, wh))
+
 #else 
+
 #define __native_stat intnl_stat
 #define COPY_STAT(src, dest) *(dest) = *(src) 
+
+#define CALL_LSEEK(fd, off, rc, wh)              \
+	(syscall(SYS_lseek, fd, off, &rc, wh))
+
 #endif
 
 #if defined(USE_NATIVE_STAT)
@@ -293,10 +303,12 @@ static int
 native_fstat(int fd, struct intnl_stat *buf)
 {
 	int	err;
+	struct __native_stat stbuf;
 
-	err = syscall(__SYS_FSTAT, fd, buf);
+	err = syscall(__SYS_FSTAT, fd, &stbuf);
 	if (err)
 		err = -errno;
+	COPY_STAT(&stbuf, buf);
 
 	return err;
 }
@@ -549,7 +561,7 @@ native_iget(struct filesys *fs,
 		return err;
 	}
 
-	/*
+	/* 
 	 * Validate?
 	 */
 	if (*inop) {
@@ -829,11 +841,10 @@ native_getdirentries(struct inode *ino,
 
 	result = *basep;
 	if (*basep != nino->ni_fpos &&
-	    syscall(SYS_lseek,
-		    nino->ni_fd,
-		    *basep,
-		    &result,
-		    SEEK_SET) == -1)
+	    CALL_LSEEK(nino->ni_fd,
+		       *basep,
+		       result,
+		       SEEK_SET) == -1)
 		return -errno;
 	nino->ni_fpos = result;
 	cc = syscall(SYS_getdents64, nino->ni_fd, buf, nbytes);
@@ -904,7 +915,7 @@ native_inop_readlink(struct pnode *pno, char *buf, size_t bufsiz)
 	return i;
 }
 
-static int
+static int 
 native_inop_open(struct pnode *pno, int flags, mode_t mode)
 {
 	struct native_inode *nino;
@@ -1075,11 +1086,10 @@ doio(ssize_t (*f)(int, const struct iovec *, int),
 	    !(S_ISCHR(ino->i_mode) ||
 	      S_ISSOCK(ino->i_mode) ||
 	      S_ISFIFO(ino->i_mode)) &&
-	    syscall(SYS_lseek,
-		    nino->ni_fd,
-		    ioctx->ioctx_offset,
-		    &result,
-		    SEEK_SET) == -1) {
+	    CALL_LSEEK(nino->ni_fd,
+		       ioctx->ioctx_offset,
+		       result,
+		       SEEK_SET) == -1) {
 		ioctx->ioctx_cc = -1;
 		ioctx->ioctx_errno = errno;
 	} else {

@@ -99,6 +99,7 @@ main(int argc, char * const argv[])
 			usage();
 		}
 
+#ifndef CPLANT_YOD
 	if (_sysio_init() != 0) {
 		perror("init sysio");
 		exit(1);
@@ -114,16 +115,18 @@ main(int argc, char * const argv[])
 		perror(root_driver);
 		exit(1);
 	}	
-
+#endif
 	(void )umask(022);
 
 	while (optind < argc)
 		do_stats(argv[optind++]);
 
+#ifndef CPLANT_YOD
 	/*
 	 * Clean up.
 	 */
 	_sysio_shutdown();
+#endif
 
 	return 0;
 }

@@ -103,6 +103,7 @@ main(int argc, char *const argv[])
 			usage();
 		}
 
+#ifndef CPLANT_YOD
 	/*
 	 * Init sysio lib.
 	 */
@@ -124,7 +125,7 @@ main(int argc, char *const argv[])
 		perror("_sysio_mount_root");
 		exit(1);
 	}
-
+#endif
 
 	n = argc - optind;
 
@@ -160,10 +161,12 @@ main(int argc, char *const argv[])
 		}
 	}
 
+#ifndef CPLANT_YOD
 	/*
 	 * Clean up.
 	 */
 	_sysio_shutdown();
+#endif
 
 	return 0;
 }
@@ -429,7 +432,7 @@ mountit(const char *arg)
 	/*
 	 * Eat leading white.
 	 */
-	while (*s && *s == ' ' && *s == '\t')
+	while (*s && *s == ' ' || *s == '\t')
 		s++;
 	/*
 	 * Get opts.
@@ -438,7 +441,7 @@ mountit(const char *arg)
 	while (*cp && *cp != ' ' && *cp != '\t')
 		cp++;
 	if (opts == cp) {
-		(void )fprintf(stderr, "%s: Missing target\n", arg);
+		(void )fprintf(stderr, "%s: Missing opts\n", arg);
 		err = -1;
 		goto out;
 	}
@@ -449,7 +452,7 @@ mountit(const char *arg)
 	/*
 	 * Eat leading white.
 	 */
-	while (*s && *s == ' ' && *s == '\t')
+	while (*s && *s == ' ' || *s == '\t')
 		s++;
 	/*
 	 * Get target
@@ -464,6 +467,9 @@ mountit(const char *arg)
 	if (*cp)
 		*cp++ = '\0';
 
+	err = mkdir(target, "0777");
+	if (err && errno != EEXIST)
+		perror(target);
 	err = mount(source, target, fstype, 0, opts);
 	if (err)
 		perror(arg);

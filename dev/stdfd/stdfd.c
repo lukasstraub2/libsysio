@@ -58,6 +58,16 @@
 
 #include "stdfd.h"
 
+#ifdef CPLANT_YOD
+#include <sys/statfs.h>
+#include "cplant-yod.h"
+#define dowrite(f, b, n) write_yod(f, b, n)
+#define doread(f, b, n) read_yod(f, b, n)
+#else
+#define dowrite(f, b, n) syscall(SYS_write, f, b, n)
+#define doread(f, b, n) syscall(SYS_read, f, b, n)
+#endif
+
 /*
  * Pre-opened standard file descriptors driver.
  */
@@ -153,7 +163,7 @@ static ssize_t
 stdfd_read(int fd, char *buf, size_t nbytes)
 {
 
-	return syscall(SYS_read, fd, buf, nbytes);
+	return doread(fd, buf, nbytes);
 }
 
 static int
@@ -171,7 +181,7 @@ stdfd_write(int fd,
 	    size_t nbytes)
 {
 
-	return syscall(SYS_write, fd, buf, nbytes);
+	return dowrite(fd, buf, nbytes);
 }
 
 static int

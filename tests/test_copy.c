@@ -110,6 +110,7 @@ main(int argc, char * const argv[])
 
 	if (!(argc - optind))
 		usage();
+#ifndef CPLANT_YOD
 	if (_sysio_init() != 0) {
 		perror("init sysio");
 		exit(1);
@@ -125,7 +126,7 @@ main(int argc, char * const argv[])
 		perror(root_driver);
 		exit(1);
 	}	
-
+#endif
 	(void )umask(022);
 
 	/*
@@ -143,7 +144,9 @@ main(int argc, char * const argv[])
 
 	err = copy_file(spath, dpath);
 
+#ifndef CPLANT_YOD
 	_sysio_shutdown();
+#endif
 
 	return err;
 }

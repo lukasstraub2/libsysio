@@ -109,6 +109,7 @@ main(int argc, char *const argv[])
 			usage();
 		}
 
+#ifndef CPLANT_YOD
 	/*
 	 * Init sysio lib.
 	 */
@@ -130,7 +131,7 @@ main(int argc, char *const argv[])
 		perror("_sysio_mount_root");
 		exit(1);
 	}
-
+#endif
 	n = argc - optind;
 
 	/*
@@ -165,10 +166,12 @@ main(int argc, char *const argv[])
 		}
 	}
 
+#ifndef CPLANT_YOD
 	/*
 	 * Clean up.
 	 */
 	_sysio_shutdown();
+#endif
 
 	return 0;
 }

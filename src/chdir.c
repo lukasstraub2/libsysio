@@ -226,11 +226,10 @@ _sysio_p_path(struct pnode *pno, char **buf, size_t size)
 		 * Add component and separator.
 		 */
 		cp -= pno->p_base->pb_name.len;
-		if (pno->p_base->pb_name.len)
-			(void )memcpy(cp--,
-				      pno->p_base->pb_name.name,
-				      pno->p_base->pb_name.len);
-		*cp = PATH_SEPARATOR;
+		(void )memcpy(cp, pno->p_base->pb_name.name,
+			      pno->p_base->pb_name.len);
+
+		*--cp = PATH_SEPARATOR;
 		pno = pno->p_parent;
 	} while (pno != pno->p_parent);
 
@@ -249,3 +248,12 @@ getcwd(char *buf, size_t size)
 	}
 	return buf;
 }
+
+#if defined(__GLIBC__) && defined(ALPHA_LINUX)
+char *
+__getcwd(char *buf, size_t size)
+{
+	return getcwd(buf, size);
+}
+#endif
+

@@ -119,6 +119,7 @@ main(int argc, char *const argv[])
 	if (argc - optind != 1)
 		usage();
 
+#ifndef CPLANT_YOD
 	/*
 	 * Init sysio lib.
 	 */
@@ -200,6 +201,7 @@ main(int argc, char *const argv[])
 		goto out;
 	}
 
+#endif
 	/*
 	 * Read from stdin, write to stdout and stderr.
 	 */
@@ -226,8 +228,9 @@ main(int argc, char *const argv[])
 	 * Clean up.
 	 */
 out:
+#ifndef CPLANT_YOD
 	_sysio_shutdown();
-
+#endif
 	return 0;
 }
 

@@ -75,3 +75,19 @@ out:
 	}
 	return err;
 }
+
+
+#if defined(__GLIBC__) && defined(ALPHA_LINUX)
+int
+__ioctl(int fd, unsigned long request, ...)
+{
+	va_list ap;
+	int rc; 
+
+	va_start(ap, request);
+	rc = ioctl(fd, request, ap);
+	va_end(ap);
+
+	return rc;
+}
+#endif

@@ -5,7 +5,15 @@ else
 TESTS =
 endif
 
+if WITH_CPLANT_TESTS
+SUBDIRS = $(TESTS)
+else
+if WITH_CPLANT_YOD
+SUBDIRS = src drivers dev
+else
 SUBDIRS = src drivers dev $(TESTS)
+endif
+endif
 
 EXTRA_DIST = Rules.make \
 	include/dev.h include/file.h include/fs.h include/inode.h \
@@ -16,6 +24,7 @@ really-clean: maintainer-clean
 	-rm -rf .deps
 	-rm -f Makefile.in \
 		drivers/native/Makefile.in drivers/incore/Makefile.in \
+		drivers/yod/Makefile.in \
 		drivers/Makefile.in \
 		dev/stdfd/Makefile.in \
 		dev/Makefile.in \

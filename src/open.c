@@ -49,12 +49,20 @@
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <sys/queue.h>
+#include <features.h>
 
 #include "sysio.h"
 #include "inode.h"
 #include "file.h"
 #include "fs.h"
 #include "mount.h"
+
+#ifdef __GLIBC__
+#undef open
+#undef __open
+#undef open64
+#undef __open64
+#endif
 
 /*
  * Open file support.
@@ -225,3 +233,49 @@ umask(mode_t mask)
 	_sysio_umask = mask & 0777;
 	return omask;
 }
+
+#if defined(__GLIBC__) && defined(ALPHA_LINUX)
+int
+open64(const char *fname, int flags, ...)
+{
+	va_list ap;
+	mode_t mode;
+
+	va_start(ap, flags);
+	mode = va_arg(ap, mode_t);
+	va_end(ap);
+	
+	return open(fname, flags, mode);
+}
+
+int
+__open64(const char *fname, int flags, ...)
+{
+	va_list ap;
+	mode_t mode;
+
+	va_start(ap, flags);
+	mode = va_arg(ap, mode_t);
+	va_end(ap);
+
+	return open(fname, flags, mode);
+}
+int
+__open(const char *fname, int flags, ...)
+{
+	va_list ap;
+	mode_t mode;
+
+	va_start(ap, flags);
+	mode = va_arg(ap, mode_t);
+	va_end(ap);
+
+	return open(fname, flags, mode);
+}
+
+int
+__close(int fd) {
+
+	return close(fd);
+}
+#endif
