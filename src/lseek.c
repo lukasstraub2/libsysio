@@ -103,7 +103,14 @@ out:
 	return fil->f_pos = off;
 }
 
+#if _LARGEFILE64_SOURCE
+#undef lseek64
 sysio_sym_weak_alias(_sysio_lseek, lseek64)
+#ifdef __GLIBC__
+#undef __lseek64
+sysio_sym_weak_alias(_sysio_lseek, __lseek64)
+#endif
+#endif
 
 #undef lseek
 
@@ -114,30 +121,7 @@ lseek(int fd, off_t offset, int whence)
 	return (off_t )_sysio_lseek(fd, offset, whence);
 }
 
-#if defined(__GLIBC__) && defined(ALPHA_LINUX)
-
-off_t
-__lseek(int fd, off_t offset, int whence)
-{
-	return lseek(fd, offset, whence);
-}
-
-loff_t 
-__lseek64( int fd, loff_t offset, int whence) 
-{
-  return lseek( fd, offset, whence ); 
-}
-
-loff_t 
-__llseek( int fd, loff_t offset, int whence) 
-{
-  return __lseek64(fd, offset, whence);
-}
-
-loff_t 
-__llseek64( int fd, loff_t offset, int whence) 
-{
-  return __lseek64(fd, offset, whence);
-}
-
+#ifdef __GLIBC__
+#undef __lseek
+sysio_sym_weak_alias(lseek, __lseek)
 #endif

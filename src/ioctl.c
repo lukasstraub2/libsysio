@@ -50,6 +50,8 @@
 #include "inode.h"
 #include "file.h"
 
+#include "sysio-symbols.h"
+
 int
 ioctl(int fd, unsigned long request, ...)
 {
@@ -77,17 +79,7 @@ out:
 }
 
 
-#if defined(__GLIBC__) && defined(ALPHA_LINUX)
-int
-__ioctl(int fd, unsigned long request, ...)
-{
-	va_list ap;
-	int rc; 
-
-	va_start(ap, request);
-	rc = ioctl(fd, request, ap);
-	va_end(ap);
-
-	return rc;
-}
+#ifdef __GLIBC__
+#undef __ioctl
+sysio_sym_weak_alias(ioctl, __ioctl)
 #endif

@@ -78,6 +78,8 @@
 #include "mount.h"
 #include "file.h"
 
+#include "sysio-symbols.h"
+
 struct pnode *_sysio_cwd = NULL;
 
 /*
@@ -221,12 +223,8 @@ getcwd(char *buf, size_t size)
 	return buf;
 }
 
-#if defined(__GLIBC__) && defined(ALPHA_LINUX)
-char *
-__getcwd(char *buf, size_t size)
-{
-	return getcwd(buf, size);
-}
+#ifdef __GLIBC__
+sysio_sym_weak_alias(getcwd, __getcwd)
 #endif
 
 #ifdef PATH_MAX

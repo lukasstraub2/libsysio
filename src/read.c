@@ -53,6 +53,8 @@
 #include "file.h"
 #include "inode.h"
 
+#include "sysio-symbols.h"
+
 /*
  * Schedule asynchronous read of iovec at some file extent.
  */
@@ -211,6 +213,16 @@ read(int fd, void *buf, size_t count)
 	return iowait(ioid);
 }
 
+#ifdef __GLIBC__
+#undef __read
+sysio_sym_weak_alias(read, __read)
+#endif
+
+#if _LARGEFILE64_SOURCE
+#undef read64
+sysio_sym_weak_alias(read, read64)
+#endif 
+
 #ifdef notdef
 int
 read_list(int fd,
@@ -223,13 +235,5 @@ read_list(int fd,
 {
 	errno = ENOSYS;
 	return -1;
-}
-#endif
-
-#if defined(__GLIBC__) && defined(ALPHA_LINUX)
-ssize_t
-__read(int fd, void *buf, size_t count)
-{
-        return read(fd, buf, count);
 }
 #endif

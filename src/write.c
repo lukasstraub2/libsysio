@@ -55,6 +55,8 @@
 #include "fs.h"
 #include "mount.h"
 
+#include "sysio-symbols.h"
+
 /*
  * Schedule asynchronous write of iovec at some file extent.
  */
@@ -217,6 +219,16 @@ write(int fd, const void *buf, size_t count)
 	return iowait(ioid);
 }
 
+#ifdef __GLIBC__
+#undef __write
+sysio_sym_weak_alias(write, __write)
+#endif
+
+#if _LARGEFILE64_SOURCE
+#undef write64
+sysio_sym_weak_alias(write, write64)
+#endif
+
 #ifdef notdef
 int
 write_list(int fd,
@@ -231,18 +243,3 @@ write_list(int fd,
 	return -1;
 }
 #endif
-
-#if defined(__GLIBC__) && defined(ALPHA_LINUX)
-ssize_t
-__write(int fd, const void *buf, size_t count)
-{
-        return write(fd, buf, count);
-}
-
-ssize_t
-__writev(int fd, const struct iovec *iov, int count)
-{
-	return writev(fd, iov, count);
-}
-#endif
-

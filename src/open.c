@@ -49,7 +49,6 @@
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <sys/queue.h>
-#include <features.h>
 
 #include "sysio.h"
 #include "inode.h"
@@ -57,12 +56,7 @@
 #include "fs.h"
 #include "mount.h"
 
-#ifdef __GLIBC__
-#undef open
-#undef __open
-#undef open64
-#undef __open64
-#endif
+#include "sysio-symbols.h"
 
 /*
  * Open file support.
@@ -206,6 +200,15 @@ error:
 	return -1;
 }
 
+#ifdef __GLIBC__
+#undef __open
+sysio_sym_weak_alias(open, __open)
+#undef open64
+sysio_sym_weak_alias(open, open64)
+#undef __open64
+sysio_sym_weak_alias(open, __open64)
+#endif
+
 int
 close(int fd)
 {
@@ -217,12 +220,26 @@ close(int fd)
 	return err ? -1 : 0;
 }
 
+#ifdef __GLIBC__
+#undef __close
+sysio_sym_weak_alias(close, __close)
+#endif
+
 int
 creat(const char *path, mode_t mode)
 {
 
 	return open(path, O_CREAT|O_WRONLY|O_TRUNC, mode);
 }
+
+#ifdef __GLIBC__
+#undef __creat
+sysio_sym_weak_alias(creat, __creat)
+#undef creat64
+sysio_sym_weak_alias(creat, creat64)
+#undef __creat64
+sysio_sym_weak_alias(creat, __creat64)
+#endif
 
 mode_t
 umask(mode_t mask)
@@ -233,49 +250,3 @@ umask(mode_t mask)
 	_sysio_umask = mask & 0777;
 	return omask;
 }
-
-#if defined(__GLIBC__) && defined(ALPHA_LINUX)
-int
-open64(const char *fname, int flags, ...)
-{
-	va_list ap;
-	mode_t mode;
-
-	va_start(ap, flags);
-	mode = va_arg(ap, mode_t);
-	va_end(ap);
-	
-	return open(fname, flags, mode);
-}
-
-int
-__open64(const char *fname, int flags, ...)
-{
-	va_list ap;
-	mode_t mode;
-
-	va_start(ap, flags);
-	mode = va_arg(ap, mode_t);
-	va_end(ap);
-
-	return open(fname, flags, mode);
-}
-int
-__open(const char *fname, int flags, ...)
-{
-	va_list ap;
-	mode_t mode;
-
-	va_start(ap, flags);
-	mode = va_arg(ap, mode_t);
-	va_end(ap);
-
-	return open(fname, flags, mode);
-}
-
-int
-__close(int fd) {
-
-	return close(fd);
-}
-#endif
