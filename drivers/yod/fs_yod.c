@@ -987,8 +987,12 @@ doio(ssize_t (*f)(int, const struct iovec *, int),
 
 	assert(nino->ni_fd >= 0);
 
-	if (ioctx->ioctx_iovlen && (int )ioctx->ioctx_iovlen < 0)
-		return -EINVAL;
+	if ((ioctx->ioctx_iovlen && (int )ioctx->ioctx_iovlen < 0) ||
+		!(S_ISREG(ino->i_mode) ||
+                  S_ISCHR(ino->i_mode) ||
+		  S_ISSOCK(ino->i_mode) ||
+		  S_ISFIFO(ino->i_mode)))
+		    return -EINVAL;
 
 	/*
 	 * This implementation first positions the real system descriptor, then
@@ -1002,30 +1006,29 @@ doio(ssize_t (*f)(int, const struct iovec *, int),
 	 * Avoid the reposition call if we're already at the right place.
 	 * Allows us to access pipes and fifos.
 	 */
-	result = nino->ni_fpos;
-	if (ioctx->ioctx_offset != nino->ni_fpos &&
-	    !(S_ISCHR(ino->i_mode) ||
-	      S_ISSOCK(ino->i_mode) ||
-	      S_ISFIFO(ino->i_mode)) &&
-	    (result = lseek_yod(nino->ni_fd,
+	result = ioctx->ioctx_offset; 
+	if (ioctx->ioctx_offset != nino->ni_fpos) {
+	    	result = lseek_yod(nino->ni_fd,
 				ioctx->ioctx_offset,
-				SEEK_SET) == -1)) {
-		ioctx->ioctx_cc = -1;
-		ioctx->ioctx_errno = errno;
-	} else {
-		/*
-		 * Call the appropriate (read/write) IO function to
-		 * transfer the data now.
-		 */
-		nino->ni_fpos = result;
-		ioctx->ioctx_cc =
-		    (*f)(nino->ni_fd, ioctx->ioctx_iovec, ioctx->ioctx_iovlen);
-		if (ioctx->ioctx_cc < 0)
+				SEEK_SET);
+		if (result == -1) {
+			ioctx->ioctx_cc = -1;
 			ioctx->ioctx_errno = errno;
-		if (ioctx->ioctx_cc > 0)
-			nino->ni_fpos += ioctx->ioctx_cc;
-	}
-
+			goto out;
+		}
+		nino->ni_fpos = result;
+	}	
+	/*
+	 * Call the appropriate (read/write) IO function to
+	 * transfer the data now.
+	 */
+	ioctx->ioctx_cc =
+		(*f)(nino->ni_fd, ioctx->ioctx_iovec, ioctx->ioctx_iovlen);
+	if (ioctx->ioctx_cc < 0)
+		ioctx->ioctx_errno = errno;
+	if (ioctx->ioctx_cc > 0)
+		nino->ni_fpos += ioctx->ioctx_cc;
+out:
 	ioctx->ioctx_done = 1;
 	return 0;
 }
