@@ -14,7 +14,7 @@ _test_sysio_startup()
 {
 	int	err;
 	const char *cwd;
-	const char *s;
+	struct _sysio_boot_ctl control;
 
 	err = _sysio_init();
 	if (err)
@@ -22,26 +22,28 @@ _test_sysio_startup()
 	err = drv_init_all();
 	if (err)
 		return err;
-	s = getenv("SYSIO_NAMESPACE");
-	if (!(s || (s = getenv("SYSIO_MANUAL")))) {
+	control.buf = getenv("SYSIO_NAMESPACE");
+	if (!(control.buf || (control.buf = getenv("SYSIO_MANUAL")))) {
 		/*
 		 * Assume a native mount at root.
 		 */
-		s = "{mnt,dev=\"native:/\",dir=/,fl=0}";
+		control.buf = "{mnt,dev=\"native:/\",dir=/,fl=0}";
 	}
 	cwd = getenv("SYSIO_CWD");
+	if (!cwd)
+		cwd = "/";
 #if DEFER_INIT_CWD
-	err = _sysio_boot(s, cwd ? cwd : "/");
-#else
-	err = _sysio_boot(s);
+	control.path = cwd;
 #endif
+#if SYSIO_TRACING
+	control.tracing = getenv("SYSIO_TRACING") ? 1 : 0;
+#endif
+	err = _sysio_boot(&control);
 	if (err)
 		return err;
 
 #if !DEFER_INIT_CWD
-	if (!cwd)
-		s = "/";
-	err = chdir(s);
+	err = chdir(cwd);
 	if (err)
 		return err;
 #endif

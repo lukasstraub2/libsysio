@@ -112,6 +112,17 @@ AC_ARG_WITH(defer-init-cwd,
   [with_defer_init_cwd=no])
 AC_SUBST(DEFER_INIT_CWD)
 
+AC_ARG_WITH(tracing,
+  AC_HELP_STRING([--with-tracing],
+    [enable tracing support]),
+  [	case "${withval}" in
+	 yes) TRACING=-DSYSIO_TRACING=${withval} ;;
+	 no) ;;
+	 *) AC_MSG_ERROR(bad value ${withval} for --with-tracing) ;;
+	esac],
+  [TRACING=-DSYSIO_TRACING=1])
+AC_SUBST(TRACING)
+
 AC_ARG_WITH(cplant_yod,
    AC_HELP_STRING([--with-cplant-yod],[build cplant yod I/O driver]),
    [	case "${withval}" in	

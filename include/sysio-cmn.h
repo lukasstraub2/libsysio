@@ -147,19 +147,17 @@ struct iovec;
 	} while(0) 
 
 /* Interface enter/leave hook functions  */
-#if 0
-extern void _sysio_sysenter();
-extern void _sysio_sysleave();
+#if SYSIO_TRACING
+extern int _sysio_tracing;
+
+extern void _sysio_enter(const char *fname);
+extern void _sysio_leave(const char *fname);
 
 #define SYSIO_ENTER							\
-	do {								\
-		_sysio_sysenter();					\
-	} while(0)
+	if (_sysio_tracing) _sysio_enter(__func__)
 
 #define SYSIO_LEAVE							\
-	do {								\
-		_sysio_sysleave();					\
-	} while(0)
+	if (_sysio_tracing) _sysio_leave(__func__)
 #else
 #define SYSIO_ENTER
 #define SYSIO_LEAVE

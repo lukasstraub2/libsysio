@@ -113,11 +113,18 @@ extern mode_t _sysio_umask;
 
 extern int _sysio_init(void);
 extern void _sysio_shutdown(void);
+
+struct _sysio_boot_ctl {
+	const char *buf;
 #if DEFER_INIT_CWD
-extern int _sysio_boot(const char *buf, const char *path);
-#else
-extern int _sysio_boot(const char *buf);
+	const char *path;
 #endif
+#if SYSIO_TRACING
+	int	tracing;
+#endif
+};
+
+extern int _sysio_boot(struct _sysio_boot_ctl *ctl);
 
 /*
  * Option-value pair information.
