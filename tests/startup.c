@@ -13,8 +13,7 @@ int
 _test_sysio_startup()
 {
 	int	err;
-	const char *cwd;
-	struct _sysio_boot_ctl control;
+	char	*arg;
 
 	err = _sysio_init();
 	if (err)
@@ -22,32 +21,36 @@ _test_sysio_startup()
 	err = drv_init_all();
 	if (err)
 		return err;
-	control.buf = getenv("SYSIO_NAMESPACE");
-	if (!(control.buf || (control.buf = getenv("SYSIO_MANUAL")))) {
+#if SYSIO_TRACING
+	arg = getenv("SYSIO_TRACING");
+	err = _sysio_boot("trace", arg);
+	if (err)
+		return err;
+#endif
+#if DEFER_INIT_CWD
+	arg = getenv("SYSIO_CWD");
+	if (!arg)
+		arg = "/";
+	err = _sysio_boot("cwd", arg);
+	if (err)
+		return err;
+#endif
+	/*
+	 * tracing
+	 */
+	/*
+	 * namespace
+	 */
+	arg = getenv("SYSIO_NAMESPACE");
+	if (!(arg || (arg = getenv("SYSIO_MANUAL")))) {
 		/*
 		 * Assume a native mount at root.
 		 */
-		control.buf = "{mnt,dev=\"native:/\",dir=/,fl=0}";
+		arg = "{mnt,dev=\"native:/\",dir=/,fl=0}";
 	}
-	cwd = getenv("SYSIO_CWD");
-	if (!cwd)
-		cwd = "/";
-#if DEFER_INIT_CWD
-	control.path = cwd;
-#endif
-#if SYSIO_TRACING
-	control.tracing = getenv("SYSIO_TRACING") ? 1 : 0;
-#endif
-	err = _sysio_boot(&control);
+	err = _sysio_boot("namespace", arg);
 	if (err)
 		return err;
-
-#if !DEFER_INIT_CWD
-	err = chdir(cwd);
-	if (err)
-		return err;
-#endif
-
 	return 0;
 }
 
