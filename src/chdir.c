@@ -139,16 +139,17 @@ chdir(const char *path)
 	return err;
 }
 
+#ifdef REDSTORM
+#undef __chdir
+sysio_sym_weak_alias(chdir, __chdir)
+#endif
+
 /*
  * Return path tracked by the path ancestor chain.
  *
  * If the buf pointer is NULL, a buffer large enough to hold the path
  * is allocated from the heap.
  */
-#ifdef REDSTORM
-#undef __chdir
-sysio_sym_weak_alias(chdir, __chdir)
-#endif
 
 static int
 _sysio_p_path(struct pnode *pno, char **buf, size_t size)

@@ -188,7 +188,7 @@ extern off_t lseek(int fd, off_t offset, int whence);
 extern off64_t lseek64(int fd, off64_t offset, int whence);
 #endif
 extern int lstat(const char *path, struct stat *buf);
-#if defined(BSD) || defined(REDSTORM)
+#ifdef BSD
 extern int getdirentries(int fd, char *buf, int nbytes , long *basep);
 #else
 extern ssize_t getdirentries(int fd, char *buf, size_t nbytes, off_t *basep);

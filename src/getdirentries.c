@@ -69,7 +69,7 @@ sysio_sym_strong_alias(_getdirentries64, getdirentries64)
 	((((n) + (boundary) - 1 ) / (boundary)) * (boundary))
 #endif
 
-#if !(defined(BSD) || defined(REDSTORM))
+#ifndef BSD
 ssize_t
 getdirentries(int fd,
 	      char *buf,
