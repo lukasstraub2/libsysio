@@ -74,6 +74,7 @@
 #include "fs_native.h"
 
 #ifdef REDSTORM
+#include <sys/uio.h>
 #include <catamount/syscall.h>				/* ! in sys include? */
 #endif
 
@@ -1216,11 +1217,12 @@ doio(iof f,
 		struct iovec *iov = ioctx->ioctx_iovec;
 		ssize_t	cc;
 
+		nino->ni_fpos = ioctx->ioctx_offset;
 		while (count) {
 			cc =
 			    (*f)(nino->ni_fd,
-				 iov->base,
-				 iov->len,
+				 iov->iov_base,
+				 iov->iov_len,
 				 nino->ni_fpos);
 			if (cc < 0) {
 				if (ioctx->ioctx_cc) {
@@ -1232,6 +1234,7 @@ doio(iof f,
 				}
 				break;
 			}
+			ioctx->ioctx_cc += cc;
 			count--, iov++;
 		}
 	}
