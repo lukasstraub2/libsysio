@@ -72,7 +72,7 @@ link(const char *oldpath, const char *newpath)
 	err = _sysio_namei(_sysio_cwd, newpath, ND_NEGOK, &intent, &new);
 	if (err && !new)
 		goto error2;
-	if (!err || (err && err != -ENOENT)) {
+	if (err && err != -ENOENT) {
 		err = -EEXIST;
 		goto error1;
 	}
