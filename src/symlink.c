@@ -51,6 +51,7 @@
 #include "inode.h"
 #include "fs.h"
 #include "mount.h"
+#include "sysio-symbols.h"
 
 int
 symlink(const char *oldpath, const char *newpath)
@@ -83,5 +84,10 @@ out:
 		err = -1;
 	}
 	SYSIO_LEAVE;
+
+#ifdef REDSTORM
+#undef __symlink
+sysio_sym_weak_alias(symlink, __symlink)
+#endif
 	return err;
 }

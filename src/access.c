@@ -47,6 +47,8 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "sysio-symbols.h"
+
 int
 access(const char *path, int amode)
 {
@@ -108,3 +110,8 @@ out:
 
 	return err;
 }
+
+#ifdef REDSTORM
+#undef __access
+sysio_sym_weak_alias(access, __access)
+#endif

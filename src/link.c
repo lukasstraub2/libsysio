@@ -52,6 +52,7 @@
 #include "sysio.h"
 #include "mount.h"
 #include "inode.h"
+#include "sysio-symbols.h"
 
 int
 link(const char *oldpath, const char *newpath)
@@ -100,3 +101,8 @@ error2:
 out:
 	return err;
 }
+
+#ifdef REDSTORM
+#undef __link
+sysio_sym_weak_alias(link, __link)
+#endif

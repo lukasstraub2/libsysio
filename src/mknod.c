@@ -111,6 +111,11 @@ out:
 	}
 	return err;
 }
+#ifdef REDSTORM
+#undef _xmknod
+sysio_sym_weak_alias(__xmknod, _xmknod)
+#endif
+
 
 static int
 __mknod(const char *path, mode_t mode, dev_t dev)

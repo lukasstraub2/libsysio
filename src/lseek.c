@@ -110,6 +110,10 @@ sysio_sym_weak_alias(_sysio_lseek, lseek64)
 #undef __lseek64
 sysio_sym_weak_alias(_sysio_lseek, __lseek64)
 #endif
+#ifdef REDSTORM
+#undef __libc_lseek64
+sysio_sym_weak_alias(_sysio_lseek, __libc_lseek64)
+#endif
 #endif
 
 #undef lseek

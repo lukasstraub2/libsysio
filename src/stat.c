@@ -99,6 +99,11 @@ __fxstat(int __ver, int __fildes, struct stat *__stat_buf)
 
 	if (__ver != _STAT_VER) {
 		err = -ENOSYS;
+#ifdef REDSTORM
+#undef _fxstat
+sysio_sym_weak_alias(__fxstat, _fxstat)
+#endif
+
 		goto out;
 	}
 
@@ -140,7 +145,7 @@ __fstat(int fd, struct stat *buf)
 
 sysio_sym_weak_alias(__fstat, fstat)
 
-#if defined(BSD) || defined(REDSTORM)
+#ifdef BSD
 #undef _fstat
 sysio_sym_weak_alias(__fstat, _fstat)
 #endif
@@ -176,6 +181,11 @@ __xstat(int __ver, const char *__filename, struct stat *__stat_buf)
 	    ino->i_ops.inop_getattr(pno,
 				    pno->p_base->pb_ino,
 				    buf);
+#ifdef REDSTORM
+#undef _xstat
+sysio_sym_weak_alias(__xstat, _xstat)
+#endif
+
 	P_RELE(pno);
 #if _LARGEFILE64_SOURCE
 	convstat(buf, __stat_buf);
@@ -202,7 +212,7 @@ __stat(const char *filename, struct stat *buf)
 
 sysio_sym_weak_alias(__stat, stat)
 
-#if defined(BSD) || defined(REDSTORM)
+#ifdef BSD
 #undef _stat
 sysio_sym_weak_alias(__stat, _stat)
 #endif
@@ -238,6 +248,11 @@ __lxstat(int __ver, const char *__filename, struct stat *__stat_buf)
 	    ino->i_ops.inop_getattr(pno,
 				    pno->p_base->pb_ino,
 				    buf);
+#ifdef REDSTORM
+#undef _lxstat
+sysio_sym_weak_alias(__lxstat, _lxstat)
+#endif
+
 	P_RELE(pno);
 #if _LARGEFILE64_SOURCE
 	convstat(buf, __stat_buf);
@@ -264,7 +279,7 @@ __lstat(const char *filename, struct stat *buf)
 
 sysio_sym_weak_alias(__lstat, lstat)
 
-#if defined(BSD) || defined(REDSTORM)
+#ifdef BSD
 #undef _lstat
 sysio_sym_weak_alias(__lstat, _lstat)
 #endif

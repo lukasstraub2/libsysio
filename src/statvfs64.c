@@ -43,7 +43,7 @@
 
 #ifdef _HAVE_STATVFS
 
-#if !(defined(BSD) || defined(REDSTORM))
+#ifndef BSD
 #include <unistd.h>
 #include <errno.h>
 #include <assert.h>
@@ -54,6 +54,7 @@
 #include "sysio.h"
 #include "inode.h"
 #include "file.h"
+#include "sysio-symbols.h"
 
 int
 statvfs64(const char *path, struct statvfs64 *buf)
@@ -75,6 +76,11 @@ out:
 	}
 
 	SYSIO_LEAVE;
+#ifdef REDSTORM
+#undef __statvfs64
+sysio_sym_weak_alias(statvfs64, __statvfs64)
+#endif
+
 	return err;
 }
 
@@ -102,5 +108,11 @@ out:
 	SYSIO_LEAVE;
 	return err;
 }
-#endif /* if !(defined(BSD) || defined(REDSTORM)) */
+
+#ifdef REDSTORM
+#undef __fstatvfs64
+sysio_sym_weak_alias(fstatvfs64, __fstatvfs64)
+#endif
+
+#endif /* ifndef BSD */
 #endif /* define(_HAVE_STATVFS) */

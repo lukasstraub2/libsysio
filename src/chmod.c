@@ -52,6 +52,7 @@
 #include "sysio.h"
 #include "inode.h"
 #include "file.h"
+#include "sysio-symbols.h"
 
 static int
 do_chmod(struct pnode *pno, struct inode *ino, mode_t mode)
@@ -88,6 +89,11 @@ out:
 	return err;
 }
 
+#ifdef REDSTORM
+#undef __chmod
+sysio_sym_weak_alias(chmod, __chmod)
+#endif
+
 int
 fchmod(int fd, mode_t mode)
 {
@@ -109,3 +115,8 @@ out:
 	}
 	return err;
 }
+
+#ifdef REDSTORM
+#undef __fchmod
+sysio_sym_weak_alias(fchmod, __fchmod)
+#endif

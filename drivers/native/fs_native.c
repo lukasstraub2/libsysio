@@ -76,7 +76,6 @@
 
 #ifdef REDSTORM
 #include <sys/uio.h>
-#include <catamount/syscall.h>				/* ! in sys include? */
 #endif
 
 #ifdef REDSTORM

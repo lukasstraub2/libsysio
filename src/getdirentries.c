@@ -11,7 +11,6 @@
 #include "sysio.h"
 #include "inode.h"
 #include "file.h"
-
 #include "sysio-symbols.h"
 
 #ifndef __GNUC__
@@ -99,15 +98,20 @@ getdirentries(int fd,
 	SYSIO_ENTER;
 
 #define _dbaselen	((size_t )&((struct dirent *)0)->d_name[0])
-#ifdef __GLIBC__
+
+#ifdef __GLIBC
 #define _dreclen(namlen) \
 	((_dbaselen + (namlen) + __alignof__ (struct dirent)) & \
 	 ~(__alignof__ (struct dirent) - 1))
-#define _fast_alloc(n)	alloca(n)
-#define _fast_free(p)
-#else /* !defined(__GLIBC__) */
+#else /* !define(__GLIBC__) */
 #define _dreclen(namlen) \
 	_rndup(_dbaselen + (namlen) + 1, sizeof(int))
+#endif
+
+#if defined(__GLIBC__) && !(defined(REDSTORM))
+#define _fast_alloc(n)	alloca(n)
+#define _fast_free(p)
+#else /* !defined(__GLIBC__) || defined(REDSTORM) */
 #define _fast_alloc(n)	malloc(n)
 #define _fast_free(p)	free(p)
 #endif
@@ -226,6 +230,11 @@ out:
 sysio_sym_strong_alias(_getdirentries64, getdirentries)
 #endif
 
+#endif
+
+#ifdef REDSTORM
+#undef __getdirentries
+sysio_sym_weak_alias(getdirentries, __getdirentries)
 #if defined(BSD) || defined(REDSTORM)
 #undef _getdirentries
 sysio_sym_weak_alias(getdirentries, _getdirentries)

@@ -220,7 +220,12 @@ sysio_sym_weak_alias(open, open64)
 sysio_sym_weak_alias(open, __open64)
 #endif
 
-#if defined(BSD) || defined(REDSTORM)
+#ifdef REDSTORM
+#undef __libc_open64
+sysio_sym_weak_alias(open, __libc_open64)
+#endif
+
+#ifdef BSD
 #undef _open
 sysio_sym_weak_alias(open, _open)
 #endif
@@ -243,7 +248,7 @@ close(int fd)
 sysio_sym_weak_alias(close, __close)
 #endif
 
-#if defined(BSD) || defined(REDSTORM)
+#ifdef BSD
 #undef _close
 sysio_sym_weak_alias(close, _close)
 #endif
@@ -264,7 +269,12 @@ sysio_sym_weak_alias(creat, creat64)
 sysio_sym_weak_alias(creat, __creat64)
 #endif
 
-#if defined(BSD) || defined(REDSTORM)
+#ifdef REDSTORM
+#undef __libc_creat
+sysio_sym_weak_alias(creat, __libc_creat)
+#endif
+
+#ifdef BSD
 #undef _creat
 sysio_sym_weak_alias(creat, _creat)
 #endif
@@ -278,3 +288,8 @@ umask(mode_t mask)
 	_sysio_umask = mask & 0777;
 	return omask;
 }
+
+#ifdef REDSTORM
+#undef __umask
+sysio_sym_weak_alias(umask, __umask)
+#endif

@@ -58,10 +58,6 @@
 
 #include "stdfd.h"
 
-#ifdef REDSTORM
-#include <catamount/syscall.h>				/* ! in sys include? */
-#endif
-
 #ifdef CPLANT_YOD
 #include <sys/statfs.h>
 #include "cplant-yod.h"

@@ -77,7 +77,6 @@
 #include "inode.h"
 #include "mount.h"
 #include "file.h"
-
 #include "sysio-symbols.h"
 
 struct pnode *_sysio_cwd = NULL;
@@ -140,6 +139,11 @@ chdir(const char *path)
  * If the buf pointer is NULL, a buffer large enough to hold the path
  * is allocated from the heap.
  */
+#ifdef REDSTORM
+#undef __chdir
+sysio_sym_weak_alias(chdir, __chdir)
+#endif
+
 static int
 _sysio_p_path(struct pnode *pno, char **buf, size_t size)
 {
@@ -240,7 +244,7 @@ getcwd(char *buf, size_t size)
 sysio_sym_weak_alias(getcwd, __getcwd)
 #endif
 
-#ifdef PATH_MAX
+#if defined(PATH_MAX) && !(defined(REDSTORM))
 char    *
 getwd(char *buf)
 {

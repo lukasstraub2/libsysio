@@ -52,6 +52,7 @@
 #include "sysio.h"
 #include "inode.h"
 #include "file.h"
+#include "sysio-symbols.h"
 
 static int
 _do_chown(struct pnode *pno, struct inode *ino, uid_t owner, gid_t group)
@@ -94,6 +95,11 @@ out:
 	}
 	SYSIO_LEAVE;
 	return err;
+#ifdef REDSTORM
+#undef __chown
+sysio_sym_weak_alias(chown, __chown)
+#endif
+
 }
 
 int
@@ -115,5 +121,10 @@ out:
 		errno = -err;
 		err = -1;
 	}
+
+#ifdef REDSTORM
+#undef __fchown
+sysio_sym_weak_alias(fchown, __fchown)
+#endif
 	return err;
 }

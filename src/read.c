@@ -52,7 +52,6 @@
 #include "sysio.h"
 #include "file.h"
 #include "inode.h"
-
 #include "sysio-symbols.h"
 
 /*
@@ -181,6 +180,13 @@ pread(int fd, void *buf, size_t count, off_t offset)
 }
 #else
 #undef pread
+#ifdef REDSTORM
+#undef __libc_pread
+sysio_sym_weak_alias(pread, __libc_pread)
+#undef __libc_pread64
+sysio_sym_weak_alias(pread64, __libc_pread64)
+#endif
+
 sysio_sym_weak_alias(_pread, pread)
 #endif
 
@@ -235,9 +241,16 @@ readv(int fd, const struct iovec *iov, int count)
 	return iowait(ioid);
 }
 
-#if defined(BSD) || defined(REDSTORM)
+#ifdef BSD
 #undef _readv
 sysio_sym_weak_alias(readv, _readv)
+#endif
+
+#ifdef REDSTORM
+#undef __libc_readv
+sysio_sym_weak_alias(readv, __libc_readv)
+#undef __readv
+sysio_sym_weak_alias(readv, __readv)
 #endif
 
 ssize_t
@@ -256,7 +269,12 @@ read(int fd, void *buf, size_t count)
 sysio_sym_weak_alias(read, __read)
 #endif
 
-#if defined(BSD) || defined(REDSTORM)
+#ifdef REDSTORM
+#undef __libc_read
+sysio_sym_weak_alias(read, __libc_read)
+#endif
+
+#ifdef BSD
 #undef _read
 sysio_sym_weak_alias(read, _read)
 #endif

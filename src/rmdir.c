@@ -51,6 +51,7 @@
 #include "inode.h"
 #include "fs.h"
 #include "mount.h"
+#include "sysio-symbols.h"
 
 int
 rmdir(const char *path)
@@ -84,5 +85,10 @@ out:
 		err = -1;
 	}
 	SYSIO_LEAVE;
+
+#ifdef REDSTORM
+#undef __rmdir
+sysio_sym_weak_alias(rmdir, __rmdir)
+#endif
 	return err;
 }

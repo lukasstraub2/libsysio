@@ -52,7 +52,6 @@
 #include "sysio.h"
 #include "file.h"
 #include "inode.h"
-
 #include "sysio-symbols.h"
 
 /*
@@ -181,6 +180,17 @@ pwrite(int fd, const void *buf, size_t count, off_t offset)
 }
 #else
 #undef pwrite
+#ifdef REDSTORM
+#undef __libc_pwrite
+sysio_sym_weak_alias(pwrite, __libc_pwrite)
+#undef __libc_pwrite64
+sysio_sym_weak_alias(pwrite, __libc_pwrite64)
+#undef __pwrite
+sysio_sym_weak_alias(pwrite, __pwrite)
+#undef __pwrite64
+sysio_sym_weak_alias(pwrite, __pwrite64)
+#endif
+
 sysio_sym_weak_alias(_pwrite, pwrite)
 #endif
 
@@ -235,9 +245,16 @@ writev(int fd, const struct iovec *iov, int count)
 	return iowait(ioid);
 }
 
-#if defined(BSD) || defined(REDSTORM)
+#ifdef BSD
 #undef _writev
 sysio_sym_weak_alias(writev, _writev)
+#endif
+
+#ifdef REDSTORM
+#undef __libc_writev
+sysio_sym_weak_alias(writev, __libc_writev)
+#undef __writev
+sysio_sym_weak_alias(writev, __writev)
 #endif
 
 ssize_t
@@ -256,7 +273,12 @@ write(int fd, const void *buf, size_t count)
 sysio_sym_weak_alias(write, __write)
 #endif
 
-#if defined(BSD) || defined(REDSTORM)
+#ifdef REDSTORM
+#undef __libc_write
+sysio_sym_weak_alias(write, __libc_write)
+#endif
+
+#ifdef BSD
 #undef _write
 sysio_sym_weak_alias(write, _write)
 #endif
