@@ -89,6 +89,21 @@ _sysio_do_mount(struct filesys *fs,
 	struct inode *ino;
 
 	/*
+	 * It's really poor form to allow the new root to be
+	 * descendant of the pnode being covered.the one being covered.
+	 */
+	if (tocover) {
+		struct pnode_base *pb;
+
+		for (pb = rootpb;
+		     pb && pb != tocover->p_base;
+		     pb = pb->pb_parent)
+			;
+		if (pb == tocover->p_base)
+			return -EBUSY;
+	}
+
+	/*
 	 * Alloc
 	 */
 	mnt = malloc(sizeof(struct mount));
@@ -201,7 +216,7 @@ int
 _sysio_mount_root(const char *source,
 		  const char *fstype,
 		  unsigned flags,
-		  void *data)
+		  const void *data)
 {
 	struct fsswent *fssw;
 	int	err;
@@ -221,6 +236,94 @@ _sysio_mount_root(const char *source,
 	_sysio_root = mnt->mnt_root;
 
 	return 0;
+}
+
+int
+mount(const char *source,
+      const char *target,
+      const char *filesystemtype,
+      unsigned long mountflags,
+      const void *data)
+{
+	int	err;
+	struct fsswent *fssw;
+	struct intent intent;
+	struct pnode *tgt;
+	struct mount *mnt;
+
+	/*
+	 * Find the file system switch entry specified.
+	 */
+	fssw = _sysio_fssw_lookup(filesystemtype);
+	if (!fssw)
+		return -ENODEV;
+
+	/*
+	 * Look up the target path node.
+	 */
+        INTENT_INIT(&intent, INT_GETATTR, NULL, NULL);
+	err = _sysio_namei(_sysio_root, target, 0, &intent, &tgt);
+	if (err)
+		goto out;
+
+	if (tgt == _sysio_root) {
+		/*
+		 * Attempting to mount over root.
+		 */
+		err = -EBUSY;
+		goto error;
+	}
+
+	/*
+	 * Do the deed.
+	 */
+	err =
+	    (*fssw->fssw_ops.fsswop_mount)(source,
+					   mountflags,
+					   data,
+					   tgt,
+					   &mnt);
+error:
+	P_RELE(tgt);
+out:
+	if (err) {
+		errno = -err;
+		err = -1;
+	}
+	return err;
+}
+
+int
+umount(const char *target)
+{
+	int	err;
+	struct pnode *pno;
+
+	/*
+	 * Look up the target path node.
+	 */
+	err = _sysio_namei(_sysio_root, target, 0, NULL, &pno);
+	if (err)
+		goto out;
+
+	/*
+	 * Do the deed.
+	 */
+	if (!pno->p_cover) {
+		err = -EINVAL;
+		goto error;
+	}
+	assert(pno->p_mount);
+	err = _sysio_do_unmount(pno->p_mount);
+
+error:
+	P_RELE(pno);
+out:
+	if (err) {
+		errno = -err;
+		err = -1;
+	}
+	return err;
 }
 
 /*
