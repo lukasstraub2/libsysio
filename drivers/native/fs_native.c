@@ -69,56 +69,76 @@
 
 #include "fs_native.h"
 
-#ifdef __linux__
-/*
- * Lifted straight out of GLIBC 2.3.1
+#if defined(ALPHA_LINUX)
+
+/* stat struct from asm/stat.h, as returned 
+ * by alpha linux kernel
  */
+struct __native_stat {
+	unsigned int    st_dev;
+	unsigned int    st_ino;
+	unsigned int    st_mode;
+	unsigned int    st_nlink;
+	unsigned int    st_uid;
+	unsigned int    st_gid;
+	unsigned int    st_rdev;
+	long            st_size;
+	unsigned long   st_atime;
+	unsigned long   st_mtime;
+	unsigned long   st_ctime;
+	unsigned int    st_blksize;
+	int             st_blocks;
+	unsigned int    st_flags;
+	unsigned int    st_gen;
+};
 
-/* Definition of `struct stat' used in the kernel..  */
-struct kernel_stat
-  {
-    unsigned short int st_dev;
-    unsigned short int __pad1;
-#define _HAVE___PAD1
-    unsigned long int st_ino;
-    unsigned short int st_mode;
-    unsigned short int st_nlink;
-    unsigned short int st_uid;
-    unsigned short int st_gid;
-    unsigned short int st_rdev;
-    unsigned short int __pad2;
-#define _HAVE___PAD2
-    unsigned long int st_size;
-    unsigned long int st_blksize;
-    unsigned long int st_blocks;
-    unsigned long int st_atime;
-    unsigned long int __unused1;
-#define _HAVE___UNUSED1
-    unsigned long int st_mtime;
-    unsigned long int __unused2;
-#define _HAVE___UNUSED2
-    unsigned long int st_ctime;
-    unsigned long int __unused3;
-#define _HAVE___UNUSED3
-    unsigned long int __unused4;
-#define _HAVE___UNUSED4
-    unsigned long int __unused5;
-#define _HAVE___UNUSED5
-  };
+#define COPY_STAT(src,dest)                     \
+do {                                            \
+	memset((dest),0,sizeof((*dest)));       \
+	(dest)->st_dev     = (src)->st_dev;     \
+	(dest)->st_ino     = (src)->st_ino;     \
+	(dest)->st_mode    = (src)->st_mode;    \
+	(dest)->st_nlink   = (src)->st_nlink;   \
+	(dest)->st_uid     = (src)->st_uid;     \
+	(dest)->st_gid     = (src)->st_gid;     \
+	(dest)->st_rdev    = (src)->st_rdev;    \
+	(dest)->st_size    = (src)->st_size;    \
+	(dest)->st_atime   = (src)->st_atime;   \
+	(dest)->st_mtime   = (src)->st_mtime;   \
+	(dest)->st_ctime   = (src)->st_ctime;   \
+	(dest)->st_blksize = (src)->st_blksize; \
+	(dest)->st_blocks  = (src)->st_blocks;  \
+	(dest)->st_flags   = (src)->st_flags;   \
+	(dest)->st_gen     = (src)->st_gen;     \
+} while (0);
 
-#define _HAVE_STAT___UNUSED1
-#define _HAVE_STAT___UNUSED2
-#define _HAVE_STAT___UNUSED3
-#define _HAVE_STAT___UNUSED4
-#define _HAVE_STAT___UNUSED5
-#define _HAVE_STAT___PAD1
-#define _HAVE_STAT___PAD2
-#define _HAVE_STAT64___UNUSED1
-#define _HAVE_STAT64___UNUSED2
-#define _HAVE_STAT64___UNUSED3
-#define _HAVE_STAT64___PAD1
-#define _HAVE_STAT64___PAD2
-#define _HAVE_STAT64___ST_INO
+#else 
+#define __native_stat intnl_stat
+#define COPY_STAT(src,dest) (dest) = (src) 
+#endif
+
+#if defined(USE_NATIVE_STAT)
+#define __SYS_STAT SYS_stat
+#define __SYS_FSTAT SYS_fstat
+#define __SYS_TRUNCATE SYS_truncate
+#define __SYS_FTRUNCATE SYS_ftruncate
+#else
+#define __SYS_STAT SYS_stat64
+#define __SYS_FSTAT SYS_fstat64
+#define __SYS_TRUNCATE SYS_truncate64
+#define __SYS_FTRUNCATE SYS_ftruncate64
+#endif
+
+#if defined(USE_NATIVE_FDATASYNC)
+#define __SYS_FDATASYNC SYS_osf_fdatasync
+#else
+#define __SYS_FDATASYNC SYS_fdatasync
+#endif
+
+#if defined(USE_NATIVE_UTIME)
+#define __SYS_UTIME SYS_utimes
+#else
+#define __SYS_UTIME SYS_utime
 #endif
 
 /*
@@ -253,10 +273,12 @@ static int
 native_stat(const char *path, struct intnl_stat *buf)
 {
 	int	err;
-
-	err = syscall(SYS_stat64, path, buf);
+	struct __native_stat stbuf;
+	
+	err = syscall(__SYS_STAT, path, &stbuf);
 	if (err)
 		err = -errno;
+	COPY_STAT(&stbuf, buf);
 
 	return err;
 }
@@ -269,7 +291,7 @@ native_fstat(int fd, struct intnl_stat *buf)
 {
 	int	err;
 
-	err = syscall(SYS_fstat64, fd, buf);
+	err = syscall(__SYS_FSTAT, fd, buf);
 	if (err)
 		err = -errno;
 
@@ -670,7 +692,7 @@ native_inop_setattr(struct pnode *pno,
 			ut.modtime = stbuf->st_mtime;
 		if (mask & SETATTR_ATIME)
 			ut.actime = stbuf->st_atime;
-		err = syscall(SYS_utime, path, &ut);
+		err = syscall(__SYS_UTIME, path, &ut);
 	}
 	if (err)
 		mask &= ~(SETATTR_MTIME|SETATTR_ATIME);
@@ -705,8 +727,8 @@ native_inop_setattr(struct pnode *pno,
 		 * Do the truncate last. It can't be undone.
 		 */
 		 (void )(fd < 0
-			   ? syscall(SYS_truncate64, path, stbuf->st_size)
-			   : syscall(SYS_ftruncate64, fd, stbuf->st_size));
+			   ? syscall(__SYS_TRUNCATE, path, stbuf->st_size)
+			   : syscall(__SYS_FTRUNCATE, fd, stbuf->st_size));
 	}
 	if (!err)
 		goto out;
@@ -738,7 +760,7 @@ native_inop_setattr(struct pnode *pno,
 
 		ut.actime = st.st_atime;
 		ut.modtime = st.st_mtime;
-		(void )syscall(SYS_utime, path, &ut);
+		(void )syscall(__SYS_UTIME, path, &ut);
 	}
 	if (mask & SETATTR_MODE) {
 		fd < 0
@@ -1166,7 +1188,7 @@ native_inop_datasync(struct inode *ino)
 
 	assert(I2NI(ino)->ni_fd >= 0);
 
-	return syscall(SYS_fdatasync, I2NI(ino)->ni_fd);
+	return syscall(__SYS_FDATASYNC, I2NI(ino)->ni_fd);
 }
 
 static int

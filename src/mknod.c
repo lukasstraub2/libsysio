@@ -57,12 +57,22 @@
 #include "fs.h"
 #include "mount.h"
 
+#include "sysio-symbols.h"
+
+#undef mknod
+#undef __xmknod
+
 int
-mknod(const char *path, mode_t mode, dev_t dev)
+__xmknod(int __ver, const char *path, mode_t mode, dev_t *dev)
 {
 	int	err;
 	struct intent intent;
 	struct pnode *pno;
+
+	if (__ver != _MKNOD_VER) {
+		err = -ENOSYS;
+		goto out;
+	}
 
 	/*
 	 * Support only character-special right now.
@@ -86,7 +96,7 @@ mknod(const char *path, mode_t mode, dev_t dev)
 		goto error;
 	}
 	err =
-	    (*pno->p_parent->p_base->pb_ino->i_ops.inop_mknod)(pno, mode, dev);
+	    (*pno->p_parent->p_base->pb_ino->i_ops.inop_mknod)(pno, mode, *dev);
 error:
 	P_RELE(pno);
 out:
@@ -96,3 +106,12 @@ out:
 	}
 	return err;
 }
+
+static int
+__mknod(const char *path, mode_t mode, dev_t dev)
+{
+
+	return __xmknod(_MKNOD_VER, path, mode, &dev);
+}
+
+sysio_sym_weak_alias(__mknod, mknod)

@@ -67,6 +67,7 @@
 
 #include "fs_incore.h"
 
+
 /*
  * In-core file system pseudo-driver.
  */
@@ -211,7 +212,7 @@ static struct inode_ops _sysio_incore_dir_ops = {
 		 struct intent *, \
 		 const char *))_sysio_incore_e_notdir
 #define _sysio_incore_filop_getdirentries \
-	(int (*)(struct inode *, \
+	(ssize_t (*)(struct inode *, \
 		 char *, \
 		 size_t, \
 		 off64_t *))_sysio_incore_e_notdir
@@ -395,12 +396,12 @@ incore_i_alloc(struct incore_filesys *icfs, struct intnl_stat *st)
 static int
 incore_trunc(struct incore_inode *icino, off64_t size, int clear)
 {
-	size_t	n;
+	off64_t	n;
 	void	*p;
 
-	n = (size_t )size;
-	if ((off64_t )n != size)
-		return -ENOSPC;
+	if (size < 0) 
+		return -EINVAL;
+	n = size;
 	if (!size) {
 		if (icino->ici_data) {
 			free(icino->ici_data);
@@ -409,14 +410,14 @@ incore_trunc(struct incore_inode *icino, off64_t size, int clear)
 		n = 0;
 		goto out;
 	}
-	p = realloc(icino->ici_data, n);
+	p = realloc(icino->ici_data, (size_t )n);
 	if (!p)
 		return -ENOSPC;
 	icino->ici_data = p;
 	if (clear && n > icino->ici_st.st_size)
 		(void )memset(icino->ici_data + icino->ici_st.st_size,
 			      0,
-			      n - icino->ici_st.st_size);
+			      (size_t )(n - icino->ici_st.st_size));
 out:
 	icino->ici_st.st_size = n;
 	icino->ici_st.st_blocks =
@@ -554,7 +555,10 @@ _sysio_incore_fsswop_mount(const char *source,
 	 */
 	(void )memset(&stat, 0, sizeof(stat));
 	stat.st_dev = dev;
-	stat.__st_ino = inum = incore_inum_alloc();
+	inum = incore_inum_alloc();
+#ifdef HAVE__ST_INO
+	stat.__st_ino = inum; 
+#endif
 	stat.st_mode = S_IFDIR | (mode & 07777);
 	stat.st_nlink = 2;
 	stat.st_uid = uid;
@@ -963,7 +967,7 @@ incore_directory_insert(struct incore_inode *parent,
 		return -EEXIST;
 	de = lookup_data.de;
 	n = de->d_off;
-	if (n >= parent->ici_st.st_size) {
+	if (n >= (size_t )parent->ici_st.st_size) {
 		int	err;
 		size_t	xt;
 
@@ -1023,7 +1027,10 @@ _sysio_incore_dirop_mkdir(struct pnode *pno, mode_t mode)
 
 	(void )memset(&stat, 0, sizeof(stat));
 	stat.st_dev = pno->p_parent->p_base->pb_ino->i_fs->fs_dev;
-	stat.__st_ino = inum = incore_inum_alloc();
+	inum = incore_inum_alloc();
+#ifdef HAVE__ST_INO
+	stat.__st_ino = inum;
+#endif
 	stat.st_mode = S_IFDIR | (mode & 07777);
 	stat.st_nlink = 2;
 	stat.st_uid = getuid();
@@ -1201,7 +1208,10 @@ _sysio_incore_inop_open(struct pnode *pno, int flags __IS_UNUSED, mode_t mode)
 	 */
 	(void )memset(&stat, 0, sizeof(stat));
 	stat.st_dev = pno->p_parent->p_base->pb_ino->i_fs->fs_dev;
-	stat.__st_ino = inum = incore_inum_alloc();
+	inum = incore_inum_alloc();
+#ifdef HAVE__ST_INO
+	stat.__st_ino = inum;
+#endif
 	stat.st_mode = S_IFREG | (mode & 07777);
 	stat.st_nlink = 1;
 	stat.st_uid = getuid();
@@ -1286,14 +1296,18 @@ incore_doio(ssize_t (*f)(struct incore_inode *, off_t, char *, size_t),
 static ssize_t
 incore_read(struct incore_inode *icino, off_t off, char *buf, size_t nbytes)
 {
+	off64_t n;
 
 	if (!nbytes || off > icino->ici_st.st_size)
 		return 0;
-	if (nbytes > icino->ici_st.st_size - off)
-		nbytes = icino->ici_st.st_size - off;
-	(void )memcpy(buf, icino->ici_data, nbytes);
+	n = (off64_t )nbytes;
+	if (!(n > 0 && (size_t )n == nbytes)) 
+		return -EINVAL;
+	if (n > icino->ici_st.st_size - off)
+		n = icino->ici_st.st_size - off;
+	(void )memcpy(buf, icino->ici_data + off, (size_t )n);
 
-	return nbytes;
+	return (ssize_t )n;
 }
 
 static int
@@ -1312,17 +1326,21 @@ incore_write(struct incore_inode *icino,
 	     size_t nbytes)
 {
 	int	err;
+	off64_t n;
 
 	if (!nbytes)
 		return 0;
-	if (off + nbytes > icino->ici_st.st_size) {
-		err = incore_trunc(icino, off + nbytes, 0);
+	n = (off64_t )nbytes;
+	if (!(n > 0 && (size_t )n == nbytes)) 
+		return -EINVAL;
+	if (off + n > icino->ici_st.st_size) {
+		err = incore_trunc(icino, (size_t )(off + n), 0);
 		if (err)
 			return err;
 	}
-	(void )memcpy(icino->ici_data + off, buf, nbytes);
+	(void )memcpy(icino->ici_data + off, buf, (size_t )n);
 
-	return nbytes;
+	return (ssize_t )n;
 }
 
 static int
@@ -1408,7 +1426,10 @@ _sysio_incore_dirop_mknod(struct pnode *pno, mode_t mode, dev_t dev)
 	 */
 	(void )memset(&stat, 0, sizeof(stat));
 	stat.st_dev = pno->p_parent->p_base->pb_ino->i_fs->fs_dev;
-	stat.__st_ino = inum = incore_inum_alloc();
+	inum = incore_inum_alloc();
+#ifdef HAVE__ST_INO
+	stat.__st_ino = inum;
+#endif
 	stat.st_mode = mode;
 	stat.st_nlink = 1;
 	stat.st_uid = getuid();

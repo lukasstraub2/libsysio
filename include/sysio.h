@@ -54,7 +54,7 @@
  *
  * This section about ioid_t and it's failure belong in <sys/types.h>
  */
-typedef unsigned ioid_t;
+typedef void *ioid_t;
 
 #define IOID_FAIL			0
 #endif

@@ -138,6 +138,78 @@ if test x$sysio_largefile64_source_required = xyes; then
 	AC_DEFINE(_LARGEFILE64_SOURCE)
 fi
 
+# Alpha linux defines 
+# 
+AC_MSG_CHECKING(for alpha linux)
+alpha_linux_env=no
+if test ${machine:0:5} = alpha && \
+   test ${os:0:5} = linux; then 
+	alpha_linux_env=yes
+	AC_DEFINE(ALPHA_LINUX)
+fi
+AC_MSG_RESULT($alpha_linux_env)
+
+# check for 64 bit stat, fstat, truncate, ftruncate syscalls
+# 
+AC_MSG_CHECKING(for 64 bit stat and truncate syscalls)
+AC_TRY_COMPILE([
+#include <sys/stat.h>
+#include <syscall.h>],
+[char path[] = "/";
+int fd = 0;
+struct stat buf;
+syscall(SYS_stat64,path,&buf);
+syscall(SYS_fstat64,fd,&buf);
+syscall(SYS_truncate64, path, buf.st_size);
+syscall(SYS_ftruncate64, fd, buf.st_size);
+],
+	sysstat64_exists=yes,
+	sysstat64_exists=no)
+AC_MSG_RESULT($sysstat64_exists)
+if test x$sysstat64_exists = xno; then
+	AC_DEFINE(USE_NATIVE_STAT)
+fi
+
+# Check for fdatasync syscall
+#
+AC_MSG_CHECKING(for fdatasync system call)
+AC_TRY_COMPILE([
+#include <syscall.h>],
+[int fd = 0;
+syscall(SYS_fdatasync, fd);],
+	syscall_fdatasync_exists=yes,
+	syscall_fdatasync_exists=no)
+AC_MSG_RESULT($syscall_fdatasync_exists)
+if test x$syscall_fdatasync_exists = xno; then
+	AC_DEFINE(USE_NATIVE_FDATASYNC)
+fi
+
+# Check for SYS_utime
+#
+AC_MSG_CHECKING(for utime system call)
+AC_TRY_COMPILE([
+#include <syscall.h>],
+[syscall(SYS_utime);],
+	syscall_utime_exists=yes,
+	syscall_utime_exists=no)
+AC_MSG_RESULT($syscall_utime_exists)
+if test x$syscall_utime_exists = xno; then
+	AC_DEFINE(USE_NATIVE_UTIME)
+fi
+# Check for SYS_utime
+#
+AC_MSG_CHECKING(for __st_ino)
+AC_TRY_COMPILE([
+#include <sys/stat.h>],
+[struct stat st;
+st.__st_ino = 0;],
+	have__st_ino=yes,
+	have__st_ino=no)
+AC_MSG_RESULT($have__st_ino)
+if test x$have__st_ino = xyes; then
+	AC_DEFINE(HAVE__ST_INO)
+fi
+
 AC_MSG_CHECKING(whether .text pseudo-op must be used)
 AC_CACHE_VAL(sysio_asm_dot_text, [dnl
 cat > conftest.s <<EOF
