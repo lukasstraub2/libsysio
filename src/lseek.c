@@ -91,7 +91,7 @@ _sysio_lseek(int fd, _SYSIO_OFF_T offset, int whence)
 		off = stbuf.st_size;
 		break;
 	default:
-		return -EINVAL;
+		SYSIO_INTERFACE_RETURN((off_t )-1, -EINVAL);
 	}
 	pos = off + offset;
 	if ((offset < 0 && -offset > off) || (offset > 0 && pos <= off))
