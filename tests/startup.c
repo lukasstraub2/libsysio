@@ -23,14 +23,24 @@ _test_sysio_startup()
 		return err;
 	s = getenv("SYSIO_NAMESPACE");
 	if (s)
-		return _sysio_boot(s);
-	s = getenv("SYSIO_MANUAL");
-	if (s)
-		return 0;
-	/*
-	 * Assume a native mount at root.
-	 */
-	return _sysio_boot("{mnt,dev=\"native:/\",dir=/,fl=0}");
+		err = _sysio_boot(s);
+	else if (!(s = getenv("SYSIO_MANUAL"))) {
+		/*
+		 * Assume a native mount at root.
+		 */
+		err = _sysio_boot("{mnt,dev=\"native:/\",dir=/,fl=0}");
+	}
+	if (err)
+		return err;
+
+	s = getenv("SYSIO_CWD");
+	if (s) {
+		err = chdir(s);
+		if (err)
+			return err;
+	}
+
+	return 0;
 }
 
 void
