@@ -1,7 +1,6 @@
-#ifdef __GNUC__
-#include <alloca.h>
-#else
 #include <stdlib.h>
+#ifdef __GLIBC__
+#include <alloca.h>
 #endif
 #include <string.h>
 #include <errno.h>
@@ -19,8 +18,11 @@
 #define __restrict
 #endif
 
-ssize_t
-getdirentries64(int fd, char *buf, size_t nbytes, off64_t * __restrict basep)
+static ssize_t
+_getdirentries64(int fd,
+		char *buf,
+		size_t nbytes,
+		_SYSIO_OFF_T * __restrict basep)
 {
 	struct file *fil;
 	ssize_t	cc;
@@ -44,6 +46,13 @@ getdirentries64(int fd, char *buf, size_t nbytes, off64_t * __restrict basep)
 	return cc;
 }
 
+#if _LARGEFILE64_SOURCE
+#undef getdirentries64
+sysio_sym_strong_alias(_getdirentries64, getdirentries64)
+#endif
+
+#undef getdirentries
+
 #ifndef DIRENT64_IS_NATURAL
 
 #ifndef EOVERFLOW
@@ -56,31 +65,57 @@ getdirentries64(int fd, char *buf, size_t nbytes, off64_t * __restrict basep)
 #define _namlen(dp)	(strlen((dp)->d_name))
 #endif
 
+#ifndef _rndup
+#define _rndup(n, boundary) \
+	((((n) + (boundary) - 1 ) / (boundary)) * (boundary))
+#endif
+
+#if !(defined(BSD) || defined(REDSTORM))
 ssize_t
-getdirentries(int fd, char *buf, size_t nbytes, off_t * __restrict basep)
+getdirentries(int fd,
+	      char *buf,
+	      size_t nbytes,
+	      off_t * __restrict basep)
+#else
+int
+getdirentries(int fd,
+	      char *buf,
+	      int nbytes,
+	      long * __restrict basep)
+#endif
 {
 	size_t inbytes;
 	void	*ibuf;
-	off64_t	ibase;
+	_SYSIO_OFF_T ibase;
 	ssize_t	cc;
 	struct dirent *dp, *nxtdp;
-	struct dirent64 *od64p = NULL, *d64p = NULL;
+#if defined(BSD) || defined(REDSTORM)
+	int	off;
+#endif
+	struct intnl_dirent *od64p, *d64p;
 	size_t	n;
 	size_t	reclen;
 	char	*cp;
 
 #define _dbaselen	((size_t )&((struct dirent *)0)->d_name[0])
-#ifdef __GNUC__
+#ifdef __GLIBC__
 #define _dreclen(namlen) \
 	((_dbaselen + (namlen) + __alignof__ (struct dirent)) & \
 	 ~(__alignof__ (struct dirent) - 1))
 #define _fast_alloc(n)	alloca(n)
 #define _fast_free(p)
-#else /* !defined(__GNUC__) */
-#define _dreclen(namelen) \
-	(_rndup(_dbaselen + (namlen) + 1, sizeof(unsigned long long))
+#else /* !defined(__GLIBC__) */
+#define _dreclen(namlen) \
+	_rndup(_dbaselen + (namlen) + 1, sizeof(int))
 #define _fast_alloc(n)	malloc(n)
 #define _fast_free(p)	free(p)
+#endif
+
+#if defined(BSD) || defined(REDSTORM)
+	if (nbytes < 0) {
+		errno = -EINVAL;
+		return -1;
+	}
 #endif
 
 	inbytes = nbytes;
@@ -99,7 +134,7 @@ getdirentries(int fd, char *buf, size_t nbytes, off_t * __restrict basep)
 	dp = (struct dirent *)buf;
 
 	ibase = *basep;
-	cc = getdirentries64(fd, ibuf, inbytes, &ibase);
+	cc = _getdirentries64(fd, ibuf, inbytes, &ibase);
 	if (cc < 0) {
 		cc = -errno;
 		goto out;
@@ -110,6 +145,9 @@ getdirentries(int fd, char *buf, size_t nbytes, off_t * __restrict basep)
 		goto out;
 	}
 
+#if defined(BSD) || defined(REDSTORM)
+	off = *basep;
+#endif
 	od64p = NULL;
 	d64p = ibuf;
 	for (;;) {
@@ -121,14 +159,22 @@ getdirentries(int fd, char *buf, size_t nbytes, off_t * __restrict basep)
 		n = strlen(d64p->d_name);
 #endif
 		reclen = _dreclen(n);
-		if (reclen >= nbytes)
+		if (reclen >= (unsigned )nbytes)
 			break;
 		dp->d_ino = (ino_t )d64p->d_ino;
+#if !(defined(BSD) || defined(REDSTORM))
 		dp->d_off = (off_t )d64p->d_off;
+#endif
 		if ((sizeof(dp->d_ino) != sizeof(d64p->d_ino) &&
-		     dp->d_ino != d64p->d_ino) &&
+		     dp->d_ino != d64p->d_ino)
+				||
+#if !(defined(BSD) || defined(REDSTORM))
 		    (sizeof(dp->d_off) != sizeof(d64p->d_off) &&
-		     dp->d_off != d64p->d_off)) {
+		     dp->d_off != d64p->d_off)
+#else
+		    (off + (int )reclen < off)
+#endif
+		    ) {
 			cc = -EOVERFLOW;
 			break;
 		}
@@ -142,6 +188,9 @@ getdirentries(int fd, char *buf, size_t nbytes, off_t * __restrict basep)
 		od64p = d64p;
 		d64p = (void *)d64p + d64p->d_reclen;
 		nbytes -= reclen;
+#if defined(BSD) || defined(REDSTORM)
+		off += reclen;
+#endif
 		dp = nxtdp;
 	}
 
@@ -154,10 +203,15 @@ out:
 	}
 	cc = (char *)dp - buf;
 	if (cc)
-		*basep = od64p->d_off;
+		*basep =
+#if !(defined(BSD) || defined(REDSTORM))
+		    od64p->d_off;
+#else
+		    off;
+#endif
 	return cc;
 
-#ifdef __GNUC__
+#ifdef __GLIBC__
 #undef _fast_alloc
 #undef _fast_free
 #endif
@@ -165,6 +219,5 @@ out:
 #undef _dbaselen
 }
 #else /* !defined(DIRENT64_IS_NATURAL) */
-sysio_sym_strong_alias(getdirentries64, getdirentries)
+sysio_sym_strong_alias(_getdirentries64, getdirentries)
 #endif
-

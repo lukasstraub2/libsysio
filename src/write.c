@@ -52,8 +52,8 @@
 #include "sysio.h"
 #include "file.h"
 #include "inode.h"
-#include "fs.h"
-#include "mount.h"
+
+#include "sysio-symbols.h"
 
 #include "sysio-symbols.h"
 
@@ -63,7 +63,7 @@
 static struct ioctx *
 do_ixwritev(struct file *fil,
 	   const struct iovec *iov, size_t count,
-	   off_t offset,
+	   _SYSIO_OFF_T offset,
 	   void (*fcompletio)(struct ioctx *))
 {
 	struct inode *ino;
@@ -71,7 +71,7 @@ do_ixwritev(struct file *fil,
 	struct io_arguments ioarguments;
 	struct ioctx *ioctx;
 
-	if (!(fil->f_flags & (O_WRONLY|O_RDWR))) {
+	if (fil->f_flags & O_RDONLY) {
 		errno = EBADF;
 		return IOID_FAIL;
 	}
@@ -81,11 +81,7 @@ do_ixwritev(struct file *fil,
 		/*
 		 * Huh? It's dead.
 		 */
-		errno = -EBADF;
-		return NULL;
-	}
-	if (IS_RDONLY(NULL, ino)) {
-		errno = -EROFS;
+		errno = EBADF;
 		return NULL;
 	}
 	IOARG_INIT(&ioarguments,
@@ -101,10 +97,10 @@ do_ixwritev(struct file *fil,
 }
 
 /*
- * API interface to accomplish asynch write from iovec at given file offset.
+ * API interface to accomplish asynch write into iovec from given file offset.
  */
 ioid_t
-ipwritev(int fd, const struct iovec *iov, size_t count, off_t offset)
+ipwritev(int fd, const struct iovec *iov, size_t count, _SYSIO_OFF_T offset)
 {
 	struct file *fil;
 	struct ioctx *ioctxp;
@@ -120,10 +116,10 @@ ipwritev(int fd, const struct iovec *iov, size_t count, off_t offset)
 }
 
 /*
- * API interface to accomplish asynch write from buf from given file offset.
+ * API interface to accomplish asynch write into buf from given file offset.
  */
 ioid_t
-ipwrite(int fd, const void *buf, size_t count, off_t offset)
+ipwrite(int fd, const void *buf, size_t count, _SYSIO_OFF_T offset)
 {
 	struct iovec iov[1];
 
@@ -135,10 +131,10 @@ ipwrite(int fd, const void *buf, size_t count, off_t offset)
 }
 
 /*
- * API interface to accomplish write from iovec at given file offset.
+ * API interface to accomplish write into iovec from given file offset.
  */
 ssize_t
-pwritev(int fd, const struct iovec *iov, size_t count, off_t offset)
+pwritev(int fd, const struct iovec *iov, size_t count, _SYSIO_OFF_T offset)
 {
 	ioid_t	ioid;
 
@@ -149,10 +145,10 @@ pwritev(int fd, const struct iovec *iov, size_t count, off_t offset)
 }
 
 /*
- * API interface to accomplish write from buf from given file offset.
+ * API interface to accomplish write into buf from given file offset.
  */
-ssize_t
-pwrite(int fd, const void *buf, size_t count, off_t offset)
+static ssize_t
+_pwrite(int fd, const void *buf, size_t count, _SYSIO_OFF_T offset)
 {
 	ioid_t	ioid;
 
@@ -162,8 +158,23 @@ pwrite(int fd, const void *buf, size_t count, off_t offset)
 	return iowait(ioid);
 }
 
+#if _LARGEFILE64_SOURCE
+#undef pwrite64
+sysio_sym_weak_alias(_pwrite, pwrite64)
+
+ssize_t
+pwrite(int fd, const void *buf, size_t count, off_t offset)
+{
+
+	return _pwrite(fd, buf, count, offset);
+}
+#else
+#undef pwrite
+sysio_sym_weak_alias(_pwrite, pwrite)
+#endif
+
 /*
- * API interface to accomplish asynch write from iovec at current file offset.
+ * API interface to accomplish asynch write into iovec from current file offset.
  */
 ioid_t
 iwritev(int fd, const struct iovec *iov, int count)
@@ -184,7 +195,7 @@ iwritev(int fd, const struct iovec *iov, int count)
 }
 
 /*
- * API interface to accomplish asynch write from buf at current file offset.
+ * API interface to accomplish asynch write into buf from current file offset.
  */
 ioid_t
 iwrite(int fd, const void *buf, size_t count)

@@ -53,8 +53,8 @@
 
 #include "sysio-symbols.h"
 
-static off64_t
-_sysio_lseek(int fd, off64_t offset, int whence)
+static _SYSIO_OFF_T
+_sysio_lseek(int fd, _SYSIO_OFF_T offset, int whence)
 {
 	int	err;
 	struct file *fil;
@@ -117,11 +117,44 @@ sysio_sym_weak_alias(_sysio_lseek, __lseek64)
 extern off_t
 lseek(int fd, off_t offset, int whence)
 {
+	_SYSIO_OFF_T off;
+	off_t	rtn;
 
-	return (off_t )_sysio_lseek(fd, offset, whence);
+	off = _sysio_lseek(fd, offset, whence);
+	if (off < 0)
+		return -1;
+	rtn = (off_t )off;
+	if ((_SYSIO_OFF_T )rtn != off) {
+		errno = EINVAL;
+		return -1;
+	}
+	return rtn;
 }
 
 #ifdef __GLIBC__
 #undef __lseek
 sysio_sym_weak_alias(lseek, __lseek)
+#endif
+
+#if 0
+#ifdef __linux__
+#undef llseek
+int
+llseek(unsigned int fd __IS_UNUSED,
+       unsigned long offset_high __IS_UNUSED,
+       unsigned long offset_low __IS_UNUSED,
+       loff_t *result __IS_UNUSED,
+       unsigned int whence __IS_UNUSED)
+{
+
+	/*
+	 * Something is very wrong if this was called.
+	 */
+	errno = ENOTSUP;
+	return -1;
+}
+
+#undef __llseek
+sysio_sym_weak_alias(llseek, __llseek)
+#endif
 #endif

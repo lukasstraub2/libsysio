@@ -8,8 +8,10 @@
 use IPC::Open2;
 
 use strict;
+use FindBin;
+use lib "$FindBin::Bin";
 use helper;
-use Fcntl ':mode';
+use POSIX;
 
 sub usage
 {
@@ -83,13 +85,17 @@ sub process_cmd
   my ($usestdin, $isalpha, @paths) = @_;
 
   my $path;
+  
+  # Get tests directory
+  my $testdir = $0;
+  $testdir =~ s/\/\w+.pl$//;
  
   eval {
     if ($isalpha == 0) {
-      open2(\*OUTFILE, \*CMDFILE, "./test_driver --np");
+      open2(\*OUTFILE, \*CMDFILE, "$testdir/test_driver --np");
     } else {
       open2(\*OUTFILE, \*CMDFILE, 
-	    "yod -batch -quiet -sz 1 ./test_driver --np");
+	    "yod -batch -quiet -sz 1 $testdir/test_driver --np");
     }
   };
 

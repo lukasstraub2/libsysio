@@ -61,7 +61,7 @@
 static struct ioctx *
 do_ixreadv(struct file *fil,
 	   const struct iovec *iov, size_t count,
-	   off_t offset,
+	   _SYSIO_OFF_T offset,
 	   void (*fcompletio)(struct ioctx *))
 {
 	struct inode *ino;
@@ -98,7 +98,7 @@ do_ixreadv(struct file *fil,
  * API interface to accomplish asynch read into iovec from given file offset.
  */
 ioid_t
-ipreadv(int fd, const struct iovec *iov, size_t count, off_t offset)
+ipreadv(int fd, const struct iovec *iov, size_t count, _SYSIO_OFF_T offset)
 {
 	struct file *fil;
 	struct ioctx *ioctxp;
@@ -117,7 +117,7 @@ ipreadv(int fd, const struct iovec *iov, size_t count, off_t offset)
  * API interface to accomplish asynch read into buf from given file offset.
  */
 ioid_t
-ipread(int fd, void *buf, size_t count, off_t offset)
+ipread(int fd, void *buf, size_t count, _SYSIO_OFF_T offset)
 {
 	struct iovec iov[1];
 
@@ -132,7 +132,7 @@ ipread(int fd, void *buf, size_t count, off_t offset)
  * API interface to accomplish read into iovec from given file offset.
  */
 ssize_t
-preadv(int fd, const struct iovec *iov, size_t count, off_t offset)
+preadv(int fd, const struct iovec *iov, size_t count, _SYSIO_OFF_T offset)
 {
 	ioid_t	ioid;
 
@@ -145,8 +145,8 @@ preadv(int fd, const struct iovec *iov, size_t count, off_t offset)
 /*
  * API interface to accomplish read into buf from given file offset.
  */
-ssize_t
-pread(int fd, void *buf, size_t count, off_t offset)
+static ssize_t
+_pread(int fd, void *buf, size_t count, _SYSIO_OFF_T offset)
 {
 	ioid_t	ioid;
 
@@ -155,6 +155,21 @@ pread(int fd, void *buf, size_t count, off_t offset)
 		return -1;
 	return iowait(ioid);
 }
+
+#if _LARGEFILE64_SOURCE
+#undef pread64
+sysio_sym_weak_alias(_pread, pread64)
+
+ssize_t
+pread(int fd, void *buf, size_t count, off_t offset)
+{
+
+	return _pread(fd, buf, count, offset);
+}
+#else
+#undef pread
+sysio_sym_weak_alias(_pread, pread)
+#endif
 
 /*
  * API interface to accomplish asynch read into iovec from current file offset.
@@ -221,7 +236,7 @@ sysio_sym_weak_alias(read, __read)
 #if _LARGEFILE64_SOURCE
 #undef read64
 sysio_sym_weak_alias(read, read64)
-#endif 
+#endif
 
 #ifdef notdef
 int

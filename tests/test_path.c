@@ -44,7 +44,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifndef REDSTORM
 #include <getopt.h>
+#else
+#include <unistd.h>
+#endif
 #include <errno.h>
 
 #include <assert.h>

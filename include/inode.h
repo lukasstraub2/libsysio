@@ -63,7 +63,9 @@ struct inode;
 struct intent;
 struct intnl_dirent;
 struct intnl_stat;
+#ifdef _HAVE_STATVFS
 struct intnl_statvfs;
+#endif
 struct io_arguments;
 struct ioctx;
 
@@ -87,7 +89,7 @@ struct inode_ops {
     ssize_t (*inop_getdirentries)(struct inode *ino,
 				  char *buf,
 				  size_t nbytes,
-				  off64_t *basep);
+				  _SYSIO_OFF_T *basep);
     int (*inop_mkdir)(struct pnode *pno, mode_t mode);
     int (*inop_rmdir)(struct pnode *pno);
     int (*inop_symlink)(struct pnode *pno, const char *data);
@@ -109,9 +111,11 @@ struct inode_ops {
     int (*inop_datasync)(struct inode *ino);
     int (*inop_ioctl)(struct inode *ino, unsigned long int request, va_list ap);
     int (*inop_mknod)(struct pnode *pno, mode_t mode, dev_t dev);
+#ifdef _HAVE_STATVFS
     int (*inop_statvfs)(struct pnode *pno,
                         struct inode *ino,
                         struct intnl_statvfs *buf);
+#endif
     void    (*inop_gone)(struct inode *ino);
 };
 
@@ -348,7 +352,7 @@ struct nameidata {
 struct io_arguments {
     const struct iovec *ioarg_iovec;                    /* io vector */
     size_t  ioarg_iovlen;                               /* iovec length */
-    off64_t ioarg_offset;                                /* beginning offset */
+    _SYSIO_OFF_T ioarg_offset;                          /* beginning offset */
     void    (*ioarg_completion)(void *);                /* callback */
     void    *ioarg_completion_arg;                      /* callback data */
 };
@@ -375,7 +379,7 @@ struct ioctx {
     struct inode *ioctx_ino;                            /* i-node */
     const struct iovec *ioctx_iovec;                    /* scatter/gather vec */
     size_t  ioctx_iovlen;                               /* iovec length */
-    off64_t   ioctx_offset;                             /* file offset */
+    _SYSIO_OFF_T ioctx_offset;                          /* file offset */
     ssize_t ioctx_cc;                                   /* rtn char count */
     int ioctx_errno;                                    /* error number */
     void    (*ioctx_cb)(void *);                        /* callback */

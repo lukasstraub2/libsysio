@@ -41,6 +41,10 @@
  * lee@sandia.gov
  */
 
+#ifdef _HAVE_STATVFS
+
+#if !(defined(BSD) || defined(REDSTORM))
+
 #include <unistd.h>
 #include <errno.h>
 #include <assert.h>
@@ -136,3 +140,5 @@ err:
 out:
 	return err;
 }
+#endif /* if !(defined(BSD) || defined(REDSTORM)) */
+#endif /* defined(_HAVE_STATVFS) */

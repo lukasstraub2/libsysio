@@ -6,6 +6,7 @@
 #
 
 use strict;
+use Cwd 'abs_path';	    
 
 my $alpha_arg = "";
 my $is_broke = 1; # Don't test certain areas known to not work on Cplant
@@ -14,27 +15,35 @@ if ((@ARGV > 0) && ($ARGV[0] eq "-alpha")) {
 } else {
     my $alpha_env = $ENV{"IS_ALPHA"};
     # If there is no command line arg, check the environment vars
-    if ($alpha_env eq "yes") {
+    if (defined($alpha_env) && ($alpha_env eq "yes")) {
 	$alpha_arg = "-alpha";
     }
 }
-
-# Will use this directory...
-system("mkdir -p ./tmp_dir");
 
 my $failures = 0;
 my $success = 0;
 # Get cwd..
 my $cwd = $ENV{PWD};
 
-# Get the sysio dir
-my $sysdir = $cwd;
-$sysdir =~ s/\/\w+$//;
+# Get tests directory
+my $testdir = $0;
+$testdir =~ s/\/\w+.pl$//;
+
 my $res;
+
+
+# Will use this directory...
+system("mkdir -p $cwd/tmp_dir");
+
+# Create a couple of files and subdirectories for use in the tests
+system("mkdir -p $cwd/tmp_dir/test1");
+system("mkdir -p $cwd/tmp_dir/test2");
+
+system("cp $testdir/helper.pm $cwd/tmp_dir/test1");
 
 if (($alpha_arg eq "") || ($is_broke == 0)) {
     # Test getdirentries
-    $res = `./test_list.pl $alpha_arg $sysdir`;
+    $res = `perl $testdir/test_list.pl $alpha_arg $cwd/tmp_dir`;
     chop($res);
     if ($res ne "list test successful") {
 	print "Basic getdirentries test failed with message: $res\n";
@@ -46,8 +55,9 @@ if (($alpha_arg eq "") || ($is_broke == 0)) {
 }
 
 # Test path
-my @resarr = `./test_path.pl $alpha_arg $sysdir $cwd $cwd/tmp_dir`;
-$res = $sysdir.": d\n";
+my $path1 = abs_path($testdir);
+my @resarr = `perl $testdir/test_path.pl $alpha_arg $path1 $cwd $cwd/tmp_dir`;
+$res = $path1.": d\n";
 if ($resarr[0] ne $res) {
     print "path test returned $resarr[0] instead of $res\n";
     $failures++;
@@ -70,7 +80,7 @@ if ($resarr[0] ne $res) {
 
 if (($alpha_arg eq "") || ($is_broke == 0)) {
     # Test mount
-    $res = `./test_list.pl $alpha_arg -m native:$sysdir $cwd/tmp_dir`;
+    $res = `perl $testdir/test_list.pl $alpha_arg -m native:$testdir $cwd/tmp_dir/test2`;
     chop($res);
     if ($res ne "list test successful") {
 	print "Mount test failed with message: $res\n";
@@ -80,20 +90,20 @@ if (($alpha_arg eq "") || ($is_broke == 0)) {
 	print "test_mount finished successfully\n";
     }
 
-    # Test getcwd
-    $res = `./test_getcwd.pl $alpha_arg $sysdir`;
-    chop($res);
-    if ($res ne "getcwd test successful") {
-	print "getcwd test failed with message: $res\n";
-	$failures++;
-    } else {
-	$success++;
-	print "test_getcwd finished successfully\n";
-    }
+}
+# Test getcwd
+$res = `perl $testdir/test_getcwd.pl $alpha_arg $cwd/tmp_dir/test1`;
+chop($res);
+if ($res ne "getcwd test successful") {
+    print "getcwd test failed with message: $res\n";
+    $failures++;
+} else {
+    $success++;
+    print "test_getcwd finished successfully\n";
 }
 
 # Test copy
-$res = `./test_copy.pl $alpha_arg $sysdir/README $cwd/tmp_dir/README`;
+$res = `perl $testdir/test_copy.pl $alpha_arg $cwd/tmp_dir/test1/helper.pm $cwd/tmp_dir/helper.pm`;
 chop($res);
 if ($res ne "copy test successful") {
   print "copy test failed with message: $res\n";
@@ -104,7 +114,7 @@ if ($res ne "copy test successful") {
 }
 
 # Test stats
-$res = `./test_stats.pl $alpha_arg $cwd/tmp_dir/README`;
+$res = `perl $testdir/test_stats.pl $alpha_arg $cwd/tmp_dir/helper.pm`;
 chop($res);
 if ($res ne "stat test successful") {
   print "stat test failed with message: $res\n";
@@ -115,7 +125,7 @@ if ($res ne "stat test successful") {
 }
 
 # Test stdfd
-$res = `./test_stdfd.pl $alpha_arg foo_dir`;
+$res = `perl $testdir/test_stdfd.pl $alpha_arg foo_dir`;
 chop($res);
 if ($res ne "test_stdfd successful") {
   print "stdfd test failed with message: $res\n";
@@ -128,6 +138,6 @@ if ($res ne "test_stdfd successful") {
 print "$failures tests failed and $success tests succeeded\n";
 
 # cleanup
-system(`rm -rf tmp_dir`);
+system(`rm -rf $cwd/tmp_dir`);
 
 exit $failures;

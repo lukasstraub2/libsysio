@@ -39,68 +39,68 @@ struct queue_t {
 
 struct cmd_t cmd_list[] = {
   {"alloc", get_buffer, usage_get_buffer},
-  {"chdir", do_chdir, usage_chdir},
-  {"chmod", do_chmod, usage_chmod},
-  {"chown", do_chown, usage_chown},
-  {"clear", do_clear, usage_clear},
-  {"close", do_close, usage_close},
+  {"chdir", test_do_chdir, usage_chdir},
+  {"chmod", test_do_chmod, usage_chmod},
+  {"chown", test_do_chown, usage_chown},
+  {"clear", test_do_clear, usage_clear},
+  {"close", test_do_close, usage_close},
   {"cmpstr", cmp_bufs, usage_cmpbufs},
-  {"creat", do_creat, usage_creat},
-  {"debug", do_setdebug, usage_setdebug},
-  {"dup", do_dup, usage_dup},
-  {"dup2", do_dup2, usage_dup2},
+  {"creat", test_do_creat, usage_creat},
+  {"debug", test_do_setdebug, usage_setdebug},
+  {"dup", test_do_dup, usage_dup},
+  {"dup2", test_do_dup2, usage_dup2},
   {"endian", get_endian, usage_endian},
-  {"exit", do_exit, usage_exit},
-  {"fcntl", do_fcntl, usage_fcntl},
-  {"fdatasync", do_fdatasync, usage_fdatasync},
-  {"fill", do_fillbuff, usage_do_fillbuff},
+  {"exit", test_do_exit, usage_exit},
+  {"fcntl", test_do_fcntl, usage_fcntl},
+  {"fdatasync", test_do_fdatasync, usage_fdatasync},
+  {"fill", test_do_fillbuff, usage_do_fillbuff},
   {"free", free_buffer, usage_free_buffer},
-  {"fstat", do_fstat, usage_fstat},
-  {"fstatvfs", do_fstatvfs, usage_fstatvfs},
-  {"fsync", do_fsync, usage_fsync},
-  {"ftruncate", do_ftruncate, usage_ftruncate},
-  {"getcwd", do_getcwd, usage_getcwd},
-  {"getdirentries", do_getdirentries, usage_getdirentries},
-  {"init", do_init, usage_init},
-  {"ioctl", do_ioctl, usage_ioctl},
-  {"iodone", do_iodone, usage_iodone},
-  {"iowait", do_iowait, usage_iowait},
-  {"ipread", do_ipread, usage_ipread},
-  {"ipreadv", do_ipreadv, usage_ipreadv},
-  {"ipwrite", do_ipwrite, usage_ipwrite},
-  {"ipwritev", do_ipwritev, usage_ipwritev},
-  {"iread", do_iread, usage_iread},
-  {"ireadv", do_ireadv, usage_ireadv},
-  {"iwrite", do_iwrite, usage_iwrite},
-  {"iwritev", do_iwritev, usage_iwritev},
-  {"list", do_list, usage_list},
-  {"lseek", do_lseek, usage_lseek},
-  {"lstat", do_lstat, usage_lstat},
-  {"mkdir", do_mkdir, usage_mkdir},
-  {"mknod", do_mknod, usage_mknod},
-  {"mount", do_mount, usage_mount},
-  {"open", do_open, usage_open},
-  {"printbuf", do_printbuf, usage_do_printbuf},
-  {"printline", do_printline, usage_printline},
-  {"pread", do_pread, usage_pread},
-  {"preadv", do_preadv, usage_preadv},
-  {"pwritev", do_pwritev, usage_pwritev},
-  {"pwrite", do_pwrite, usage_pwrite},
-  {"quit", do_exit, usage_exit},
-  {"read", do_read, usage_read},
-  {"readv", do_readv, usage_readv},
-  {"rmdir", do_rmdir, usage_rmdir},
+  {"fstat", test_do_fstat, usage_fstat},
+  {"fstatvfs", test_do_fstatvfs, usage_fstatvfs},
+  {"fsync", test_do_fsync, usage_fsync},
+  {"ftruncate", test_do_ftruncate, usage_ftruncate},
+  {"getcwd", test_do_getcwd, usage_getcwd},
+  {"getdirentries", test_do_getdirentries, usage_getdirentries},
+  {"init", test_do_init, usage_init},
+  {"ioctl", test_do_ioctl, usage_ioctl},
+  {"iodone", test_do_iodone, usage_iodone},
+  {"iowait", test_do_iowait, usage_iowait},
+  {"ipread", test_do_ipread, usage_ipread},
+  {"ipreadv", test_do_ipreadv, usage_ipreadv},
+  {"ipwrite", test_do_ipwrite, usage_ipwrite},
+  {"ipwritev", test_do_ipwritev, usage_ipwritev},
+  {"iread", test_do_iread, usage_iread},
+  {"ireadv", test_do_ireadv, usage_ireadv},
+  {"iwrite", test_do_iwrite, usage_iwrite},
+  {"iwritev", test_do_iwritev, usage_iwritev},
+  {"list", test_do_list, usage_list},
+  {"lseek", test_do_lseek, usage_lseek},
+  {"lstat", test_do_lstat, usage_lstat},
+  {"mkdir", test_do_mkdir, usage_mkdir},
+  {"mknod", test_do_mknod, usage_mknod},
+  {"mount", test_do_mount, usage_mount},
+  {"open", test_do_open, usage_open},
+  {"printbuf", test_do_printbuf, usage_do_printbuf},
+  {"printline", test_do_printline, usage_printline},
+  {"pread", test_do_pread, usage_pread},
+  {"preadv", test_do_preadv, usage_preadv},
+  {"pwritev", test_do_pwritev, usage_pwritev},
+  {"pwrite", test_do_pwrite, usage_pwrite},
+  {"quit", test_do_exit, usage_exit},
+  {"read", test_do_read, usage_read},
+  {"readv", test_do_readv, usage_readv},
+  {"rmdir", test_do_rmdir, usage_rmdir},
   {"sizeof", get_sizeof, usage_sizeof},
-  /*  {"setoutput", do_setoutput, usage_setoutput}, */
-  {"stat", do_stat, usage_stat},
-  {"statvfs", do_statvfs, usage_statvfs},
-  {"symlink", do_symlink, usage_symlink},
-  {"truncate", do_truncate, usage_truncate},
-  {"umask", do_umask, usage_umask},
-  {"umount", do_umount, usage_umount},
-  {"unlink", do_unlink, usage_unlink},
-  {"write", do_write, usage_write},
-  {"writev", do_writev, usage_writev},
+  /*  {"setoutput", test_do_setoutput, usage_setoutput}, */
+  {"stat", test_do_stat, usage_stat},
+  {"statvfs", test_do_statvfs, usage_statvfs},
+  {"symlink", test_do_symlink, usage_symlink},
+  {"truncate", test_do_truncate, usage_truncate},
+  {"umask", test_do_umask, usage_umask},
+  {"umount", test_do_umount, usage_umount},
+  {"unlink", test_do_unlink, usage_unlink},
+  {"write", test_do_write, usage_write},
+  {"writev", test_do_writev, usage_writev},
   {NULL, NULL, NULL}
 };
 
@@ -120,8 +120,8 @@ void * alloc_buff32(unsigned int size, int align)
   long buf_ptr;
   int err;
   /*
-  if ((err = posix_memalign(&buf, align, size)) != 0) {
-    perror("posix_memalign");
+  if ((err = memalign(&buf, align, size)) != 0) {
+    perror("memalign");
     return 0;
   }
   */
@@ -145,7 +145,7 @@ long alloc_buff64(unsigned int size, int align)
   char * buf;
   long ret_value;
 
-  if (posix_memalign((void **)&buf, align, size))
+  if (memalign((void **)&buf, align, size))
     return 0;
 
   ret_value = (long)buf;
@@ -720,8 +720,12 @@ char *getline(char *prompt)
   line = malloc(MAX_LINE);
   if ((do_prompt) && (infp == stdin)) 
     printf(prompt);
- 
+
+  /*
+  fprintf(stderr, "getline: errno %x\n", errno); 
   fseek(infp, 0, SEEK_CUR);
+  fprintf(stderr, "getline: errno %x\n", errno); 
+  */
   do {
     /* If we get an end of file, just wait */
     if (feof(infp)) {
@@ -817,6 +821,7 @@ int main(int argc, char *argv[])
 
   do_prompt = 1;
 
+  errno = 0;
   /* Get the input/output streams */
   for (i = 1; i < argc; i++) {
     if (!strcmp(argv[i], "--input")) {
@@ -869,6 +874,7 @@ int main(int argc, char *argv[])
   next = 0;
   while (1) {
     bzero(output, 4096);
+
     input = getline("> ");
     cmd = malloc(MAX_COMMAND * sizeof(char *));
     count = orig_count = parser(input, cmd);
@@ -892,6 +898,7 @@ int main(int argc, char *argv[])
 	err = run_cmd(tree);
 	store_result((char *)(&cmd[0][1]), last_ret_val);
       } else {
+	
 	tree = build_tree(cmd, &count, 0);
 	err = run_cmd(tree);
       }

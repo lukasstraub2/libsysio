@@ -44,6 +44,7 @@ int initilize_sysio(char *root_driver, char *root_path, int mntflgs)
    * source directory.
    */
   err = drv_init_all();
+  DBG(5, sprintf(output, "%sdrv_init_all: err %d\n", output, err));
   if (err) {
     my_errno = err;
     my_perror("drv_init_all");
@@ -51,6 +52,7 @@ int initilize_sysio(char *root_driver, char *root_path, int mntflgs)
     return SUCCESS;
   }
   err = _sysio_mount_root(root_path, root_driver, mntflgs, NULL);
+  DBG(5, sprintf(output, "%ssysio_mount_root: err %d\n", output, err));
   if (err) {
     my_errno = errno;
     my_perror("_sysio_mount_root");
@@ -70,11 +72,13 @@ int initilize_sysio(char *root_driver, char *root_path, int mntflgs)
     strcpy(wd, "/");
   }
   if (chdir(wd) != 0) {
+    DBG(5, sprintf(output, "%schdir: errno %d\n", output, errno));
     my_perror(wd);
     my_errno = errno;
     last_ret_val = errno;
     return SUCCESS;
   }
+
   DBG(3, sprintf(output, "Your current working directory is %s\n", wd));
   last_ret_val = 0;
   return SUCCESS;
@@ -551,10 +555,10 @@ int sysio_chown(char *new_id, char *file)
 
 int sysio_open(char *path, int flags)
 {
-  DBG(4, sprintf(output, "Opening file %s with flags %x\n",
-		 path, flags));
   last_ret_val = open(path, flags);
   my_errno = errno;
+  DBG(3, sprintf(output, "Returning with errno set to %s (ret val is %d)\n", 
+		 strerror(my_errno), last_ret_val));
   return SUCCESS;
 }
 
@@ -574,6 +578,7 @@ int sysio_open3(char *path, int flags, char *mode_arg)
   
   last_ret_val = open(path, flags, mode);
   my_errno = errno;
+  
   return SUCCESS;
 }
 
@@ -824,7 +829,11 @@ void print_statvfs(struct statvfs *st)
   DBG(3, sprintf(output, "%s  f_ffree: %x\n", output, (unsigned int) st->f_ffree));
   DBG(3, sprintf(output, "%s  f_favail: %x\n", output, (unsigned int) st->f_favail));
   DBG(3, sprintf(output, "%s  f_files: %x\n", output, (unsigned int) st->f_files));
-  DBG(3, sprintf(output, "%s  f_fsid: %x\n", output, (unsigned int) st->f_fsid));
+#if (__GLIBC__  == 2 && __GLIBC_MINOR__ == 1)
+  DBG(3, sprintf(output, "%s  f_fsid: %x\n", output, (unsigned int) st->f_fsid.__val[1]));
+#else
+ DBG(3, sprintf(output, "%s  f_fsid: %x\n", output, (unsigned int) st->f_fsid));
+#endif
   DBG(3, sprintf(output, "%s  f_flag: %x\n", output, (unsigned int) st->f_flag));
   DBG(3, sprintf(output, "%s  f_fnamemax: %x\n", output, (unsigned int) st->f_namemax));
 }

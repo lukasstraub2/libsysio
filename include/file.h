@@ -52,7 +52,7 @@
  */
 struct file {
 	struct inode *f_ino;				/* path node */
-	off64_t	f_pos;					/* current stream pos */
+	_SYSIO_OFF_T f_pos;				/* current stream pos */
 	unsigned f_ref;					/* ref count */
 	int	f_flags;				/* open/fcntl flags */
 };

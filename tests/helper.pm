@@ -7,7 +7,7 @@
 
 package helper;
 use strict;
-use Fcntl ':mode';
+use POSIX;
 
 BEGIN{}
 

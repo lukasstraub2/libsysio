@@ -41,6 +41,8 @@
  * lee@sandia.gov
  */
 
+#ifdef _LARGFILE64_SOURCE
+
 #include <errno.h>
 #include <assert.h>
 #include <sys/types.h>
@@ -164,3 +166,4 @@ lstat64(const char *filename, struct stat64 *buf)
 
 	return __lxstat64(_STAT_VER, filename, buf);
 }
+#endif /* !_LARGEFILE64_SOURCE */

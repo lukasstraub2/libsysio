@@ -84,7 +84,7 @@ extern const struct inode_ops _sysio_nodev_ops;
 	(ssize_t (*)(struct inode *, \
 		     char *, \
 		     size_t , \
-		     off64_t *))_sysio_dev_illop
+		     _SYSIO_OFF_T *))_sysio_dev_illop
 #define _sysio_nodev_inop_mkdir \
 	(int (*)(struct pnode *, \
 		 mode_t))_sysio_dev_illop
@@ -135,10 +135,12 @@ extern const struct inode_ops _sysio_nodev_ops;
 	(int (*)(struct pnode *, \
 		 mode_t, \
 		 dev_t))_sysio_dev_illop
+#ifdef _HAVE_STATVFS
 #define _sysio_nodev_inop_statvfs \
 	(int (*)(struct pnode *, \
 		 struct inode *, \
 		 struct intnl_statvfs *))_sysio_dev_illop
+#endif
 #define _sysio_nodev_inop_gone \
 	(void (*)(struct inode *ino))_sysio_dev_noop
 

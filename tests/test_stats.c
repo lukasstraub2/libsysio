@@ -46,13 +46,17 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
+#ifndef REDSTORM
 #include <getopt.h>
+#endif
 #include <errno.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <sys/queue.h>
+#ifdef notdef
 #include <sys/statvfs.h>
+#endif
 
 #include "sysio.h"
 #include "mount.h"
@@ -72,6 +76,14 @@ unsigned mntflgs = 0;
 void	usage(void);
 void	do_stats(const char *path);
 
+#ifdef AUTOMOUNT_FILE_NAME
+#define EXTRA_AUTOMOUNT_OPT	"a"
+#else
+#define EXTRA_AUTOMOUNT_OPT
+#endif
+
+const char *opts = EXTRA_AUTOMOUNT_OPT "m:r:";
+
 int
 main(int argc, char * const argv[])
 {
@@ -81,7 +93,7 @@ main(int argc, char * const argv[])
 	/*
 	 * Parse command-line args.
 	 */
-	while ((i = getopt(argc, argv, "i:m:")) != -1)
+	while ((i = getopt(argc, argv, opts)) != -1)
 		switch (i) {
 
 #ifdef AUTOMOUNT_FILE_NAME
@@ -147,7 +159,9 @@ do_stats(const char *path)
 	int	fd;
 	int	err;
 	struct stat stbuf1, stbuf2;
+#ifdef  notdef
 	struct statvfs stvfsbuf1, stvfsbuf2;
+#endif
 
 	fd = open(path, O_RDONLY);
 	if (fd < 0) {
@@ -157,10 +171,12 @@ do_stats(const char *path)
 	err = fstat(fd, &stbuf1);
 	if (!err)
 		err = stat(path, &stbuf2);
+#ifdef notdef
 	if (!err)
 		err = fstatvfs(fd, &stvfsbuf1);
 	if (!err)
 		err = statvfs(path, &stvfsbuf1);
+#endif
 	if (err) {
 		perror(path);
 		goto out;
@@ -170,9 +186,11 @@ do_stats(const char *path)
 		(void )fprintf(stderr, "%s: [f]stat info mismatch\n", path);
 		goto out;
 	}
+#ifdef notdef
 	if (stvfsbuf1.f_fsid != stvfsbuf2.f_fsid) {
 		(void )fprintf(stderr, "%s: [f]statvfs info mismatch\n", path);
 	}
+#endif
 	printf("%s:"
 	       " dev %lu,"
 	       " ino %lu,"

@@ -62,7 +62,11 @@
 #undef __xstat
 #undef __lxstat
 
-#if !(defined(__GNUC__) && __GNUC__ >= 2)
+#if !defined(_STAT_VER)
+#define _STAT_VER		0
+#endif
+
+#if 0 && !(defined(__GLIBC__) && __GLIBC__ >= 2)
 #warning Check assumptions here about stat/stat64 sizes and offsets
 #endif
 

@@ -118,6 +118,8 @@ _sysio_open(struct pnode *pno, int flags, mode_t mode)
 	return err;
 }
 
+#undef open
+
 int
 open(const char *path, int flags, ...)
 {
@@ -146,7 +148,12 @@ open(const char *path, int flags, ...)
 		 * Will need mode too.
 		 */
 		va_start(ap, flags);
-		mode = va_arg(ap, mode_t);
+		mode =
+#ifndef REDSTORM
+		    va_arg(ap, mode_t);
+#else
+		    va_arg(ap, int);
+#endif
 		va_end(ap);
 		mode &= ~_sysio_umask;			/* apply umask */
 

@@ -53,3 +53,14 @@ is required. They are not on a timer, unless the file system driver implements
 one for them. They just disappear as resource is needed elsewhere. As they
 were automatically mounted to begin with, they should re-establish as needed,
 transparently.
+
+REDSTORM
+--------
+
+The following works for me:
+
+#!/bin/sh
+
+export CFLAGS="-DREDSTORM -nostdinc -isystem /home/lee/REDSTORM/catamount/computeincs/i386 -isystem /home/lee/REDSTORM/catamount/include -g -W -Wall -ansi"
+
+sh configure --with-autmount=".mount" --with-native=yes --with-incore-yes --with-stdfd=yes --with-tests=yes

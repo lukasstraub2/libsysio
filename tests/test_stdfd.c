@@ -49,7 +49,9 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <string.h>
+#ifndef REDSTORM
 #include <getopt.h>
+#endif
 #include <errno.h>
 #include <assert.h>
 #include <sys/queue.h>

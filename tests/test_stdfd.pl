@@ -7,6 +7,8 @@
 use IPC::Open2;
 
 use strict;
+use FindBin;
+use lib "$FindBin::Bin";
 use helper;
 
 sub usage
@@ -104,12 +106,16 @@ sub do_mknod
 sub process_cmd
 {
   my ($dirname, $do_print, $is_alpha) = @_;
-  
+ 
+# Get tests directory
+my $testdir = $0;
+$testdir =~ s/\/\w+.pl$//;
+ 
   eval {
       if ($is_alpha == 1) {
-	  open2(\*OUTFILE, \*CMDFILE, "yod -sz 1 -quiet -batch ./test_driver --np");
+	  open2(\*OUTFILE, \*CMDFILE, "yod -sz 1 -quiet -batch $testdir/test_driver --np");
       } else {
-	  open2(\*OUTFILE, \*CMDFILE, "./test_driver --np");
+	  open2(\*OUTFILE, \*CMDFILE, "$testdir/test_driver --np");
       }
   };
 
@@ -126,17 +132,16 @@ sub process_cmd
   my $cmdfh = \*CMDFILE;
 
   if ($is_alpha == 0) {
-    helper::send_cmd($cmdfh, $outfh, "init", "CALL init incore ".'"0777+0+0"'." 0\n");
-
+      helper::send_cmd($cmdfh, $outfh, "init", "CALL init incore ".'"0777+0+0"'." 0\n");
+      helper::verify_cmd($cmdfh, $outfh, "init incore");
   }
 
-  my $start = 0;
 
   # Get a stat buffer
   my $cmd = '$buf = ALLOC ( $size = CALL sizeof stat )'."\n";
   helper::send_cmd($cmdfh, $outfh, "alloc", $cmd);
 
-
+  if ($is_alpha == 0) {
   # Make the test directory
   $cmd = "CALL mkdir $dirname 0777\n";
   helper::send_cmd($cmdfh, $outfh, "mkdir", $cmd);
@@ -158,7 +163,7 @@ sub process_cmd
   do_open($cmdfh, $outfh, "stdin", "O_RDONLY", 0);
   do_open($cmdfh, $outfh, "stdout", "O_WRONLY", 1);
   do_open($cmdfh, $outfh, "stderr", "O_WRONLY", 2);
-  
+ } 
   #helper::send_cmd($cmdfh, $outfh, "debug", "CALL debug 5\n");
 
   # Read from stdin, write to stdout and stderr

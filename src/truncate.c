@@ -53,11 +53,13 @@
 #include "inode.h"
 #include "file.h"
 
+#include "sysio-symbols.h"
+
 /*
  * Truncate file, given path (alias) or index node.
  */
 static int
-do_truncate(struct pnode *pno, struct inode *ino, off_t length)
+do_truncate(struct pnode *pno, struct inode *ino, _SYSIO_OFF_T length)
 {
 	struct intnl_stat stbuf;
 	unsigned mask;
@@ -75,8 +77,8 @@ do_truncate(struct pnode *pno, struct inode *ino, off_t length)
 	return _sysio_setattr(pno, ino, mask, &stbuf);
 }
 
-int
-truncate(const char *path, off_t length)
+static int
+_truncate(const char *path, _SYSIO_OFF_T length)
 {
 	int	err;
 	struct pnode *pno;
@@ -95,8 +97,24 @@ out:
 	return err;
 }
 
+#if _LARGEFILE64_SOURCE
+#undef truncate64
+sysio_sym_weak_alias(_truncate, truncate64)
+
+#undef truncate
 int
-ftruncate(int fd, off_t length)
+truncate(const char *path, off_t length)
+{
+
+	return _truncate(path, length);
+}
+#else
+#undef truncate
+sysio_sym_weak_alias(_truncate, truncate)
+#endif
+
+static int
+_ftruncate(int fd, _SYSIO_OFF_T length)
 {
 	int	err;
 	struct file *fil;
@@ -115,3 +133,19 @@ out:
 	}
 	return err;
 }
+
+#if _LARGEFILE64_SOURCE
+#undef ftruncate64
+sysio_sym_weak_alias(_ftruncate, ftruncate64)
+
+#undef ftruncate
+int
+ftruncate(int fd, off_t length)
+{
+
+	return _ftruncate(fd, length);
+}
+#else
+#undef ftruncate
+sysio_sym_weak_alias(_ftruncate, ftruncate)
+#endif

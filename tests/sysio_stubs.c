@@ -22,7 +22,7 @@
  * ################################################
  */
 
-int do_setdebug(int argc, char **argv) 
+int test_do_setdebug(int argc, char **argv) 
 {
   int level;
 
@@ -43,7 +43,7 @@ int do_setdebug(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_printline(int argc, char **argv) 
+int test_do_printline(int argc, char **argv) 
 {
   int on;
 
@@ -64,7 +64,7 @@ int do_printline(int argc, char **argv)
 }
 
 /*
-int do_setoutput(int argc, char **argv)
+int test_do_setoutput(int argc, char **argv)
 {
   FILE *newfp;
 
@@ -88,7 +88,7 @@ int do_setoutput(int argc, char **argv)
 */
 
 
-int do_fillbuff(int argc, char **argv) 
+int test_do_fillbuff(int argc, char **argv) 
 {
   char *typestr, *buf;
   void *valptr;
@@ -209,7 +209,7 @@ void print_partial(char *buf, int offset, int len, int type)
   }
 }
       
-int do_printbuf(int argc, char **argv)
+int test_do_printbuf(int argc, char **argv)
 {
   int index, i, type, offset, len;
   struct buf_t *buf_st;
@@ -288,10 +288,10 @@ int do_printbuf(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_mount(int argc, char **argv) 
+int test_do_mount(int argc, char **argv) 
 {
   if (argc != 2) {
-    DBG(2, fprintf(outfp, "Invalid number of args (%d) for do_mount\n",
+    DBG(2, fprintf(outfp, "Invalid number of args (%d) for test_do_mount\n",
 		   argc));
     return INVALID_ARGS;
   }
@@ -304,7 +304,7 @@ int do_mount(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_clear(int argc, char **argv) 
+int test_do_clear(int argc, char **argv) 
 {
   int index;
   struct buf_t *buf;
@@ -326,7 +326,7 @@ int do_clear(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_list(int argc, char **argv) 
+int test_do_list(int argc, char **argv) 
 {
   char *buf;
 
@@ -336,7 +336,7 @@ int do_list(int argc, char **argv)
     return INVALID_ARGS;
   }
 
-  DBG(5,fprintf(outfp, "In do_list with args %p\n", argv));
+  DBG(5,fprintf(outfp, "In test_do_list with args %p\n", argv));
   if (!argv) {
     buf = getcwd(NULL, 0);
     DBG(4, fprintf(outfp, "Calling list with dir of %s\n", buf));
@@ -354,44 +354,44 @@ int do_list(int argc, char **argv)
  * Initlizes sysio library.  Will use default initlization
  * unless arguments are given
  */
-int do_init(int argc, char **argv) 
+int test_do_init(int argc, char **argv) 
 {
-   if (argc > 0) {
-     char *rdriver;
-     char *mpath;
-     int mflags, rsize, msize;
-     if (argc != 3) {
-       DBG(2, fprintf(outfp, "Invalid number of args (%d) for init\n",
-		      argc));
-       return INVALID_ARGS;
-     } 
+  if (argc > 0) {
+    char *rdriver;
+    char *mpath;
+    int mflags, rsize, msize;
+    if (argc != 3) {
+      DBG(2, fprintf(outfp, "Invalid number of args (%d) for init\n",
+		     argc));
+      return INVALID_ARGS;
+    } 
 
-     rdriver = get_str(argv[0]);
-     rsize = strlen(rdriver)+1;
-     if (rsize > 75) {
-       DBG(2, fprintf(outfp, "%s too long for root driver\n", rdriver));
-       return INVALID_ARGS;
-     }
-     bzero(root_driver, 75);
-     memcpy(root_driver, rdriver, rsize);
-
-     mpath = get_str(argv[1]);
-     msize = strlen(mpath)+1;
-     if (msize > 250) {
-       DBG(2, fprintf(outfp, "%s too long for mount path\n", mpath));
-       return INVALID_ARGS;
-     }
-     bzero(mntpath, 250);
-     memcpy(mntpath, mpath, msize);
-
-     mflags = get_obj(argv[2]);
-     if (mflags == -1) {
-       DBG(2, fprintf(outfp, "Invalid flags argument %s\n", argv[2]));
-       return INVALID_ARGS;
-     } 
-   }
-     
-  DBG(5, fprintf(outfp, "In do_init\n"));
+    rdriver = get_str(argv[0]);
+    rsize = strlen(rdriver)+1;
+    if (rsize > 75) {
+      DBG(2, fprintf(outfp, "%s too long for root driver\n", rdriver));
+      return INVALID_ARGS;
+    }
+    bzero(root_driver, 75);
+    memcpy(root_driver, rdriver, rsize);
+    
+    mpath = get_str(argv[1]);
+    msize = strlen(mpath)+1;
+    if (msize > 250) {
+      DBG(2, fprintf(outfp, "%s too long for mount path\n", mpath));
+      return INVALID_ARGS;
+    }
+    bzero(mntpath, 250);
+    memcpy(mntpath, mpath, msize);
+    
+    mflags = get_obj(argv[2]);
+    if (mflags == -1) {
+      DBG(2, fprintf(outfp, "Invalid flags argument %s\n", argv[2]));
+      return INVALID_ARGS;
+    } 
+  }
+  
+  DBG(5, fprintf(outfp, "In test_do_init\n"));
   last_type = SINT;
   DBG(3, fprintf(outfp, "Using driver %s, path %s, flags %x\n",
 		 root_driver, mntpath, mntflgs));
@@ -408,7 +408,7 @@ int get_endian(int argc, char **argv)
   int x = 1;
   
   if ((argc) || (argv)) {
-    DBG(2, fprintf(outfp, "Expected no args for do_endian\n"));
+    DBG(2, fprintf(outfp, "Expected no args for test_do_endian\n"));
     return INVALID_ARGS;
   }
 
@@ -460,7 +460,7 @@ int get_sizeof(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_exit(int argc, char **argv) 
+int test_do_exit(int argc, char **argv) 
 {
   int val = 0;
 
@@ -582,7 +582,7 @@ int cmp_bufs(int argc, char **argv)
   return res;
 }
 
-int do_chdir(int argc, char **argv) 
+int test_do_chdir(int argc, char **argv) 
 {
   if (argc != 1) {
     DBG(2, fprintf(outfp, "Number of args (%d) invalid for chdir\n",
@@ -594,7 +594,7 @@ int do_chdir(int argc, char **argv)
 }
 
 
-int do_chmod(int argc, char **argv) 
+int test_do_chmod(int argc, char **argv) 
 {
   if (argc != 2) {
     DBG(2, fprintf(outfp, "Number of args (%d) invalid for chmod\n",
@@ -605,7 +605,7 @@ int do_chmod(int argc, char **argv)
   return sysio_chmod(argv[0], argv[1]);
 }
 
-int do_chown(int argc, char **argv) 
+int test_do_chown(int argc, char **argv) 
 {
   if (argc != 2) {
     DBG(2, fprintf(outfp, "Number of args (%d) invalid for chown\n",
@@ -616,7 +616,7 @@ int do_chown(int argc, char **argv)
   return sysio_chown(argv[0], argv[1]);
 }
 
-int do_open(int argc, char **argv) 
+int test_do_open(int argc, char **argv) 
 { 
   char *name = argv[0];
   int flags = O_RDWR;
@@ -649,7 +649,7 @@ int do_open(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_close(int argc, char **argv) 
+int test_do_close(int argc, char **argv) 
 {
   int fd;
   char *name = argv[0];
@@ -675,7 +675,7 @@ int do_close(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_dup(int argc, char **argv) 
+int test_do_dup(int argc, char **argv) 
 {
   int fd;
   char *var_name = argv[0];
@@ -700,7 +700,7 @@ int do_dup(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_dup2(int argc, char **argv) 
+int test_do_dup2(int argc, char **argv) 
 {
   int fd1, fd2;
   char *var_name1 = argv[0];
@@ -770,7 +770,7 @@ struct cmd_map* get_cmd(char *cmd_name, int argc)
   return NULL;
 }
 
-int do_fcntl(int argc, char **argv)
+int test_do_fcntl(int argc, char **argv)
 {
   
   struct cmd_map *cmd;
@@ -806,7 +806,7 @@ int do_fcntl(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_fstat(int argc, char **argv)
+int test_do_fstat(int argc, char **argv)
 {
   int fd, index;
   void *buf;
@@ -841,7 +841,7 @@ int do_fstat(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_lstat(int argc, char **argv)
+int test_do_lstat(int argc, char **argv)
 {
   char *name = argv[0];
   int index;
@@ -866,7 +866,7 @@ int do_lstat(int argc, char **argv)
   return sysio_lstat(name, buf);
 }
 
-int do_fsync(int argc, char **argv)
+int test_do_fsync(int argc, char **argv)
 {
   int fd;
 
@@ -892,7 +892,7 @@ int do_fsync(int argc, char **argv)
 }
 
 
-int do_fdatasync(int argc, char **argv)
+int test_do_fdatasync(int argc, char **argv)
 {
   int fd;
 
@@ -918,7 +918,7 @@ int do_fdatasync(int argc, char **argv)
 }
 
 
-int do_ftruncate(int argc, char **argv)
+int test_do_ftruncate(int argc, char **argv)
 {
   int fd;
   off_t length;
@@ -948,7 +948,7 @@ int do_ftruncate(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_getcwd(int argc, char **argv)
+int test_do_getcwd(int argc, char **argv)
 {
   char *buf;
   int size, index;
@@ -985,7 +985,7 @@ int do_getcwd(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_lseek(int argc, char **argv)
+int test_do_lseek(int argc, char **argv)
 {
   int fd, whence;
   off_t offset;
@@ -1021,7 +1021,7 @@ int do_lseek(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_getdirentries(int argc, char **argv) 
+int test_do_getdirentries(int argc, char **argv) 
 {
   int fd, nbytes;
   int bufindex;
@@ -1084,7 +1084,7 @@ int do_getdirentries(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_mkdir(int argc, char **argv)
+int test_do_mkdir(int argc, char **argv)
 {
   if (argc !=2) {
     DBG(2, fprintf(outfp, "Invalid number of arguments (%d) to mkdir\n", argc));
@@ -1095,7 +1095,7 @@ int do_mkdir(int argc, char **argv)
   return sysio_mkdir(argv[0], argv[1]);
 }
 
-int do_creat(int argc, char **argv)
+int test_do_creat(int argc, char **argv)
 {
   if (argc !=2) {
     DBG(2, fprintf(outfp, "Invalid number of arguments (%d) to creat\n", argc));
@@ -1106,7 +1106,7 @@ int do_creat(int argc, char **argv)
   return sysio_creat(argv[0], argv[1]);
 }
 
-int do_stat(int argc, char **argv)
+int test_do_stat(int argc, char **argv)
 {
   int index;
   void *buf;
@@ -1132,7 +1132,7 @@ int do_stat(int argc, char **argv)
   return sysio_stat(str, buf);
 }
 
-int do_statvfs(int argc, char **argv)
+int test_do_statvfs(int argc, char **argv)
 {
   int index;
   void *buf;
@@ -1156,7 +1156,7 @@ int do_statvfs(int argc, char **argv)
   return sysio_statvfs(argv[0], buf);
 }
 
-int do_fstatvfs(int argc, char **argv)
+int test_do_fstatvfs(int argc, char **argv)
 {
   int index, fd;
   void *buf;
@@ -1188,7 +1188,7 @@ int do_fstatvfs(int argc, char **argv)
   return sysio_fstatvfs(fd, buf);
 }
 
-int do_truncate(int argc, char **argv)
+int test_do_truncate(int argc, char **argv)
 {
   off_t length;
 
@@ -1208,7 +1208,7 @@ int do_truncate(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_rmdir(int argc, char **argv)
+int test_do_rmdir(int argc, char **argv)
 {
 
   if (argc != 1) {
@@ -1225,7 +1225,7 @@ int do_rmdir(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_symlink(int argc, char **argv)
+int test_do_symlink(int argc, char **argv)
 {
   if (argc != 2) {
     DBG(2, fprintf(outfp, "Invalid number of arguments (%d) to symlink\n", argc));
@@ -1279,7 +1279,7 @@ int get_ioctl_cmd(char *cmd)
   return -1;
 }
 
-int do_ioctl(int argc, char **argv)
+int test_do_ioctl(int argc, char **argv)
 {
   int fd, cmd;
 
@@ -1312,7 +1312,7 @@ int do_ioctl(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_unlink(int argc, char **argv)
+int test_do_unlink(int argc, char **argv)
 {
   if (argc != 1) {
     DBG(2, fprintf(outfp, "Invalid number of arguments (%d) to unlink\n", argc));
@@ -1330,7 +1330,7 @@ int do_unlink(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_umask(int argc, char **argv)
+int test_do_umask(int argc, char **argv)
 {
   mode_t old_mask;
 
@@ -1347,7 +1347,7 @@ int do_umask(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_iowait(int argc, char **argv)
+int test_do_iowait(int argc, char **argv)
 {
   int err;
   ioid_t ioid;
@@ -1375,7 +1375,7 @@ int do_iowait(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_iodone(int argc, char **argv)
+int test_do_iodone(int argc, char **argv)
 {
   int err;
   ioid_t ioid;
@@ -1403,7 +1403,7 @@ int do_iodone(int argc, char **argv)
 
 }
 
-int do_ipread(int argc, char **argv) 
+int test_do_ipread(int argc, char **argv) 
 {
   int fd, index, count, offset;
   char *buf;
@@ -1449,7 +1449,7 @@ int do_ipread(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_iread(int argc, char **argv) 
+int test_do_iread(int argc, char **argv) 
 {
   int fd, index, count;
   char *buf;
@@ -1490,7 +1490,7 @@ int do_iread(int argc, char **argv)
 }
 
 
-int do_ipreadv(int argc, char **argv)
+int test_do_ipreadv(int argc, char **argv)
 {
   int fd, count, index;
   off_t offset;
@@ -1545,7 +1545,7 @@ int do_ipreadv(int argc, char **argv)
 }
 
 
-int do_preadv(int argc, char **argv)
+int test_do_preadv(int argc, char **argv)
 {
   int fd, count, index;
   off_t offset;
@@ -1600,7 +1600,7 @@ int do_preadv(int argc, char **argv)
 }
 
 
-int do_pread(int argc, char **argv)
+int test_do_pread(int argc, char **argv)
 {
   int fd, count, index, numbytes, offset;
   char *buf;
@@ -1653,7 +1653,7 @@ int do_pread(int argc, char **argv)
 }
 
 
-int do_ireadv(int argc, char **argv)
+int test_do_ireadv(int argc, char **argv)
 {
   int fd, count, index;
   char *buf;
@@ -1700,7 +1700,7 @@ int do_ireadv(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_readv(int argc, char **argv)
+int test_do_readv(int argc, char **argv)
 {
   int fd, count, index;
   char *buf;
@@ -1747,7 +1747,7 @@ int do_readv(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_read(int argc, char **argv)
+int test_do_read(int argc, char **argv)
 {
   int fd, count, index, numbytes=0;
   char *buf;
@@ -1800,7 +1800,7 @@ int do_read(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_ipwritev(int argc, char **argv)
+int test_do_ipwritev(int argc, char **argv)
 {
   int fd, count, index, offset;
   char *buf;
@@ -1854,7 +1854,7 @@ int do_ipwritev(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_ipwrite(int argc, char **argv)
+int test_do_ipwrite(int argc, char **argv)
 {
   int fd, count, index, offset;
   char *buf;
@@ -1901,7 +1901,7 @@ int do_ipwrite(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_pwritev(int argc, char **argv)
+int test_do_pwritev(int argc, char **argv)
 {
   int fd, count, index, offset;
   char *buf;
@@ -1956,7 +1956,7 @@ int do_pwritev(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_pwrite(int argc, char **argv)
+int test_do_pwrite(int argc, char **argv)
 {
   int fd, count, index, offset;
   char *buf;
@@ -2004,7 +2004,7 @@ int do_pwrite(int argc, char **argv)
 }
 
 
-int do_iwritev(int argc, char **argv)
+int test_do_iwritev(int argc, char **argv)
 {
   int fd, count, index;
   char *buf;
@@ -2051,7 +2051,7 @@ int do_iwritev(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_iwrite(int argc, char **argv)
+int test_do_iwrite(int argc, char **argv)
 {
   int fd, count, index;
   char *buf;
@@ -2093,7 +2093,7 @@ int do_iwrite(int argc, char **argv)
 }
 
 
-int do_write(int argc, char **argv)
+int test_do_write(int argc, char **argv)
 {
   int fd, count, index, err;
   char *buf;
@@ -2139,7 +2139,7 @@ int do_write(int argc, char **argv)
 }
 
 
-int do_writev(int argc, char **argv)
+int test_do_writev(int argc, char **argv)
 {
   int fd, count, index;
   char *buf;
@@ -2186,7 +2186,7 @@ int do_writev(int argc, char **argv)
   return SUCCESS;
 }
 
-int do_mknod(int argc, char **argv) 
+int test_do_mknod(int argc, char **argv) 
 {
   int dev;
 
@@ -2206,7 +2206,7 @@ int do_mknod(int argc, char **argv)
   return sysio_mknod(argv[0], argv[1], (dev_t) dev);
 }
 
-int do_umount(int argc, char **argv) 
+int test_do_umount(int argc, char **argv) 
 {
   int err;
 

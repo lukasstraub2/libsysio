@@ -62,6 +62,10 @@
 #undef mknod
 #undef __xmknod
 
+#if defined(BSD) || defined(REDSTORM)
+#define _MKNOD_VER	0
+#endif
+
 int
 __xmknod(int __ver, const char *path, mode_t mode, dev_t *dev)
 {

@@ -10,6 +10,9 @@
 use IPC::Open2;
 
 use strict;
+
+use FindBin;
+use lib "$FindBin::Bin";
 use helper;
 
 sub usage
@@ -124,12 +127,16 @@ sub process_cmd
   my ($mdir, $tdir, $do_mount, $is_alpha, $do_print) = @_;
   my $size = 8192;
   my $done_files = 0;
+
+# Get tests directory
+my $testdir = $0;
+$testdir =~ s/\/\w+.pl$//;
  
   eval {
       if ($is_alpha == 1) {
-	  open2(\*OUTFILE, \*CMDFILE, "yod -quiet -sz 1 ./test_driver --np");
+	  open2(\*OUTFILE, \*CMDFILE, "yod -quiet -sz 1 $testdir/test_driver --np");
       } else {
-	  open2(\*OUTFILE, \*CMDFILE, "./test_driver --np");
+	  open2(\*OUTFILE, \*CMDFILE, "$testdir/test_driver --np");
       }
   };
 

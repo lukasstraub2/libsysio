@@ -44,7 +44,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifndef REDSTORM
 #include <getopt.h>
+#else
+#include <unistd.h>
+#endif
 #include <errno.h>
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -203,10 +207,9 @@ listit(const char *path)
 	while ((cc = getdirentries(fd, (char *)buf, n, &base)) > 0) {
 		dp = buf;
 		while (cc > 0) {
-			(void )printf("\t%s: ino %llu off %llu type %u\n",
+			(void )printf("\t%s: ino %llu type %u\n",
 				      dp->d_name,
 				      (unsigned long long )dp->d_ino,
-				      (unsigned long long )dp->d_off,
 				      (int )dp->d_type);
 			cc -= dp->d_reclen;
 			dp = (void *)dp + dp->d_reclen;

@@ -3,7 +3,7 @@ AC_INIT(libsysio, 0.1)
 AC_CANONICAL_HOST
 
 case "$host_os" in
-  linux-gnu)
+  linux*)
 	;;
   *)
 	AC_MSG_WARN('***' ${host_os}: Unsupported OS target)
@@ -150,7 +150,7 @@ AC_TRY_COMPILE([
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <unistd.h>], [
-struct stat64 st64; printf("%u\n", sizeof(struct stat64));],
+struct stat64 st64;],
 sysio_largefile64_source_required=no,
 sysio_largefile64_source_required=maybe)
 if test x$sysio_largefile64_source_required = xmaybe; then
@@ -159,7 +159,7 @@ if test x$sysio_largefile64_source_required = xmaybe; then
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <unistd.h>], [
-int i; i = 0;],
+struct stat64 st64;],
 		       sysio_largefile64_source_required=yes,
 		       sysio_largefile64_source_required=no)
 fi
@@ -205,6 +205,11 @@ fi
 # Check for fdatasync syscall
 #
 AC_MSG_CHECKING(for fdatasync system call)
+if test x$alpha_linux_env == xyes; then
+	_syscallnum=SYS_osf_fdatasync
+else
+	_syscallnum=SYS_fdatasync
+fi
 AC_TRY_COMPILE([
 #include <syscall.h>
 extern int syscall();],
@@ -213,8 +218,8 @@ syscall(SYS_fdatasync, fd);],
 	syscall_fdatasync_exists=yes,
 	syscall_fdatasync_exists=no)
 AC_MSG_RESULT($syscall_fdatasync_exists)
-if test x$syscall_fdatasync_exists = xno; then
-	AC_DEFINE(USE_NATIVE_FDATASYNC)
+if test x$syscall_fdatasync_exists = xyes; then
+	AC_DEFINE_UNQUOTED(NATIVE_FDATASYNC, $_syscallnum)
 fi
 
 # Check for SYS_utime
@@ -243,6 +248,7 @@ AC_MSG_RESULT($have__st_ino)
 if test x$have__st_ino = xyes; then
 	AC_DEFINE(HAVE__ST_INO)
 fi
+
 # Check for st_gen 
 #
 AC_MSG_CHECKING(for st_gen)
