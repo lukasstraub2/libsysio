@@ -124,7 +124,7 @@ AM_CONDITIONAL(WITH_CPLANT_TESTS, test x$with_cplant_tests != xno)
 
 AC_ARG_WITH(sockets,
   AC_HELP_STRING([--with-sockets],
-    [build sockets interface driver]),
+    [build sockets interface driver (EXPERIMENTAL)]),
   [	case "${withval}" in
 	 yes) ;;
 	 no) ;;
