@@ -164,6 +164,14 @@ _sysio_p_path(struct pnode *pno, char **buf, size_t size)
 	n = 0;
 	do {
 		/*
+		 * If this is a covering path-node then the name should be
+		 * the *covered* nodes name, not this one unless we are at
+		 * the root of the name-space.
+		 */
+		while (pno == pno->p_mount->mnt_root && pno != pno->p_parent )
+			pno = pno->p_mount->mnt_covers;
+
+		/*
 		 * Add length of this component to running sum and
 		 * account for this vertex.
 		 */
@@ -196,6 +204,14 @@ _sysio_p_path(struct pnode *pno, char **buf, size_t size)
 	cp = *buf + len + n;
 	*cp = '\0';					/* NUL terminate */
 	do {
+		/*
+		 * If this is a covering path-node then the name should be
+		 * the *covered* nodes name, not this one unless we are at
+		 * the root of the name-space.
+		 */
+		while (pno == pno->p_mount->mnt_root && pno != pno->p_parent )
+			pno = pno->p_mount->mnt_covers;
+
 		/*
 		 * Add component and separator.
 		 */
