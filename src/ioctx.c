@@ -50,8 +50,8 @@
 #include <sys/stat.h>
 #include <sys/queue.h>
 
-#include "xtio.h"
 #include "sysio.h"
+#include "xtio.h"
 #include "inode.h"
 
 #if defined(REDSTORM)

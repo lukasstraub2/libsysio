@@ -98,7 +98,7 @@ struct iovec;
 #define SYSIO_LABEL_NAMES 0
 #endif
 #if SYSIO_LABEL_NAMES
-#define SYSIO_INTERFACE_NAME(x) PREPEND(sysio__, x)
+#define SYSIO_INTERFACE_NAME(x) PREPEND(sysio_, x)
 #else
 #define SYSIO_INTERFACE_NAME(x) x
 #endif

@@ -64,8 +64,8 @@
 #include <sys/uio.h>
 #include <sys/queue.h>
 
-#include "xtio.h"
 #include "sysio.h"
+#include "xtio.h"
 #if SYSIO_TRACING
 #include "native.h"
 #endif

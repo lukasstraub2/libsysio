@@ -50,6 +50,15 @@
 
 #include "sysio-cmn.h"
 
+#if defined(_DIRENT_H) && _DIRENT_H
+/*
+ * Need directory access routines too.
+ */
+#define _DECLARE_DIR_ACCESS		1
+#else
+#define _DECLARE_DIR_ACCESS		0
+#endif
+
 #ifndef PATH_SEPARATOR
 /*
  * Path separator.
@@ -237,3 +246,21 @@ extern int SYSIO_INTERFACE_NAME(mount)(const char *source, const char *target,
 				       unsigned long mountflags,
 				       const void *data);
 extern int SYSIO_INTERFACE_NAME(umount)(const char *target);
+#if _DECLARE_DIR_ACCESS
+extern DIR *SYSIO_INTERFACE_NAME(opendir)(const char *name);
+extern int SYSIO_INTERFACE_NAME(closedir)(DIR *dir);
+extern struct dirent *SYSIO_INTERFACE_NAME(readdir)(DIR *dir);
+extern int SYSIO_INTERFACE_NAME(scandir)(const char *dir,
+					 struct dirent ***namelist,
+					 int(*filter)(const struct dirent *),
+					 int(*compar)(const void *,
+						      const void *));
+#if defined(_BSD_SOURCE) || defined(_SVID_SOURCE)
+extern ssize_t SYSIO_INTERFACE_NAME(getdirentries)(int fd,
+						   char *buf,
+						   size_t nbytes,
+						   off_t *basep);
+#endif
+#endif /* _DECLARE_DIR_ACCESS */
+
+#undef _DECLARE_DIR_ACCESS
