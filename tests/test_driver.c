@@ -118,7 +118,7 @@ void * alloc_buff32(unsigned int size, int align)
 {
   void* buf;
   long buf_ptr;
-  int err;
+
   /*
   if ((err = memalign(&buf, align, size)) != 0) {
     perror("memalign");
@@ -145,10 +145,14 @@ long alloc_buff64(unsigned int size, int align)
   char * buf;
   long ret_value;
 
-  if (memalign((void **)&buf, align, size))
-    return 0;
-
-  ret_value = (long)buf;
+  /*  
+      if (memalign((void **)&buf, align, size))
+      return 0;
+  */
+  size += align;
+  buf = malloc(size);
+  align--;
+  ret_value = (long)buf  + ((long)buf & align);
   return ret_value;
 }
 
@@ -230,7 +234,7 @@ int get_obj(char *var_name)
    * Check for '|', indicates that one or more values are or'd
    * together
    */
-  for (i=0; i < strlen(var_name); i++) {
+  for (i=0; (unsigned int)i < strlen(var_name); i++) {
     if (var_name[i] == '|') {
       char *str1 = malloc(i+1);
       char *str2 = malloc(strlen(var_name)-i+1);

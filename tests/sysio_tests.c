@@ -268,7 +268,6 @@ out:
 
 int sysio_chdir(char *newdir) 
 {
-  char *buf;
 
   if (chdir(newdir) != 0) {
     my_perror(newdir);
@@ -739,12 +738,6 @@ int sysio_getdirentries(int fd, char *buf, size_t nbytes, off_t *basep)
   while (err > 0) {
       DBG(3, sprintf(output, "%s\t%s: ino %llu off %llu len %x type %c\n",
 		     output,
-		     dp->d_name,
-		     (unsigned long long )dp->d_ino,
-		     (unsigned long long )dp->d_off,
-		     dp->d_reclen,
-		    (char )dp->d_type));
-      DBG(3, fprintf(outfp, "\t%s: ino %x off %x len %x type %x\n",
 		     dp->d_name,
 		     (unsigned long long )dp->d_ino,
 		     (unsigned long long )dp->d_off,

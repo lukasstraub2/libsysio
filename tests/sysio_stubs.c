@@ -241,14 +241,14 @@ int test_do_printbuf(int argc, char **argv)
     index = mobj->obj;
 
     buf_st = buflist[index];
-    DBG(2, fprintf(outfp, "buf_st is %x:\n", buf_st));
+    DBG(2, fprintf(outfp, "buf_st is %p:\n", buf_st));
     buf = buf_st->buf;
     DBG(2, fprintf(outfp, "buf %s:\n", argv[0]));
     if (mobj->type == STR) {
       sprintf(output, "\n%s", (char *)buf);
      } else {
        sprintf(output,"%s\n", output);
-       DBG(2, fprintf(outfp, "buf_st->len is %d, buf is %x\n", buf_st->len, buf));
+       DBG(2, fprintf(outfp, "buf_st->len is %d, buf is %p\n", buf_st->len, buf));
        if (argc == 1) {
 	 for (i = 0; i < buf_st->len/4; i++) 
 	   DBG(2, fprintf(outfp, "%#x ", ((int *)buf)[i]));

@@ -436,7 +436,7 @@ mountit(const char *arg)
 	/*
 	 * Eat leading white.
 	 */
-	while (*s && *s == ' ' || *s == '\t')
+	while (*s && ((*s == ' ') || (*s == '\t')))
 		s++;
 	/*
 	 * Get opts.
@@ -456,7 +456,7 @@ mountit(const char *arg)
 	/*
 	 * Eat leading white.
 	 */
-	while (*s && *s == ' ' || *s == '\t')
+	while (*s && ((*s == ' ') || (*s == '\t')))
 		s++;
 	/*
 	 * Get target
@@ -471,7 +471,7 @@ mountit(const char *arg)
 	if (*cp)
 		*cp++ = '\0';
 
-	err = mkdir(target, "0777");
+	err = mkdir(target, 0777);
 	if (err && errno != EEXIST)
 		perror(target);
 	err = mount(source, target, fstype, 0, opts);
