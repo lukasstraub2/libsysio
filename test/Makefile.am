@@ -1,8 +1,7 @@
 
-noinst_PROGRAMS=test_sysio #test_suspend
+noinst_PROGRAMS=test_sysio
 
 test_sysio_SOURCES=test.c
-#test_suspend_SOURCES=test-suspend.c
 
 AM_CPPFLAGS = -g -W -Wall -std=iso9899:1999 -pedantic \
 	-D_POSIX_C_SOURCE=199506L \
