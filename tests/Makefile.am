@@ -1,4 +1,4 @@
-noinst_PROGRAMS = test_ipath test_copy test_stats
+noinst_PROGRAMS = test_ipath test_copy test_stats test_path test_mounts
 
 CLEANFILES=drv_data.c
 
@@ -34,6 +34,16 @@ test_stats_SOURCES=test_stats.c $(CMNSRC)
 test_stats_CFLAGS=$(CFL)
 test_stats_LDADD=$(LIBS)
 test_stats_DEPENDENCIES=$(LIBS)
+
+test_path_SOURCES=test_path.c $(CMNSRC)
+test_path_CFLAGS=$(CFL)
+test_path_LDADD=$(LIBS)
+test_path_DEPENDENCIES=$(LIBS)
+
+test_mounts_SOURCES=test_mounts.c $(CMNSRC)
+test_mounts_CFLAGS=$(CFL)
+test_mounts_LDADD=$(LIBS)
+test_mounts_DEPENDENCIES=$(LIBS)
 
 drv_data.c: $(CONFIG_DEPENDENCIES) gendrvdata.sh
 	test -z "drv_data.c" && rm -f drv_data.c; \
