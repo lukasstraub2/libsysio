@@ -1022,6 +1022,12 @@ native_getdirentries(struct inode *ino,
 	struct dirent64 *d64p;
 	size_t	namlen;
 	size_t	reclen;
+	/*
+	 * Work-around for broken 64 bit basep update 
+	 * Get value of basep to return from last directory 
+	 * entry d_off value 
+	 */
+	_SYSIO_OFF_T last_offset = *basep;
 #else
 #define bp buf
 #define count nbytes
@@ -1068,12 +1074,15 @@ native_getdirentries(struct inode *ino,
 		cc -= ldp->ld_reclen;
 		ldp = (struct linux_dirent *)((char *)ldp + ldp->ld_reclen);
 		nbytes -= d64p->d_reclen;
+		last_offset = d64p->d_off;
 		d64p = (struct dirent64 *)((char *)d64p + d64p->d_reclen);
 	}
+	nino->ni_fpos = *basep = last_offset;
 	free(bp);
-	if (d64p == (struct dirent64 *)buf && cc)
-		cc = -EINVAL;				/* buf too small */
-	cc = (char *)d64p - buf;
+	cc =
+	    (d64p == (struct dirent64 *)buf && cc)
+	      ? -EINVAL
+	      : (char *)d64p - buf;
 #else
 #undef bp
 #undef count
