@@ -172,9 +172,16 @@ sub process_cmd
 		helper::send_cmd($cmdfh, $outfh, "close", $cmdstr);
 	}
 	if ($src ne "/dev/stdin") {
-		my $cmpres = system("cmp -s $src $dest");
-		if ($cmpres != 0) {
-			print STDOUT "ERROR! File $src differs from $dest\n";
+		my $cmd = "cmp $src $dest " . '2>&1';
+		my $cmpstr = qx($cmd);
+		my $exitval = $? >> 8;
+		if ($exitval != 0) {
+			if ($exitval == 1) {
+				print STDOUT "ERROR! File $src differs from $dest\n";
+				print STDOUT "Comparison returned $cmpstr";
+			} else {
+				print STDOUT "ERROR! File comparison failed with msg $cmpstr";
+			}
 			exit 1;
 		}
 	}

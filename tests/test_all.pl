@@ -204,15 +204,17 @@ if ($res ne "strided IO test successful") {
 
 print "$failures tests failed and $success tests succeeded\n";
 
-# cleanup
-if ($use_system == 1) {
+# cleanup -- only if no failures
+if ($failures == 0) {
+	if ($use_system == 1) {
     system(`rm -rf $cwd/tmp_dir`);
-} else {
+	} else {
     $res = `perl $testdir/cleanup.pl $alpha_arg $cwd`;
     chop($res);
     if ($res ne "cleanup successful") {
-	print "Test cleanup failed with $res, bailing out\n";
-	exit 1;
+			print "Test cleanup failed with $res, bailing out\n";
+			exit 1;
     }   
+	}
 }
 exit $failures;
