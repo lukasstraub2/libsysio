@@ -1,0 +1,160 @@
+/*
+ *    This Cplant(TM) source code is the property of Sandia National
+ *    Laboratories.
+ *
+ *    This Cplant(TM) source code is copyrighted by Sandia National
+ *    Laboratories.
+ *
+ *    The redistribution of this Cplant(TM) source code is subject to the
+ *    terms of the GNU Lesser General Public License
+ *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
+ *
+ *    Cplant(TM) Copyright 1998-2003 Sandia Corporation. 
+ *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
+ *    license for use of this work by or on behalf of the US Government.
+ *    Export of this program may require a license from the United States
+ *    Government.
+ */
+
+/*
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 2.1 of the License, or (at your option) any later version.
+ * 
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ * 
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, write to the Free Software
+ * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
+ *
+ * Questions or comments about this library should be sent to:
+ *
+ * Lee Ward
+ * Sandia National Laboratories, New Mexico
+ * P.O. Box 5800
+ * Albuquerque, NM 87185-1110
+ *
+ * lee@sandia.gov
+ */
+
+#include <stdlib.h>
+#include <string.h>
+#include <errno.h>
+#include <assert.h>
+#include <sys/types.h>
+#include <sys/uio.h>
+#include <sys/queue.h>
+
+#include "sysio.h"
+#include "inode.h"
+
+/*
+ * Asynchronous IO context support.
+ */
+
+/*
+ * List of all outstanding (in-flight) asynch IO requests tracked
+ * by the system.
+ */
+LIST_HEAD( ,ioctx) aioq;
+
+/*
+ * Initialization. Must be called before using any other routine in this
+ * module.
+ */
+int
+_sysio_ioctx_init()
+{
+
+	LIST_INIT(&aioq);
+	return 0;
+}
+
+/*
+ * Allocate and initialisze a new IO context.
+ */
+struct ioctx *
+_sysio_ioctx_new(struct inode *ino, struct io_arguments *ioargs)
+{
+	struct ioctx *ioctx;
+
+	ioctx =
+	    malloc(sizeof(struct ioctx) +
+		   ioargs->ioarg_iovlen * sizeof(struct iovec));
+	if (!ioctx)
+		return NULL;
+
+	I_REF(ino);
+
+	/*
+	 * Link request onto the outstanding requests queue.
+	 */
+	LIST_INSERT_HEAD(&aioq, ioctx, ioctx_link);
+
+	ioctx->ioctx_id = (ioid_t )ioctx;
+	ioctx->ioctx_ino = ino;
+	ioctx->ioctx_iovec = (void *)ioctx + sizeof(struct ioctx);
+	(void )memcpy((void *)ioctx->ioctx_iovec,
+		      ioargs->ioarg_iovec,
+		      ioargs->ioarg_iovlen * sizeof(struct iovec));
+	ioctx->ioctx_iovlen = ioargs->ioarg_iovlen;
+	ioctx->ioctx_offset = ioargs->ioarg_offset;
+	ioctx->ioctx_cc = 0;
+	ioctx->ioctx_errno = 0;
+	ioctx->ioctx_cb = ioargs->ioarg_completion;
+	ioctx->ioctx_data = ioargs->ioarg_completion_arg;
+
+	return ioctx;
+}
+
+/*
+ * Find an IO context given it's identifier.
+ *
+ * NB: This is dog-slow. If there are alot of these, we will need to change
+ * this implementation.
+ */
+struct ioctx *
+_sysio_ioctx_find(ioid_t id)
+{
+	struct ioctx *ioctx;
+
+	for (ioctx = aioq.lh_first; ioctx; ioctx = ioctx->ioctx_link.le_next)
+		if (ioctx->ioctx_id == id)
+			return ioctx;
+
+	return NULL;
+}
+
+/*
+ * Complete an asynchronous IO request.
+ */
+void
+_sysio_ioctx_complete(struct ioctx *ioctx)
+{
+	struct inode *ino;
+
+	/*
+	 * Unlink from the file record's outstanding request queue.
+	 */
+	LIST_REMOVE(ioctx, ioctx_link);
+
+	/*
+	 * Wait for IO to complete and remember completion values.
+	 */
+	ino = ioctx->ioctx_ino;
+	while (ino && !(*ino->i_ops.inop_iodone)(ioctx))
+		;
+	/*
+	 * Notify interested parties.
+	 */
+	if (ioctx->ioctx_cb)
+		(*ioctx->ioctx_cb)(ioctx);
+
+	I_RELE(ino);
+
+	free(ioctx);
+}

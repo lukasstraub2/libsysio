@@ -1,0 +1,1097 @@
+/*
+ *    This Cplant(TM) source code is the property of Sandia National
+ *    Laboratories.
+ *
+ *    This Cplant(TM) source code is copyrighted by Sandia National
+ *    Laboratories.
+ *
+ *    The redistribution of this Cplant(TM) source code is subject to the
+ *    terms of the GNU Lesser General Public License
+ *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
+ *
+ *    Cplant(TM) Copyright 1998-2003 Sandia Corporation. 
+ *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
+ *    license for use of this work by or on behalf of the US Government.
+ *    Export of this program may require a license from the United States
+ *    Government.
+ */
+
+/*
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 2.1 of the License, or (at your option) any later version.
+ * 
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ * 
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, write to the Free Software
+ * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
+ *
+ * Questions or comments about this library should be sent to:
+ *
+ * Lee Ward
+ * Sandia National Laboratories, New Mexico
+ * P.O. Box 5800
+ * Albuquerque, NM 87185-1110
+ *
+ * lee@sandia.gov
+ */
+
+#ifdef __linux__
+#define _BSD_SOURCE
+#endif
+
+#include <stdio.h>					/* for NULL */
+#include <stdlib.h>
+#include <unistd.h>
+#include <errno.h>
+#include <assert.h>
+#include <syscall.h>
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <sys/fcntl.h>
+#include <sys/vfs.h>
+#include <sys/statvfs.h>
+#include <utime.h>
+#include <sys/queue.h>
+
+#include "sysio.h"
+#include "fs.h"
+#include "mount.h"
+#include "inode.h"
+
+#include "fs_native.h"
+
+/*
+ * Local host file system driver.
+ */
+
+#if !defined(__USE_FILE_OFFSET64)
+#error GNU headers do not indicate 64-bit file support
+#endif
+
+/*
+ * Native file identifiers format.
+ */
+struct native_inode_identifier {
+	dev_t	dev;					/* device number */
+	ino_t	ino;					/* i-number */
+};
+
+/*
+ * Driver-private i-node information we keep about local host file
+ * system objects.
+ */
+struct native_inode {
+	struct native_inode_identifier ni_ident;	/* unique identifier */
+	struct file_identifier ni_fileid;		/* ditto */
+	int	ni_fd;					/* host fildes */
+	int	ni_oflags;				/* flags, from open */
+	unsigned ni_nopens;				/* soft ref count */
+	off_t	ni_fpos;				/* current pos */
+};
+
+static int native_inop_lookup(struct pnode *pno,
+			      struct inode **inop,
+			      struct intent *intnt,
+			      const char *path);
+static int native_inop_getattr(struct pnode *pno,
+			       struct inode *ino,
+			       struct stat *stbuf);
+static int native_inop_setattr(struct pnode *pno,
+			       struct inode *ino,
+			       unsigned mask,
+			       struct stat *stbuf);
+static int native_inop_mkdir(struct pnode *pno, mode_t mode);
+static int native_inop_rmdir(struct pnode *pno);
+static int native_inop_symlink(struct pnode *pno, const char *data);
+static int native_inop_readlink(struct pnode *pno, char *buf, size_t bufsiz);
+static int native_inop_open(struct pnode *pno, int flags, mode_t mode);
+static int native_inop_close(struct inode *ino);
+static int native_inop_unlink(struct pnode *pno);
+static int native_inop_ipreadv(struct inode *ino,
+			       struct io_arguments *ioargs,
+			       struct ioctx **ioctxp);
+static int native_inop_ipwritev(struct inode *ino,
+			        struct io_arguments *ioargs,
+				struct ioctx **ioctxp);
+static int native_inop_iodone(struct ioctx *ioctx);
+static int native_inop_fcntl(struct inode *ino, int cmd, va_list ap);
+static int native_inop_sync(struct inode *ino);
+static int native_inop_datasync(struct inode *ino);
+static int native_inop_ioctl(struct inode *ino,
+			     unsigned long int request,
+			     va_list ap);
+static int native_inop_statvfs(struct pnode *pno, struct inode *ino, struct statvfs *buf);
+static void native_inop_gone(struct inode *ino);
+
+static struct inode_ops native_i_ops = {
+	native_inop_lookup,
+	native_inop_getattr,
+	native_inop_setattr,
+	native_inop_mkdir,
+	native_inop_rmdir,
+	native_inop_symlink,
+	native_inop_readlink,
+	native_inop_open,
+	native_inop_close,
+	native_inop_unlink,
+	native_inop_ipreadv,
+	native_inop_ipwritev,
+	native_inop_iodone,
+	native_inop_fcntl,
+	native_inop_sync,
+	native_inop_datasync,
+	native_inop_ioctl,
+	native_inop_statvfs,
+	native_inop_gone
+};
+
+static int native_fsswop_mount(const char *source,
+			       unsigned flags,
+			       void *data,
+			       struct pnode *tocover,
+			       struct mount **mntp);
+
+static struct fssw_ops native_fssw_ops = {
+	native_fsswop_mount
+};
+
+static void native_fsop_gone(struct filesys *fs);
+
+static struct filesys_ops native_inodesys_ops = {
+	native_fsop_gone,
+};
+
+/*
+ * This example driver plays a strange game. It maintains a private,
+ * internal mount -- It's own separate, rooted, name space. The local
+ * file system's entire name space is available via this tree.
+ *
+ * This simplifies the implementation. At mount time, we need to generate
+ * a path-node to be used as a root. This allows us to look up the needed
+ * node in the host name space and leverage a whole lot of support from
+ * the system.
+ */
+static struct mount *native_internal_mount = NULL;
+
+/*
+ * Given i-node, return driver private part.
+ */
+#define I2NI(ino)	((struct native_inode *)((ino)->i_private))
+
+/*
+ * stat -- by path.
+ */
+static int
+native_stat(const char *path, struct stat *buf)
+{
+	int	err;
+
+	/*
+	 * This needs to become a system call. It's really a bad idea.
+	 */
+	err = __xstat(_STAT_VER, path, buf);
+	if (err)
+		err = -errno;
+
+	return err;
+}
+
+/*
+ * stat -- by fildes
+ */
+static int
+native_fstat(int fd, struct stat *buf)
+{
+	int	err;
+
+	/*
+	 * This needs to become a system call. It's really a bad idea.
+	 */
+	err = __fxstat(_STAT_VER, fd, buf);
+	if (err)
+		err = -errno;
+
+	return err;
+}
+
+/*
+ * Introduce an i-node to the system.
+ */
+static struct inode *
+native_i_new(struct filesys *fs, struct stat *buf)
+{
+	struct native_inode *nino;
+	struct inode *ino;
+
+	nino = malloc(sizeof(struct native_inode));
+	if (!nino)
+		return NULL;
+	nino->ni_ident.dev = buf->st_dev;
+	nino->ni_ident.ino = buf->st_ino;
+	nino->ni_fileid.fid_data = &nino->ni_ident;
+	nino->ni_fileid.fid_len = sizeof(nino->ni_ident);
+	nino->ni_fd = -1;
+	nino->ni_oflags = 0;
+	nino->ni_nopens = 0;
+	nino->ni_fpos = 0;
+	ino =
+	    _sysio_i_new(fs,
+			 buf->st_ino,
+			 &nino->ni_fileid,
+			 buf->st_mode & S_IFMT,
+			 &native_i_ops,
+			 nino);
+	if (!ino)
+		free(nino);
+	return ino;
+}
+
+/*
+ * Initialize this driver.
+ */
+int
+_sysio_native_init()
+{
+
+	/*
+	 * Capture current process umask and reset our process umask to
+	 * zero. All permission bits to open/creat/setattr are absolute --
+	 * They've already had a umask applied, when appropriate.
+	 */
+	_sysio_umask = syscall(SYS_umask, 0);
+
+	return _sysio_fssw_register("native", &native_fssw_ops);
+}
+
+/*
+ * Create private, internal, view of the hosts name space.
+ */
+static int
+create_internal_namespace()
+{
+	int	err;
+	struct mount *mnt;
+	struct inode *rootino;
+	struct pnode_base *rootpb;
+	static struct qstr noname = { NULL, 0, 0 };
+	struct filesys *fs;
+	struct stat stbuf;
+
+	if (native_internal_mount) {
+		/*
+		 * Reentered!
+		 */
+		abort();
+	}
+
+	/*
+	 * We maintain an artificial, internal, name space in order to
+	 * have access to fully qualified path names in the various routines.
+	 * Initialize that name space now.
+	 */
+	mnt = NULL;
+	rootino = NULL;
+	rootpb = NULL;
+	fs = _sysio_fs_new(&native_inodesys_ops, NULL);
+	if (!fs) {
+		err = -ENOMEM;
+		goto error;
+	}
+
+	/*
+	 * Get root i-node.
+	 */
+	err = native_stat("/", &stbuf);
+	if (err)
+		goto error;
+	rootino = native_i_new(fs, &stbuf);
+	if (!rootino) {
+		err = -ENOMEM;
+		goto error;
+	}
+
+	/*
+	 * Generate base path-node for root.
+	 */
+	rootpb = _sysio_pb_new(&noname, NULL, rootino);
+	if (!rootpb) {
+		err = -ENOMEM;
+		goto error;
+	}
+
+	/*
+	 * Mount it. This name space is disconnected from the
+	 * rest of the system -- Only available within this driver.
+	 */
+	err = _sysio_do_mount(fs, rootpb, 0, NULL, &mnt);
+	if (err)
+		goto error;
+
+	native_internal_mount = mnt;
+	return 0;
+error:
+	if (mnt) {
+		if (_sysio_do_unmount(mnt) != 0)
+			abort();
+		fs = NULL;
+		rootpb = NULL;
+		rootino = NULL;
+	}
+	if (rootpb)
+		_sysio_pb_gone(rootpb);
+	if (fs) {
+		FS_RELE(fs);
+		_sysio_fs_gone(fs);
+	}
+
+	return err;
+}
+
+static int
+native_fsswop_mount(const char *source,
+		    unsigned flags,
+		    void *data __IS_UNUSED,
+		    struct pnode *tocover,
+		    struct mount **mntp)
+{
+	int	err;
+	struct nameidata nameidata;
+	struct mount *mnt;
+
+	/*
+	 * Caller must use fully qualified path names when specifying
+	 * the source.
+	 */
+	if (*source != '/')
+		return -ENOENT;
+
+	if (!native_internal_mount) {
+		err = create_internal_namespace();
+		if (err)
+			return err;
+	}
+
+	/*
+	 * Lookup the source in the internally maintained name space.
+	 */
+	ND_INIT(&nameidata, 0, source, native_internal_mount->mnt_root, NULL);
+	err = _sysio_path_walk(native_internal_mount->mnt_root, &nameidata);
+	if (err)
+		return err;
+
+	/*
+	 * Have path-node specified by the give source argument. Let the
+	 * system finish the job, now.
+	 */
+	err =
+	    _sysio_do_mount(native_internal_mount->mnt_fs,
+			    nameidata.nd_pno->p_base,
+			    flags,
+			    tocover,
+			    &mnt);
+	/*
+	 * Release the internal name space pnode and clean up any
+	 * aliases we might have generated. We really don't need to cache them
+	 * as they are only used at mount time..
+	 */
+	P_RELE(nameidata.nd_pno);
+	(void )_sysio_p_prune(native_internal_mount->mnt_root);
+
+	if (!err) {
+		FS_REF(native_internal_mount->mnt_fs);
+		*mntp = mnt;
+	}
+	return err;
+}
+
+/*
+ * Find, and validate, or create i-node by host-relative path. Returned i-node
+ * is referenced.
+ */
+static int
+native_iget(struct filesys *fs,
+	    const char *path,
+	    struct inode **inop,
+	    int forced)
+{
+	int	err;
+	struct inode *ino;
+	struct stat stbuf;
+	struct native_inode_identifier ident;
+	struct file_identifier fileid;
+
+	/*
+	 * Get file status.
+	 */
+	err = native_stat(path, &stbuf);
+	if (err) {
+		*inop = NULL;
+		return err;
+	}
+
+	/*
+	 * Validate?
+	 */
+	if (*inop) {
+		struct native_inode *nino = I2NI(*inop);
+
+		if (nino->ni_ident.dev == stbuf.st_dev &&
+		    nino->ni_ident.ino == stbuf.st_ino &&
+		    ((*inop)->i_type & stbuf.st_mode) == (*inop)->i_type)
+			return 0;
+		/*
+		 * Invalidate.
+		 */
+		*inop = NULL;
+	}
+
+	/*
+	 * I-node is not already known. Find or create it.
+	 */
+	ident.dev = stbuf.st_dev;
+	ident.ino = stbuf.st_ino;
+	fileid.fid_data = &ident;
+	fileid.fid_len = sizeof(ident);
+	ino = _sysio_i_find(fs, stbuf.st_ino, &fileid);
+	if (!ino) {
+		ino = native_i_new(fs, &stbuf);
+		if (!ino)
+			err = -ENOMEM;
+	} else if (forced) {
+		/*
+		 * Insertion was forced but it's already present!
+		 */
+		I_RELE(ino);
+		err = -EEXIST;
+	}
+
+	if (!err)
+		*inop = ino;
+	return err;
+}
+
+/*
+ * Look up named object in host's name space by path.
+ */
+static int
+native_path_lookup(struct filesys *fs, const char *path, struct inode **inop)
+{
+
+	return native_iget(fs, path, inop, 0);
+}
+
+/*
+ * Look up object by it's path node.
+ */
+static int
+native_i_lookup(struct filesys *fs, struct pnode_base *pb, struct inode **inop)
+{
+	int	err;
+	char	*path;
+
+	path = _sysio_pb_path(pb, '/');
+	if (!path)
+		return -ENOMEM;
+	err = native_path_lookup(fs, path, inop);
+	free(path);
+	return err;
+}
+
+static int
+native_inop_lookup(struct pnode *pno,
+		   struct inode **inop,
+		   struct intent *intnt __IS_UNUSED,
+		   const char *path __IS_UNUSED)
+{
+	int	err;
+
+	*inop = pno->p_base->pb_ino;
+
+	/*
+	 * Don't have an inode yet. Because we translate everything back to
+	 * a single name space for the host, we will assume the object the
+	 * caller is looking for has no existing alias in our internal
+	 * name space. We don't see the same file on different mounts in the
+	 * underlying host FS as the same file.
+	 *
+	 * The file identifier *will* be unique. It's got to have a different
+	 * dev.
+	 */
+	err = native_i_lookup(pno->p_mount->mnt_fs, pno->p_base, inop);
+	if (err)
+		*inop = NULL;
+	return err;
+}
+
+static int
+native_inop_getattr(struct pnode *pno, struct inode *ino, struct stat *stbuf)
+{
+	char	*path;
+	int	err;
+
+	path = NULL;
+	if (!ino || I2NI(ino)->ni_fd < 0) {
+		path = _sysio_pb_path(pno->p_base, '/');
+		if (!path)
+			return -ENOMEM;
+	}
+	err =
+	    path
+	      ?  native_stat(path, stbuf)
+	      : native_fstat(I2NI(ino)->ni_fd, stbuf);
+	if (path)
+		free(path);
+	return err;
+}
+
+static int
+native_inop_setattr(struct pnode *pno,
+		    struct inode *ino,
+		    unsigned mask,
+		    struct stat *stbuf)
+{
+	char	*path;
+	int	fd;
+	struct stat st;
+	int	err;
+
+	path = NULL;
+	fd = ino ? I2NI(ino)->ni_fd : -1;
+	if (fd < 0 || mask & (SETATTR_MTIME|SETATTR_ATIME)) {
+		if (!pno)
+			return -EEXIST;
+		path = _sysio_pb_path(pno->p_base, '/');
+		if (!path)
+			return -ENOMEM;
+	}
+
+	/*
+	 * Get current status for undo.
+	 */
+	err =
+	    fd < 0
+	      ? native_stat(path, stbuf)
+	      : native_fstat(fd, stbuf);
+	if (err)
+		goto out;
+
+	if (mask & SETATTR_MODE) {
+		mode_t	mode;
+
+		/*
+		 * Alter permissions attribute.
+		 */
+		mode = stbuf->st_mode & 0777;
+		err =
+		    fd < 0
+		      ? syscall(SYS_chmod, path, mode)
+		      : syscall(SYS_fchmod, fd, mode);
+	}
+	if (err)
+		mask &= ~SETATTR_MODE;
+	else if (mask & (SETATTR_MTIME|SETATTR_ATIME)) {
+		struct utimbuf ut;
+
+		/*
+		 * Alter access and/or modify time attributes.
+		 */
+		ut.actime = st.st_atime;
+		ut.modtime = st.st_mtime;
+		if (mask & SETATTR_MTIME)
+			ut.modtime = stbuf->st_mtime;
+		if (mask & SETATTR_ATIME)
+			ut.actime = stbuf->st_atime;
+		err = syscall(SYS_utime, path, &ut);
+	}
+	if (err)
+		mask &= ~(SETATTR_MTIME|SETATTR_ATIME);
+	else if (mask & (SETATTR_UID|SETATTR_GID)) {
+
+		/*
+		 * Alter owner and/or group identifiers.
+		 */
+		err =
+		    fd < 0
+		      ? syscall(SYS_chown,
+				path,
+				mask & SETATTR_UID
+				  ? stbuf->st_uid
+				  : (uid_t )-1,
+				mask & SETATTR_GID
+				  ? stbuf->st_gid
+				  : (gid_t )-1)
+		      : syscall(SYS_fchown,
+				fd,
+				mask & SETATTR_UID
+				  ? stbuf->st_uid
+				  : (uid_t )-1,
+				mask & SETATTR_GID
+				  ? stbuf->st_gid
+				  : (gid_t )-1);
+	}
+	if (err)
+		mask &= ~(SETATTR_UID|SETATTR_GID);
+	if (mask & SETATTR_LEN) {
+		/*
+		 * Do the truncate last. It can't be undone.
+		 */
+		 (void )(fd < 0
+			   ? syscall(SYS_truncate64, path, stbuf->st_size)
+			   : syscall(SYS_ftruncate64, fd, stbuf->st_size));
+	}
+	if (!err)
+		goto out;
+	/*
+	 * Undo after error. Some or all of this might not work... We
+	 * can but try.
+	 */
+	if (mask & (SETATTR_UID|SETATTR_GID)) {
+		 (void )(fd < 0
+			   ? syscall(SYS_chown,
+				     path,
+				     mask & SETATTR_UID
+				       ? st.st_uid
+				       : (uid_t )-1,
+				     mask & SETATTR_GID
+				       ? st.st_gid
+				       : (gid_t )-1)
+			   : syscall(SYS_fchown,
+				     fd,
+				     mask & SETATTR_UID
+				       ? st.st_uid
+				       : (uid_t )-1,
+				     mask & SETATTR_GID
+				       ? st.st_gid
+				       : (gid_t )-1));
+	}
+	if (mask & (SETATTR_MTIME|SETATTR_ATIME)) {
+		struct utimbuf ut;
+
+		ut.actime = st.st_atime;
+		ut.modtime = st.st_mtime;
+		(void )syscall(SYS_utime, path, &ut);
+	}
+	if (mask & SETATTR_MODE) {
+		fd < 0
+		  ? syscall(SYS_chmod, path, st.st_mode & 0777)
+		  : syscall(SYS_fchmod, fd, st.st_mode & 0777);
+	}
+out:
+	if (path)
+		free(path);
+	return err;
+}
+
+static int
+native_inop_mkdir(struct pnode *pno, mode_t mode)
+{
+	char	*path;
+	int	err;
+
+	path = _sysio_pb_path(pno->p_base, '/');
+	if (!path)
+		return -ENOMEM;
+
+	err = syscall(SYS_mkdir, path, mode);
+	free(path);
+	return err;
+}
+
+static int
+native_inop_rmdir(struct pnode *pno)
+{
+	char	*path;
+	int	err;
+
+	path = _sysio_pb_path(pno->p_base, '/');
+	if (!path)
+		return -ENOMEM;
+
+	err = syscall(SYS_rmdir, path);
+	free(path);
+	return err;
+}
+
+static int
+native_inop_symlink(struct pnode *pno, const char *data)
+{
+	char	*path;
+	int	err;
+
+	path = _sysio_pb_path(pno->p_base, '/');
+	if (!path)
+		return -ENOMEM;
+
+	err = syscall(SYS_symlink, path, data);
+	free(path);
+	return err;
+}
+
+static int
+native_inop_readlink(struct pnode *pno, char *buf, size_t bufsiz)
+{
+	char	*path;
+	int	i;
+
+	path = _sysio_pb_path(pno->p_base, '/');
+	if (!path)
+		return -ENOMEM;
+	i = syscall(SYS_readlink, path, buf, bufsiz);
+	if (i < 0)
+		i = -errno;
+	free(path);
+	return i;
+}
+
+static int
+native_inop_open(struct pnode *pno, int flags, mode_t mode)
+{
+	struct native_inode *nino;
+	char	*path;
+	int	fd;
+
+	path = _sysio_pb_path(pno->p_base, '/');
+	if (!path)
+		return -ENOMEM;
+
+	/*
+	 * Whether the file is already open, or not, makes no difference.
+	 * Want to always give the host OS a chance to authorize in case
+	 * something has changed underneath us.
+	 */
+	if (flags & O_WRONLY) {
+		/*
+		 * Promote write-only attempt to RW.
+		 */
+		flags &= ~O_WRONLY;
+		flags |= O_RDWR;
+	}
+	fd = syscall(SYS_open, path, flags, mode);
+	if (!pno->p_base->pb_ino && fd >= 0) {
+		int	err;
+
+		/*
+		 * Success but we need to return an i-node.
+		 */
+		err =
+		    native_iget(pno->p_mount->mnt_fs,
+				path,
+				&pno->p_base->pb_ino,
+				1);
+		if (err) {
+			(void )syscall(SYS_close, fd);
+			if (err == -EEXIST)
+				abort();
+			fd = err;
+		}
+	}
+	free(path);
+	if (fd < 0)
+		return -errno;
+
+	/*
+	 * Remember this new open.
+	 */
+	nino = I2NI(pno->p_base->pb_ino);
+	nino->ni_nopens++;
+	assert(nino->ni_nopens);
+
+	if (nino->ni_fd >= 0) {
+		if ((nino->ni_oflags & O_RDWR) ||
+		     (flags & (O_RDONLY|O_WRONLY|O_RDWR)) == O_RDONLY) {
+			/*
+			 * Keep existing.
+			 */
+			(void )syscall(SYS_close, fd);
+			return 0;
+		}
+		(void )syscall(SYS_close, nino->ni_fd);
+	}
+	/*
+	 * Invariant; First open. Must init.
+	 */
+	nino->ni_fpos = 0;
+	nino->ni_fd = fd;
+
+	return 0;
+}
+
+static int
+native_inop_close(struct inode *ino)
+{
+	struct native_inode *nino = I2NI(ino);
+	int	err;
+
+	if (nino->ni_fd < 0)
+		abort();
+
+	assert(nino->ni_nopens);
+	if (--nino->ni_nopens)
+		return 0;
+
+	err = syscall(SYS_close, nino->ni_fd);
+	if (err)
+		return -errno;
+	nino->ni_fd = -1;
+	return 0;
+}
+
+static int
+native_inop_unlink(struct pnode *pno)
+{
+	char	*path;
+	int	err;
+
+	path = _sysio_pb_path(pno->p_base, '/');
+	if (!path)
+		return -ENOMEM;
+
+	/*
+	 * For this driver, unlink is easy with open files. Since the
+	 * file remains open to the system, too, the descriptors are still
+	 * valid.
+	 *
+	 * Other drivers will have some difficulty here as the entry in the
+	 * file system name space must be removed without sacrificing access
+	 * to the file itself. In NFS this is done with a mechanism referred
+	 * to as a `silly delete'. The file is moved to a temporary name
+	 * (usually .NFSXXXXXX, where the X's are replaced by the PID and some
+	 * unique characters) in order to simulate the proper semantic.
+	 */
+	err = syscall(SYS_unlink, path);
+	free(path);
+	return err;
+}
+
+/*
+ * A helper function performing the real IO operation work.
+ *
+ * We don't really have async IO. We'll just perform the function
+ * now.
+ */
+static int
+doio(ssize_t (*f)(int, const struct iovec *, int),
+     struct inode *ino,
+     struct io_arguments *ioargs,
+     struct ioctx **ioctxp)
+{
+	struct native_inode *nino = I2NI(ino);
+	struct ioctx *ioctx;
+	loff_t	result;
+
+	assert(nino->ni_fd >= 0);
+
+	if (ioargs->ioarg_iovlen && (int )ioargs->ioarg_iovlen < 0)
+		return -EINVAL;
+
+	/*
+	 * Get a new IO context.
+	 */
+	ioctx = _sysio_ioctx_new(ino, ioargs);
+	if (!ioctx)
+		return -ENOMEM;
+
+	/*
+	 * This implementation first positions the real system descriptor, then
+	 * performs the operation. This is silly because it's not atomic.
+	 *
+	 * An alternative, more complex, less efficient but atomic,
+	 * implementation might consider each entry of the iovec separately.
+	 * Then, the system implementations of the POSIX p{reaad,write} calls
+	 * could be used.
+	 *
+	 * Avoid the reposition call if we're already at the right place.
+	 * Allows us to access pipes and fifos.
+	 */
+	result = nino->ni_fpos;
+	if (ioctx->ioctx_offset != nino->ni_fpos &&
+	    !(S_ISCHR(ino->i_type) ||
+	      S_ISSOCK(ino->i_type) ||
+	      S_ISFIFO(ino->i_type)) &&
+	    syscall(SYS__llseek,
+		    (unsigned )nino->ni_fd,
+		    (unsigned long )(ioctx->ioctx_offset >> 32),
+		    (unsigned long )ioctx->ioctx_offset,
+		    &result,
+		    SEEK_SET) == -1) {
+		ioctx->ioctx_cc = -1;
+		ioctx->ioctx_errno = errno;
+	} else {
+		/*
+		 * Call the appropriate (read/write) IO function to
+		 * transfer the data now.
+		 */
+		nino->ni_fpos = result;
+		ioctx->ioctx_cc =
+		    (*f)(nino->ni_fd, ioctx->ioctx_iovec, ioctx->ioctx_iovlen);
+		if (ioctx->ioctx_cc < 0)
+			ioctx->ioctx_errno = errno;
+		if (ioctx->ioctx_cc > 0)
+			nino->ni_fpos += ioctx->ioctx_cc;
+	}
+
+	*ioctxp = ioctx;
+	return 0;
+}
+
+/*
+ * Helper function passed to doio(), above, to accomplish a real readv.
+ */
+static ssize_t
+_readv(int fd, const struct iovec *vector, int count)
+{
+
+	return syscall(SYS_readv, fd, vector, count);
+}
+
+static int
+native_inop_ipreadv(struct inode *ino,
+		    struct io_arguments *ioargs,
+		    struct ioctx **ioctxp)
+{
+
+	return doio(_readv, ino, ioargs, ioctxp);
+}
+
+/*
+ * Helper function passed to doio(), above, to accomplish a real writev.
+ */
+static ssize_t
+_writev(int fd, const struct iovec *vector, int count)
+{
+
+	return syscall(SYS_writev, fd, vector, count);
+}
+
+static int
+native_inop_ipwritev(struct inode *ino,
+		     struct io_arguments *ioargs,
+		     struct ioctx **ioctxp)
+{
+
+	return doio(_writev, ino, ioargs, ioctxp);
+}
+
+static int
+native_inop_iodone(struct ioctx *ioctxp __IS_UNUSED)
+{
+
+	/*
+	 * It's always done in this driver. It completed when posted.
+	 */
+	return 1;
+}
+
+static int
+native_inop_fcntl(struct inode *ino __IS_UNUSED,
+		  int cmd __IS_UNUSED,
+		  va_list ap __IS_UNUSED)
+{
+
+	/*
+	 * I'm lazy. Maybe implemented later.
+	 */
+	errno = ENOTTY;
+	return -1;
+}
+
+static int
+native_inop_statvfs(struct pnode *pno, struct inode *ino, struct statvfs *buf)
+{
+	char	*path;
+	int    rc;
+	struct statfs fs;
+
+	path = NULL;
+	if (!ino || I2NI(ino)->ni_fd < 0) {
+		path = _sysio_pb_path(pno->p_base, '/');
+		if (!path)
+			return -ENOMEM;
+	}
+
+	/*
+	 * The syscall interface does not support SYS_fstatvfs.
+	 * Should possibly return ENOSYS, but thought it
+	 * better to use SYS_fstatfs and fill in as much of
+	 * the statvfs structure as possible.  This allows
+	 * for more of a test of the sysio user interface.
+	 */
+	rc =
+	    path
+	      ? syscall(SYS_statfs, path, &fs)
+	      : syscall(SYS_fstatfs, I2NI(ino)->ni_fd, &fs);
+	if (path)
+		free(path);
+	if (rc < 0)
+		return -errno;
+
+	buf->f_bsize = fs.f_bsize;  /* file system block size */
+	buf->f_frsize = fs.f_bsize; /* file system fundamental block size */
+	buf->f_blocks = fs.f_blocks;
+	buf->f_bfree = fs.f_bfree;
+	buf->f_bavail = fs.f_bavail;
+	buf->f_files = fs.f_files;  /* Total number serial numbers */
+	buf->f_ffree = fs.f_ffree;  /* Number free serial numbers */
+	buf->f_favail = fs.f_ffree; /* Number free ser num for non-privileged*/
+	buf->f_fsid = fs.f_fsid.__val[1];
+	buf->f_flag = 0;            /* No equiv in statfs; maybe use type? */
+	buf->f_namemax = fs.f_namelen;
+	return 0;
+}
+
+static int
+native_inop_sync(struct inode *ino)
+{
+
+	assert(I2NI(ino)->ni_fd >= 0);
+
+	return syscall(SYS_fsync, I2NI(ino)->ni_fd);
+}
+
+static int
+native_inop_datasync(struct inode *ino)
+{
+
+	assert(I2NI(ino)->ni_fd >= 0);
+
+	return syscall(SYS_fdatasync, I2NI(ino)->ni_fd);
+}
+
+static int
+native_inop_ioctl(struct inode *ino __IS_UNUSED,
+		  unsigned long int request __IS_UNUSED,
+		  va_list ap __IS_UNUSED)
+{
+
+	/*
+	 * I'm lazy. Maybe implemented later.
+	 */
+	errno = ENOTTY;
+	return -1;
+}
+
+static void
+native_inop_gone(struct inode *ino)
+{
+	struct native_inode *nino = I2NI(ino);
+
+	if (nino->ni_fd)
+		(void )close(nino->ni_fd);
+	free(ino->i_private);
+}
+
+static void
+native_fsop_gone(struct filesys *fs __IS_UNUSED)
+{
+
+	/*
+	 * Do nothing. There is no private part maintained for the
+	 * native file interface.
+	 */
+}

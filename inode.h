@@ -1,0 +1,394 @@
+/*
+ *    This Cplant(TM) source code is the property of Sandia National
+ *    Laboratories.
+ *
+ *    This Cplant(TM) source code is copyrighted by Sandia National
+ *    Laboratories.
+ *
+ *    The redistribution of this Cplant(TM) source code is subject to the
+ *    terms of the GNU Lesser General Public License
+ *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
+ *
+ *    Cplant(TM) Copyright 1998-2003 Sandia Corporation. 
+ *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
+ *    license for use of this work by or on behalf of the US Government.
+ *    Export of this program may require a license from the United States
+ *    Government.
+ */
+
+/*
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 2.1 of the License, or (at your option) any later version.
+ * 
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ * 
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, write to the Free Software
+ * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
+ *
+ * Questions or comments about this library should be sent to:
+ *
+ * Lee Ward
+ * Sandia National Laboratories, New Mexico
+ * P.O. Box 5800
+ * Albuquerque, NM 87185-1110
+ *
+ * lee@sandia.gov
+ */
+
+struct pnode;
+struct inode;
+struct intent;
+struct stat;
+
+/*
+ * Each i-node is uniquely identified by a file identifier, supplied by
+ * the relevant file system driver. The i-node number returned in the getattrs
+ * call is not always enough.
+ */
+struct file_identifier {
+    void    *fid_data;
+    size_t  fid_len;
+};
+
+struct io_arguments;
+struct ioctx;
+
+/*
+ * Operations on i-nodes.
+ *
+ * Should this be split up into file and name space operations?
+ */
+struct inode_ops {
+    int (*inop_lookup)(struct pnode *pno,
+                       struct inode **inop,
+                       struct intent *intnt,
+                       const char *path);
+    int (*inop_getattr)(struct pnode *pno,
+                        struct inode *ino,
+                        struct stat *stbuf);
+    int (*inop_setattr)(struct pnode *pno,
+                        struct inode *ino,
+                        unsigned mask,
+                        struct stat *stbuf);
+    int (*inop_mkdir)(struct pnode *pno, mode_t mode);
+    int (*inop_rmdir)(struct pnode *pno);
+    int (*inop_symlink)(struct pnode *pno, const char *data);
+    int (*inop_readlink)(struct pnode *pno, char *buf, size_t bufsiz);
+    int (*inop_open)(struct pnode *pno, int flags, mode_t mode);
+    int (*inop_close)(struct inode *ino);
+    int (*inop_unlink)(struct pnode *pno);
+    int (*inop_ipreadv)(struct inode *ino,
+                        struct io_arguments *ioargs,
+                        struct ioctx **ioctxp);
+    int (*inop_ipwritev)(struct inode *ino,
+                         struct io_arguments *ioargs,
+                         struct ioctx **ioctxp);
+    int (*inop_iodone)(struct ioctx *iocp);
+    int (*inop_fcntl)(struct inode *ino, int cmd, va_list ap);
+    int (*inop_sync)(struct inode *ino);
+    int (*inop_datasync)(struct inode *ino);
+    int (*inop_ioctl)(struct inode *ino, unsigned long int request, va_list ap);
+    int (*inop_statvfs)(struct pnode *pno,
+                        struct inode *ino,
+                        struct statvfs *buf);
+    void    (*inop_gone)(struct inode *ino);
+};
+
+/*
+ * Values for the mask to inop_setattr.
+ */
+#define SETATTR_MODE        0x01
+#define SETATTR_MTIME       0x02
+#define SETATTR_ATIME       0x04
+#define SETATTR_UID         0x08
+#define SETATTR_GID         0x10
+#define SETATTR_LEN         0x11
+
+/*
+ * An i-node record is maintained for each file object in the system.
+ */
+struct inode {
+    LIST_ENTRY(inode) i_link;                           /* FS i-nodes link */
+    unsigned i_ref;                                     /* soft ref counter */
+    ino_t   i_num;                                      /* i-num (deprecate!) */
+    mode_t  i_type;                                     /* type (see stat.h) */
+    struct inode_ops i_ops;                             /* operations */
+    struct filesys *i_fs;                               /* file system ptr */
+    struct file_identifier *i_fid;                      /* file ident */
+    void    *i_private;                                 /* driver data */
+    TAILQ_ENTRY(inode) i_nodes;                         /* all i-nodes link */
+};
+
+/*
+ * Init an i-node record.
+ */
+#define I_INIT(ino, fs, inum, type, ops, fid, private) \
+    do { \
+        (ino)->i_ref = 0; \
+        (ino)->i_num = (inum); \
+        (ino)->i_type = (type); \
+        (ino)->i_ops = *(ops); \
+        (ino)->i_fs = (fs); \
+        (ino)->i_fid = (fid); \
+        (ino)->i_private = (private); \
+    } while (0)
+
+/*
+ * Take soft reference to i-node.
+ */
+#define I_REF(ino) \
+    do { \
+        TAILQ_REMOVE(&_sysio_inodes, (ino), i_nodes); \
+        TAILQ_INSERT_TAIL(&_sysio_inodes, (ino), i_nodes); \
+        (ino)->i_ref++; \
+        assert((ino)->i_ref); \
+    } while (0)
+
+/*
+ * Release soft reference to i-node.
+ */
+#define I_RELE(ino) \
+    do { \
+        assert((ino)->i_ref); \
+        --(ino)->i_ref; \
+    } while (0)
+
+/*
+ * The "quick string" record (inspired by the structure of the same name
+ * from Linux) is used to pass a string without delimiters as well as useful
+ * information about the string.
+ */
+struct qstr {
+    const char *name;
+    size_t  len;
+    unsigned hashval;
+};
+
+/*
+ * A path node is an entry in a directory. It may have many aliases, one
+ * for each name space in which it occurs. This record holds the
+ * common information.
+ */
+struct pnode_base {
+    struct qstr pb_name;                                /* entry name */
+    struct inode *pb_ino;                               /* inode */
+    LIST_HEAD(, pnode_base) pb_children;                /* children if a dir */
+    LIST_ENTRY(pnode_base) pb_sibs;                     /* links to siblings */
+    LIST_ENTRY(pnode_base) pb_names;                    /* near names links */
+    LIST_HEAD(, pnode) pb_aliases;                      /* aliases */
+    struct pnode_base *pb_parent;                       /* parent */
+};
+
+/*
+ * Since a file system may be multiply mounted, in different parts of the local
+ * tree, a file system object may appear in different places. We handle that
+ * with aliases. There is one pnode for every alias the system is tracking.
+ *
+ * Name space traversal depends heavily on the interpretation of many
+ * of the fields in this structure. For that reason a detailed discussion
+ * of the various fields is given.
+ *
+ * The reference field records soft references to the record. For instance,
+ * it tracks file and directory opens. It does not track sibling references,
+ * though, as those are hard references and can be found by examining the
+ * aliases list in the base part of the node.
+ *
+ * The parent value points to the parent directory for this entry, in the
+ * *system* name space -- Not the mounted volumes. If you want to examine
+ * the moutned volume name space, use the base record.
+ *
+ * The base value points to the base path node information. It is info common
+ * to all of the aliases.
+ *
+ * The mount value points to the mount record for the rooted name space in
+ * which the alias is found. Notably, if a node is the root of a sub-tree then
+ * the mount record, among other things, indicates another node
+ * (in another sub-tree) that is covered by this one.
+ *
+ * Another sub-tree, mounted on this node, is indicated by a non-null cover.
+ * The pnode pointed to, then, is the root of the mounted sub-tree.
+ *
+ * The links list entry holds pointers to other aliases for the base path
+ * node entry.
+ *
+ * The nodes link is bookkeeping.
+ */
+struct pnode {
+    unsigned p_ref;                                     /* soft ref count */
+    struct pnode *p_parent;                             /* parent */
+    struct pnode_base *p_base;                          /* base part */
+    struct mount *p_mount;                              /* mount info */
+    struct pnode *p_cover;                              /* covering pnode */
+    LIST_ENTRY(pnode) p_links;                          /* other aliases */
+    TAILQ_ENTRY(pnode) p_nodes;                         /* all nodes links */
+};
+
+/*
+ * Reference path-tree node.
+ */
+#define P_REF(pno) \
+    do { \
+        TAILQ_REMOVE(&_sysio_pnodes, (pno), p_nodes); \
+        TAILQ_INSERT_TAIL(&_sysio_pnodes, (pno), p_nodes); \
+        (pno)->p_ref++; \
+        assert((pno)->p_ref); \
+    } while (0)
+
+/*
+ * Release reference to path-tree node.
+ */
+#define P_RELE(pno) \
+    do { \
+        assert((pno)->p_ref); \
+        --(pno)->p_ref; \
+    } while (0)
+
+/*
+ * An intent record allows callers of namei and lookup to pass some information
+ * about what they want to accomplish in the end.
+ */
+struct intent {
+    unsigned int_opmask;                
+    void    *int_arg1;
+    void    *int_arg2;
+};
+
+/*
+ * Intent operations.
+ */
+#define INT_GETATTR         0x01                        /* get attrs */
+#define INT_SETATTR         0x02                        /* set attrs */
+#define INT_UPDPARENT       0x04                        /* insert/delete */
+#define INT_OPEN            0x08                        /* open */
+#define INT_CREAT           (INT_UPDPARENT|0x10)        /* insert */
+#define INT_READLINK        0x12                        /* readlink */
+
+#define INTENT_INIT(intnt, mask, arg1, arg2) \
+    do { \
+        (intnt)->int_opmask = (mask); \
+        (intnt)->int_arg1 = (arg1); \
+        (intnt)->int_arg2 = (arg2); \
+    } while (0)
+
+/*
+ * Bundled up arguments to _sysio_path_walk.
+ */
+struct nameidata {
+    unsigned nd_flags;                                  /* flags (see below) */
+    const char *nd_path;                                /* path arg */
+    struct pnode *nd_pno;                               /* returned pnode */
+    struct pnode *nd_root;                              /* system/user root */
+    struct intent *nd_intent;                           /* intent (NULL ok) */
+    unsigned nd_slicnt;					/* symlink indirects */
+};
+
+/*
+ * Values for nameidata flags field.
+ */
+#define ND_NOFOLLOW     0x01
+#define ND_NEGOK        0x02
+
+/*
+ * Init nameidata record.
+ */
+#define ND_INIT(nd, flags, path, root, intnt) \
+    do { \
+        (nd)->nd_flags = (flags); \
+        (nd)->nd_path = (path); \
+        (nd)->nd_pno = NULL; \
+        (nd)->nd_root = (root); \
+        (nd)->nd_intent = (intnt); \
+        (nd)->nd_slicnt = 0; \
+    } while (0)
+
+/*
+ * Bundled up arguments to file system driver IO calls.
+ */
+struct io_arguments {
+    const struct iovec *ioarg_iovec;                    /* io vector */
+    size_t  ioarg_iovlen;                               /* iovec length */
+    off_t   ioarg_offset;                               /* beginning offset */
+    void    (*ioarg_completion)(void *);                /* callback */
+    void    *ioarg_completion_arg;                      /* callback data */
+};
+
+/*
+ * Init IO arguments bundle.
+ */
+#define IOARG_INIT(ioarg, iov, len, off, cb, data) \
+    do { \
+        (ioarg)->ioarg_iovec = (iov); \
+        (ioarg)->ioarg_iovlen = (len); \
+        (ioarg)->ioarg_offset = (off); \
+        (ioarg)->ioarg_completion = (cb); \
+        (ioarg)->ioarg_completion_arg = (data); \
+    } while (0)
+
+/*
+ * All IO internally is done with an asynchronous mechanism. This record
+ * holds the completion information. It's too big :-(
+ */
+struct ioctx {
+    LIST_ENTRY(ioctx) ioctx_link;                       /* AIO list link */
+    ioid_t  ioctx_id;                                   /* unique ident */
+    struct inode *ioctx_ino;                            /* i-node */
+    const struct iovec *ioctx_iovec;                    /* scatter/gather vec */
+    size_t  ioctx_iovlen;                               /* iovec length */
+    off_t   ioctx_offset;                               /* file offset */
+    ssize_t ioctx_cc;                                   /* rtn char count */
+    int ioctx_errno;                                    /* error number */
+    void    (*ioctx_cb)(void *);                        /* callback */
+    void    *ioctx_data;                                /* callback data */
+};
+
+extern struct pnode *_sysio_root;
+
+extern TAILQ_HEAD(inodes_head, inode) _sysio_inodes;
+extern TAILQ_HEAD(pnodes_head, pnode) _sysio_pnodes;
+
+extern int _sysio_i_init(void);
+extern struct inode *_sysio_i_new(struct filesys *fs,
+                                  ino_t ino,
+                                  struct file_identifier *fid,
+                                  mode_t type,
+                                  struct inode_ops *ops,
+                                  void *private);
+extern struct inode *_sysio_i_find(struct filesys *fs,
+                                   ino_t ino,
+                                   struct file_identifier *fid);
+extern void _sysio_i_gone(struct inode *ino);
+extern int _sysio_p_find_alias(struct pnode *parent,
+                               struct qstr *name,
+                               struct pnode **pnop);
+extern int _sysio_p_validate(struct pnode *pno,
+                             struct intent *intnt,
+                             const char *path);
+extern struct pnode_base *_sysio_pb_new(struct qstr *name,
+                                        struct pnode_base *parent,
+                                        struct inode *ino);
+extern void _sysio_pb_gone(struct pnode_base *pb);
+extern struct pnode *_sysio_p_new_alias(struct pnode *parent,
+                                        struct pnode_base *pb,
+                                        struct mount *mnt);
+extern size_t _sysio_p_prune(struct pnode *root);
+extern int _sysio_p_kill_all(struct pnode *root);
+extern char *_sysio_pb_path(struct pnode_base *pb, char separator);
+extern int _sysio_path_walk(struct pnode *parent, struct nameidata *nd);
+extern int _sysio_namei(struct pnode *pno,
+                        const char *path,
+                        unsigned flags,
+                        struct intent *intnt,
+                        struct pnode **pnop);
+extern int _sysio_ioctx_init(void);
+extern struct ioctx *_sysio_ioctx_new(struct inode *ino,
+                                      struct io_arguments *ioargs);
+extern struct ioctx *_sysio_ioctx_find(ioid_t id);
+extern void _sysio_ioctx_complete(struct ioctx *ioctx);
+
+/* :vim:set et:set sts:ts=4: */
