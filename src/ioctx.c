@@ -53,6 +53,12 @@
 #include "inode.h"
 #include "xtio.h"
 
+
+#if defined(REDSTORM)
+#include "do_iostats.h"
+#endif
+
+
 /*
  * Asynchronous IO context support.
  */
@@ -228,6 +234,10 @@ void
 _sysio_ioctx_complete(struct ioctx *ioctx)
 {
 	struct ioctx_callback *entry;
+
+
+	/* update IO stats */
+	_SYSIO_UPDACCT(ioctx->ioctx_write, ioctx);
 
 	/*
 	 * Run the call-back queue.

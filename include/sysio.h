@@ -282,7 +282,7 @@ extern ssize_t SYSIO_INTERFACE_NAME(pread64v)(int fd, const struct iovec *iov,
 extern ssize_t SYSIO_INTERFACE_NAME(pread)(int fd, void *buf, size_t count, 
 					   off_t offset);
 #if _LARGEFILE64_SOURCE
-extern ssize_t SYSIO_INTERFACE_NAME(pread64)(int fd, void *buf, size_t count, 
+extern ssize_t SYSIO_INTERFACE_NAME(pread64)(int fd, void *buf, size_t count,  
 					     off64_t offset);
 #endif
 extern ioid_t SYSIO_INTERFACE_NAME(ireadv)(int fd, const struct iovec *iov, 
@@ -397,4 +397,19 @@ extern void _sysio_sysleave();
 #define SYSIO_ENTER
 #define SYSIO_LEAVE
 
+#endif
+
+/* accounting for IO stats read and write char count */
+#if defined(REDSTORM)
+#define _SYSIO_UPDACCT(w, cc) \
+	do { \
+		if ((cc) < 0) \
+			break; \
+		if (!w) \
+			_add_iostats(0, (size_t )(cc)) \
+		else \
+			_add_iostats((size_t )(cc), 0) \
+	} while(0)
+#else
+#define _SYSIO_UPDACCT(w, cc)
 #endif
