@@ -89,8 +89,7 @@ AC_ARG_WITH(cplant_tests,
    [	case "${withval}" in
 	yes) AC_MSG_ERROR(need path to compiler for --with-cplant-tests);;
 	no)  with_cplant_tests=no;;
-	*) CPLANT_PATH=${withval}
-	   CC=${CPLANT_PATH}/cplant-cc
+	*) CC=${withval}
 	   CCDEPMODE=${CC} 
 	   CPP="${CC} -E"
 	   AC_CHECK_FILE(${CC},
@@ -172,8 +171,8 @@ fi
 # 
 AC_MSG_CHECKING(for alpha linux)
 alpha_linux_env=no
-if test ${machine:0:5} = alpha && \
-   test ${os:0:5} = linux; then 
+if test `expr ${machine} : "alpha"` = 5 && \
+   test `expr ${os} : "linux"` = 5; then
 	alpha_linux_env=yes
 	AC_DEFINE(ALPHA_LINUX)
 fi
