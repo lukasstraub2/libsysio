@@ -102,8 +102,6 @@ _sysio_do_mount(struct filesys *fs,
 {
 	struct mount *mnt;
 	int	err;
-	struct intnl_stat stbuf;
-	struct inode *ino;
 
 	/*
 	 * It's really poor form to allow the new root to be a
@@ -148,14 +146,15 @@ _sysio_do_mount(struct filesys *fs,
 		err = -ENOMEM;
 		goto error;
 	}
-	ino = mnt->mnt_root->p_base->pb_ino;
-	err = ino->i_ops.inop_getattr(mnt->mnt_root, ino, &stbuf);
+	/*
+	 * It may have been a while since the root inode was validated;
+	 * better validate again.  And it better be a directory!
+	 */
+	err = _sysio_p_validate(mnt->mnt_root, NULL, NULL);
 	if (err)
 		goto error;
-	/*
-	 * Begtter be a directory object!
-	 */
-	if (!S_ISDIR(stbuf.st_mode)) {
+
+	if (!S_ISDIR(mnt->mnt_root->p_base->pb_ino->i_mode)) {
 		err = -ENOTDIR;
 		goto error;
 	}
