@@ -1398,9 +1398,6 @@ doiov(const struct iovec *iov,
 {
 	ssize_t	cc;
 
-#if !(defined(REDSTORM) || defined(MAX_IOVEC))
-#define MAX_IOVEC	INT_MAX
-#endif
 
 	if (count <= 0)
 		return -EINVAL;
@@ -1425,7 +1422,11 @@ doiov(const struct iovec *iov,
 	 */
 	cc =
 #ifndef REDSTORM
+#ifdef MAX_IOVEC
 	    count <= MAX_IOVEC
+#else
+		 count <= INT_MAX
+#endif
 	      ? syscall(nio->nio_op == 'r' ? SYS_readv : SYS_writev,
 			nio->nio_nino->ni_fd,
 			iov,
