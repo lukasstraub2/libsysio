@@ -128,8 +128,14 @@ chdir(const char *path)
         }
 
 	err = _sysio_p_chdir(pno);
+	if (err)
+		P_RELE(pno);
 
 	SYSIO_LEAVE;
+	if (err) {
+		errno = -err;
+		err = -1;
+	}
 	return err;
 }
 
