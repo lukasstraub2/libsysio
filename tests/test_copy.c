@@ -90,7 +90,7 @@ main(int argc, char * const argv[])
 #ifdef AUTOMOUNT_FILE_NAME
 			   "a"
 #endif
-			   "i:m:")) != -1)
+			   "r:m:")) != -1)
 		switch (i) {
 
 #ifdef AUTOMOUNT_FILE_NAME
