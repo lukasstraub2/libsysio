@@ -184,7 +184,7 @@ _sysio_sum_iovec(const struct iovec *iov, int count)
 	while (count--) {
 		tmp = cc;
 		cc += iov->iov_len;
-		if (tmp && cc <= tmp)
+		if (tmp && iov->iov_len && cc <= tmp)
 			return -EINVAL;
 		iov++;
 	}
