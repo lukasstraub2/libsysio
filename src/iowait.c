@@ -52,17 +52,6 @@
  * Asynch IO support for the API.
  */
 
-static struct ioctx *
-lookup_ioid(ioid_t ioid)
-{
-	struct ioctx *ioctx;
-
-	ioctx = _sysio_ioctx_find(ioid);
-	if (!ioctx)
-		errno = EINVAL;
-	return ioctx;
-}
-
 /*
  * Poll status of asynch IO request.
  */
@@ -74,14 +63,15 @@ SYSIO_INTERFACE_NAME(iodone)(ioid_t ioid)
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER;
-	ioctx = lookup_ioid(ioid);
+	ioctx = _sysio_ioctx_find(ioid);
 	if (!ioctx)
-		SYSIO_INTERFACE_RETURN(-1, -1);
+		SYSIO_INTERFACE_RETURN(-1, -EINVAL);
 
-	rc = (ioctx->ioctx_done ||
-		(*ioctx->ioctx_ino->i_ops.inop_iodone)(ioctx));
+	rc =
+	    (ioctx->ioctx_done ||
+	     (*ioctx->ioctx_ino->i_ops.inop_iodone)(ioctx));
 
-	SYSIO_INTERFACE_RETURN(rc, rc >= 0 ? 0 : -1);
+	SYSIO_INTERFACE_RETURN(rc < 0 ? -1 : rc, rc < 0 ? rc : 0);
 }
 
 /*
@@ -98,14 +88,10 @@ SYSIO_INTERFACE_NAME(iowait)(ioid_t ioid)
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER;
-	ioctx = lookup_ioid(ioid);
+	ioctx = _sysio_ioctx_find(ioid);
 	if (!ioctx)
-		SYSIO_INTERFACE_RETURN(-1, -1);
+		SYSIO_INTERFACE_RETURN(-1, -EINVAL);
 
 	cc = _sysio_ioctx_wait(ioctx);
-	if (cc < 0) {
-		errno = -(int )cc;
-		cc = -1;
-	}
-	SYSIO_INTERFACE_RETURN(cc, cc >= 0 ? 0 : -1);
+	SYSIO_INTERFACE_RETURN(cc < 0 ? -1 : cc, cc < 0 ? (int )cc : 0);
 }

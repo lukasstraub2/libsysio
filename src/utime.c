@@ -82,9 +82,5 @@ SYSIO_INTERFACE_NAME(utime)(const char *path, const struct utimbuf *buf)
 			   &stbuf);
 	P_RELE(pno);
 out:
-	if (err) {
-		errno = -err;
-		err = -1;
-	}
-	SYSIO_INTERFACE_RETURN(err, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }

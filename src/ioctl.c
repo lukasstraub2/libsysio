@@ -73,11 +73,7 @@ SYSIO_INTERFACE_NAME(ioctl)(int fd, unsigned long request, ...)
 	va_end(ap);
 
 out:
-	if (err < 0) {
-		errno = -err;
-		err = -1;
-	}
-	SYSIO_INTERFACE_RETURN(err, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }
 
 

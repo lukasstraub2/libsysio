@@ -121,15 +121,12 @@ PREPEND(__,SYSIO_INTERFACE_NAME(fxstat))(int __ver,
 #endif
 	err =
 	    fil->f_ino->i_ops.inop_getattr(NULL, fil->f_ino, buf);
-out:
-	if (err) {
-		errno = -err;
-		err = -1;
-	}
 #if _LARGEFILE64_SOURCE
-	convstat(buf, __stat_buf);
+	if (!err)
+		convstat(buf, __stat_buf);
 #endif
-	SYSIO_INTERFACE_RETURN(err, err);
+out:
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }
 
 #ifdef REDSTORM
@@ -141,15 +138,10 @@ sysio_sym_weak_alias(PREPEND(__,SYSIO_INTERFACE_NAME(fxstat)), _fxstat)
 static int
 PREPEND(__,SYSIO_INTERFACE_NAME(fstat))(int fd, struct stat *buf)
 {
-	int rc;
-	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
-	rc = PREPEND(__,SYSIO_INTERFACE_NAME(fxstat))(_STAT_VER, 
-						      fd, 
-						      buf);
-
-	SYSIO_INTERFACE_RETURN(rc, rc);
+	return PREPEND(__,SYSIO_INTERFACE_NAME(fxstat))(_STAT_VER, 
+							fd, 
+							buf);
 }
 
 sysio_sym_weak_alias(PREPEND(__, SYSIO_INTERFACE_NAME(fstat)), 
@@ -199,14 +191,11 @@ PREPEND(__,SYSIO_INTERFACE_NAME(xstat))(int __ver,
 
 	P_RELE(pno);
 #if _LARGEFILE64_SOURCE
-	convstat(buf, __stat_buf);
+	if (!err)
+		convstat(buf, __stat_buf);
 #endif
 out:
-	if (err) {
-		errno = -err;
-		err = -1;
-	}
-	SYSIO_INTERFACE_RETURN(err, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }
 
 #ifdef REDSTORM
@@ -219,15 +208,10 @@ static int
 PREPEND(__,SYSIO_INTERFACE_NAME(stat))(const char *filename, 
 				       struct stat *buf)
 {
-	int rc;
-	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
-	rc = PREPEND(__,SYSIO_INTERFACE_NAME(xstat))(_STAT_VER, 
-						     filename, 
-						     buf);
-
-	SYSIO_INTERFACE_RETURN(rc, rc);
+	return PREPEND(__,SYSIO_INTERFACE_NAME(xstat))(_STAT_VER, 
+						       filename,
+						       buf);
 }
 
 sysio_sym_weak_alias(PREPEND(__,SYSIO_INTERFACE_NAME(stat)), 
@@ -277,14 +261,11 @@ PREPEND(__,SYSIO_INTERFACE_NAME(lxstat))(int __ver,
 
 	P_RELE(pno);
 #if _LARGEFILE64_SOURCE
-	convstat(buf, __stat_buf);
+	if (!err)
+		convstat(buf, __stat_buf);
 #endif
 out:
-	if (err) {
-		errno = -err;
-		err = -1;
-	}
-	SYSIO_INTERFACE_RETURN(err, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }
 
 #ifdef REDSTORM
@@ -296,14 +277,9 @@ sysio_sym_weak_alias(PREPEND(__,SYSIO_INTERFACE_NAME(lxstat)), _lxstat)
 static int
 PREPEND(__,SYSIO_INTERFACE_NAME(lstat))(const char *filename, struct stat *buf)
 {
-	int rc;
-	SYSIO_INTERFACE_DISPLAY_BLOCK;
-
-	SYSIO_INTERFACE_ENTER;
-	rc = PREPEND(__,SYSIO_INTERFACE_NAME(lxstat))(_STAT_VER, 
-						      filename, 
-						      buf);
-	SYSIO_INTERFACE_RETURN(rc, rc);
+	return PREPEND(__,SYSIO_INTERFACE_NAME(lxstat))(_STAT_VER, 
+							filename,
+							buf);
 }
 
 sysio_sym_weak_alias(PREPEND(__,SYSIO_INTERFACE_NAME(lstat)), 

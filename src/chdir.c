@@ -122,18 +122,13 @@ SYSIO_INTERFACE_NAME(chdir)(const char *path)
 
 	SYSIO_INTERFACE_ENTER;
         err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
-        if (err) {
-                errno = -err;
+        if (err)
 		SYSIO_INTERFACE_RETURN(-1, err);
-        }
 
 	err = _sysio_p_chdir(pno);
-	if (err) {
+	if (err)
 		P_RELE(pno);
-		errno = -err;
-		err = -1;
-	}
-	SYSIO_INTERFACE_RETURN(err, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }
 
 #ifdef REDSTORM
@@ -236,11 +231,7 @@ SYSIO_INTERFACE_NAME(getcwd)(char *buf, size_t size)
 
 	SYSIO_INTERFACE_ENTER;
 	err = _sysio_p_path(_sysio_cwd, &buf, buf ? size : 0);
-	if (err) {
-		errno = -err;
-		SYSIO_INTERFACE_RETURN(NULL, err);
-	}
-	SYSIO_INTERFACE_RETURN(buf, err);
+	SYSIO_INTERFACE_RETURN(err ? NULL : buf, err);
 }
 
 #ifdef __GLIBC__

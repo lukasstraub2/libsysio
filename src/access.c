@@ -68,7 +68,7 @@ SYSIO_INTERFACE_NAME(access)(const char *path, int amode)
 	if (n) {
 		list = malloc(n * sizeof(gid_t));
 		if (!list) {
-			err = -1;
+			err = -ENOMEM;
 			goto out;
 		}
 	}
@@ -77,8 +77,10 @@ SYSIO_INTERFACE_NAME(access)(const char *path, int amode)
 		goto out;
 
 	err = stat(path, &stbuf);
-	if (err)
+	if (err) {
+		err = -errno;
 		goto out;
+	}
 
 	mask = 0;
 	if (amode & R_OK)
@@ -105,13 +107,13 @@ SYSIO_INTERFACE_NAME(access)(const char *path, int amode)
 	if ((mode & mask) == mask)
 		goto out;
 
-	err = -1;
+	err = -EACCES;
 
 out:
 	if (list)
 		free(list);
 
-	SYSIO_INTERFACE_RETURN(err, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }
 
 #ifdef REDSTORM

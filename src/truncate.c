@@ -98,11 +98,7 @@ PREPEND(_,SYSIO_INTERFACE_NAME(truncate))(const char *path,
 	P_RELE(pno);
 
 out:
-	if (err) {
-		errno = -err;
-		err = -1;
-	}
-	SYSIO_INTERFACE_RETURN(err, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }
 
 #if _LARGEFILE64_SOURCE
@@ -139,11 +135,7 @@ PREPEND(_,SYSIO_INTERFACE_NAME(ftruncate))(int fd, _SYSIO_OFF_T length)
 	}
 	err = do_truncate(NULL, fil->f_ino, length);
 out:
-	if (err) {
-		errno = -err;
-		err = -1;
-	}
-	SYSIO_INTERFACE_RETURN(err, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }
 
 #if _LARGEFILE64_SOURCE

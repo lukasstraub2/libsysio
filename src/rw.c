@@ -117,10 +117,8 @@ _sysio_iiox(int (*f)(struct inode *, struct ioctx *),
 	if (cc < 0)
 		return cc;
 	ioctx = _sysio_ioctx_new(ino, iov, iov_count, xtv, xtv_count);
-	if (!ioctx) {
-		errno = ENOMEM;
-		return -1;
-	}
+	if (!ioctx)
+		return -ENOMEM;
 	if ((iov_free &&
 	     (err = _sysio_ioctx_cb(ioctx,
 				    (void (*)(struct ioctx *,
@@ -253,10 +251,8 @@ SYSIO_INTERFACE_NAME(ireadv)(int fd, const struct iovec *iov, int count)
 
 	SYSIO_INTERFACE_ENTER;
 	fil = _sysio_fd_find_capable(fd, O_WRONLY);
-	if (!fil) {
-		errno = EBADF;
+	if (!fil)
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF);
-	}
 
 	xtv = malloc(sizeof(struct intnl_xtvec));
 	if (!xtv)
@@ -270,10 +266,9 @@ SYSIO_INTERFACE_NAME(ireadv)(int fd, const struct iovec *iov, int count)
 			&ioctx);
 	if (err) {
 		free(xtv);
-		errno = -err;
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, err);
 	}
-	SYSIO_INTERFACE_RETURN(ioctx->ioctx_id, err);
+	SYSIO_INTERFACE_RETURN(ioctx->ioctx_id, 0);
 }
 
 ssize_t
@@ -288,10 +283,8 @@ SYSIO_INTERFACE_NAME(readv)(int fd, const struct iovec *iov, int count)
 
 	SYSIO_INTERFACE_ENTER;
 	fil = _sysio_fd_find_capable(fd, O_WRONLY);
-	if (!fil) {
-		errno = EBADF;
+	if (!fil)
 		SYSIO_INTERFACE_RETURN(-1, -EBADF);
-	}
 
 	err =
 	    _sysio_iiov(fil->f_ino->i_ops.inop_read,
@@ -302,11 +295,7 @@ SYSIO_INTERFACE_NAME(readv)(int fd, const struct iovec *iov, int count)
 	if (!err && (cc = _sysio_ioctx_wait(ioctx)) < 0)
 		err = (int )cc;
 
-	if (err) {
-		errno = -err;
-		cc = -1;
-	}
-	SYSIO_INTERFACE_RETURN(cc, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : cc, err);
 }
 
 #if defined(__GLIBC__)
@@ -336,10 +325,8 @@ SYSIO_INTERFACE_NAME(iread)(int fd, void *buf, size_t count)
 
 	SYSIO_INTERFACE_ENTER;
 	fil = _sysio_fd_find_capable(fd, O_WRONLY);
-	if (!fil) {
-		errno = EBADF;
+	if (!fil)
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF);
-	}
 
 	iov = malloc(sizeof(struct iovec));
 	if (!iov)
@@ -349,11 +336,7 @@ SYSIO_INTERFACE_NAME(iread)(int fd, void *buf, size_t count)
 	iov->iov_len = count;
 	xtv = malloc(sizeof(struct intnl_xtvec));
 	if (!xtv) {
-		int	oerrno;
-
-		oerrno = errno;
 		free(iov);
-		errno = oerrno;
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -ENOMEM);
 	}
 	err =
@@ -365,10 +348,9 @@ SYSIO_INTERFACE_NAME(iread)(int fd, void *buf, size_t count)
 	if (err) {
 		free(xtv);
 		free(iov);
-		errno = -err;
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, err);
 	}
-	SYSIO_INTERFACE_RETURN(ioctx->ioctx_id, err);
+	SYSIO_INTERFACE_RETURN(ioctx->ioctx_id, 0);
 }
 
 ssize_t
@@ -384,10 +366,8 @@ SYSIO_INTERFACE_NAME(read)(int fd, void *buf, size_t count)
 
 	SYSIO_INTERFACE_ENTER;
 	fil = _sysio_fd_find_capable(fd, O_WRONLY);
-	if (!fil) {
-		errno = EBADF;
+	if (!fil)
 		SYSIO_INTERFACE_RETURN(-1, -EBADF);
-	}
 
 	iovector.iov_base = buf;
 	iovector.iov_len = count;
@@ -399,12 +379,7 @@ SYSIO_INTERFACE_NAME(read)(int fd, void *buf, size_t count)
 			&ioctx);
 	if (!err && (cc = _sysio_ioctx_wait(ioctx)) < 0)
 		err = (int )cc;
-
-	if (err) {
-		errno = -err;
-		cc = -1;
-	}
-	SYSIO_INTERFACE_RETURN(cc, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : cc, err);
 }
 
 #ifdef __GLIBC__
@@ -466,10 +441,8 @@ PREPEND(_,SYSIO_INTERFACE_NAME(ipreadv))(int fd,
 
 	SYSIO_INTERFACE_ENTER;
 	fil = _sysio_fd_find_capable(fd, O_WRONLY);
-	if (!fil) {
-		errno = EBADF;
+	if (!fil)
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF);
-	}
 
 	xtv = malloc(sizeof(struct intnl_xtvec));
 	if (!xtv)
@@ -484,10 +457,9 @@ PREPEND(_,SYSIO_INTERFACE_NAME(ipreadv))(int fd,
 			 &ioctx);
 	if (err) {
 		free(xtv);
-		errno = -err;
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, err);
 	}
-	SYSIO_INTERFACE_RETURN(ioctx->ioctx_id, err);
+	SYSIO_INTERFACE_RETURN(ioctx->ioctx_id, 0);
 }
 
 #if _LARGEFILE64_SOURCE
@@ -524,10 +496,8 @@ PREPEND(_,SYSIO_INTERFACE_NAME(preadv))(int fd,
 
 	SYSIO_INTERFACE_ENTER;
 	fil = _sysio_fd_find_capable(fd, O_WRONLY);
-	if (!fil) {
-		errno = EBADF;
+	if (!fil)
 		SYSIO_INTERFACE_RETURN(-1, -EBADF);
-	}
 
 	err =
 	    _sysio_ipiov(fil->f_ino->i_ops.inop_read,
@@ -539,11 +509,7 @@ PREPEND(_,SYSIO_INTERFACE_NAME(preadv))(int fd,
 	if (!err && (cc = _sysio_ioctx_wait(ioctx)) < 0)
 		err = (int )cc;
 
-	if (err) {
-		errno = -err;
-		cc = -1;
-	}
-	SYSIO_INTERFACE_RETURN(cc, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : cc, err);
 }
 
 #if _LARGEFILE64_SOURCE
@@ -580,15 +546,13 @@ PREPEND(_,SYSIO_INTERFACE_NAME(ipread))(int fd,
 
 	SYSIO_INTERFACE_ENTER;
 	fil = _sysio_fd_find_capable(fd, O_WRONLY);
-	if (!fil) {
-		errno = EBADF;
+	if (!fil)
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF);
-	}
 
 	xtv = malloc(sizeof(struct intnl_xtvec));
 	iov = malloc(sizeof(struct iovec));
 	if (!(xtv && iov)) {
-		err = -errno;
+		err = -ENOMEM;
 		goto error;
 	}
 	xtv->xtv_off = offset;
@@ -607,10 +571,9 @@ error:
 			free(iov);
 		if (xtv)
 			free(xtv);
-		errno = -err;
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, err);
 	}
-	SYSIO_INTERFACE_RETURN(ioctx->ioctx_id, err);
+	SYSIO_INTERFACE_RETURN(ioctx->ioctx_id, 0);
 }
 
 #if _LARGEFILE64_SOURCE
@@ -648,10 +611,8 @@ PREPEND(_,SYSIO_INTERFACE_NAME(pread))(int fd,
 
 	SYSIO_INTERFACE_ENTER;
 	fil = _sysio_fd_find_capable(fd, O_WRONLY);
-	if (!fil) {
-		errno = EBADF;
+	if (!fil)
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF);
-	}
 
 	xtvec.xtv_off = offset;
 	iovec.iov_base = buf;
@@ -666,11 +627,7 @@ PREPEND(_,SYSIO_INTERFACE_NAME(pread))(int fd,
 	if (!err && (cc = _sysio_ioctx_wait(ioctx)) < 0)
 		err = (int )cc;
 
-	if (err) {
-		errno = -err;
-		cc = -1;
-	}
-	SYSIO_INTERFACE_RETURN(cc, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : cc, err);
 }
 
 #if _LARGEFILE64_SOURCE
@@ -714,10 +671,8 @@ PREPEND(_,SYSIO_INTERFACE_NAME(ireadx))(int fd,
 
 	SYSIO_INTERFACE_ENTER;
 	fil = _sysio_fd_find_capable(fd, O_WRONLY);
-	if (!(fil && xtv_count)) {
-		errno = EBADF;
+	if (!(fil && xtv_count))
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF);
-	}
 
 	err =
 	    _sysio_iiox(fil->f_ino->i_ops.inop_read,
@@ -726,11 +681,8 @@ PREPEND(_,SYSIO_INTERFACE_NAME(ireadx))(int fd,
 			xtv, xtv_count, NULL,
 			NULL,
 			&ioctx);
-	if (err) {
-		errno = -err;
-		SYSIO_INTERFACE_RETURN(IOID_FAIL, err);
-	}
-	SYSIO_INTERFACE_RETURN(ioctx->ioctx_id, err);
+
+	SYSIO_INTERFACE_RETURN(err ? IOID_FAIL : ioctx->ioctx_id, err);
 }
 
 #if _LARGEFILE64_SOURCE
@@ -754,10 +706,8 @@ SYSIO_INTERFACE_NAME(ireadx)(int fd,
 
 	SYSIO_INTERFACE_ENTER;
 	fil = _sysio_fd_find_capable(fd, O_WRONLY);
-	if (!(fil && xtv_count)) {
-		errno = EBADF;
+	if (!(fil && xtv_count))
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF);
-	}
 
 	ixtv = ixtvent = malloc(xtv_count * sizeof(struct intnl_xtvec));
 	if (!ixtv)
@@ -780,10 +730,9 @@ SYSIO_INTERFACE_NAME(ireadx)(int fd,
 			&ioctx);
 	if (err) {
 		free(ixtv);
-		errno = -err;
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, err);
 	}
-	SYSIO_INTERFACE_RETURN(ioctx->ioctx_id, err);
+	SYSIO_INTERFACE_RETURN(ioctx->ioctx_id, 0);
 }
 #else
 #undef ireadx
@@ -854,10 +803,8 @@ SYSIO_INTERFACE_NAME(iwritev)(int fd,
 
 	SYSIO_INTERFACE_ENTER;
 	fil = _sysio_fd_find_capable(fd, O_RDONLY);
-	if (!fil) {
-		errno = EBADF;
+	if (!fil)
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF);
-	}
 
 	xtv = malloc(sizeof(struct intnl_xtvec));
 	if (!xtv)
@@ -871,10 +818,9 @@ SYSIO_INTERFACE_NAME(iwritev)(int fd,
 			&ioctx);
 	if (err) {
 		free(xtv);
-		errno = -err;
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, err);
 	}
-	SYSIO_INTERFACE_RETURN(ioctx->ioctx_id, err);
+	SYSIO_INTERFACE_RETURN(ioctx->ioctx_id, 0);
 }
 
 ssize_t
@@ -889,10 +835,8 @@ SYSIO_INTERFACE_NAME(writev)(int fd, const struct iovec *iov, int count)
 
 	SYSIO_INTERFACE_ENTER;
 	fil = _sysio_fd_find_capable(fd, O_RDONLY);
-	if (!fil) {
-		errno = EBADF;
-		SYSIO_INTERFACE_RETURN((ssize_t )-1, -EBADF);
-	}
+	if (!fil)
+		SYSIO_INTERFACE_RETURN(-1, -EBADF);
 
 	err =
 	    _sysio_iiov(fil->f_ino->i_ops.inop_write,
@@ -903,11 +847,7 @@ SYSIO_INTERFACE_NAME(writev)(int fd, const struct iovec *iov, int count)
 	if (!err && (cc = _sysio_ioctx_wait(ioctx)) < 0)
 		err = (int )cc;
 
-	if (err) {
-		errno = -err;
-		cc = -1;
-	}
-	SYSIO_INTERFACE_RETURN(cc, err);
+	SYSIO_INTERFACE_RETURN(err < 0 ? -1 : cc, err);
 }
 
 #ifdef __GLIBC__
@@ -929,10 +869,8 @@ SYSIO_INTERFACE_NAME(iwrite)(int fd, const void *buf, size_t count)
 
 	SYSIO_INTERFACE_ENTER;
 	fil = _sysio_fd_find_capable(fd, O_RDONLY);
-	if (!fil) {
-		errno = EBADF;
+	if (!fil)
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF);
-	}
 
 	iov = malloc(sizeof(struct iovec));
 	if (!iov)
@@ -942,11 +880,7 @@ SYSIO_INTERFACE_NAME(iwrite)(int fd, const void *buf, size_t count)
 	iov->iov_len = count;
 	xtv = malloc(sizeof(struct intnl_xtvec));
 	if (!xtv) {
-		int	oerrno;
-
-		oerrno = errno;
 		free(iov);
-		errno = oerrno;
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -ENOMEM);
 	}
 	err =
@@ -958,10 +892,9 @@ SYSIO_INTERFACE_NAME(iwrite)(int fd, const void *buf, size_t count)
 	if (err) {
 		free(xtv);
 		free(iov);
-		errno = -err;
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, err);
 	}
-	SYSIO_INTERFACE_RETURN(ioctx->ioctx_id, err);
+	SYSIO_INTERFACE_RETURN(ioctx->ioctx_id, 0);
 }
 
 ssize_t
@@ -977,10 +910,8 @@ SYSIO_INTERFACE_NAME(write)(int fd, const void *buf, size_t count)
 
 	SYSIO_INTERFACE_ENTER;
 	fil = _sysio_fd_find_capable(fd, O_RDONLY);
-	if (!fil) {
-		errno = EBADF;
-		SYSIO_INTERFACE_RETURN((ssize_t )-1, -EBADF);
-	}
+	if (!fil)
+		SYSIO_INTERFACE_RETURN(-1, -EBADF);
 
 	iovector.iov_base = (void *)buf;
 	iovector.iov_len = count;
@@ -993,11 +924,7 @@ SYSIO_INTERFACE_NAME(write)(int fd, const void *buf, size_t count)
 	if (!err && (cc = _sysio_ioctx_wait(ioctx)) < 0)
 		err = (int )cc;
 
-	if (err) {
-		errno = -err;
-		cc = -1;
-	}
-	SYSIO_INTERFACE_RETURN(cc, err);
+	SYSIO_INTERFACE_RETURN(err < 0 ? -1 : cc, err);
 }
 
 #ifdef __GLIBC__
@@ -1021,10 +948,8 @@ PREPEND(_,SYSIO_INTERFACE_NAME(ipwritev))(int fd,
 
 	SYSIO_INTERFACE_ENTER;
 	fil = _sysio_fd_find_capable(fd, O_RDONLY);
-	if (!fil) {
-		errno = EBADF;
+	if (!fil)
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF);
-	}
 
 	xtv = malloc(sizeof(struct intnl_xtvec));
 	if (!xtv)
@@ -1039,10 +964,9 @@ PREPEND(_,SYSIO_INTERFACE_NAME(ipwritev))(int fd,
 			 &ioctx);
 	if (err) {
 		free(xtv);
-		errno = -err;
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, err);
 	}
-	SYSIO_INTERFACE_RETURN(ioctx->ioctx_id, err);
+	SYSIO_INTERFACE_RETURN(ioctx->ioctx_id, 0);
 }
 
 #if _LARGEFILE64_SOURCE
@@ -1079,10 +1003,8 @@ PREPEND(_,SYSIO_INTERFACE_NAME(pwritev))(int fd,
 
 	SYSIO_INTERFACE_ENTER;
 	fil = _sysio_fd_find_capable(fd, O_RDONLY);
-	if (!fil) {
-		errno = EBADF;
+	if (!fil)
 		SYSIO_INTERFACE_RETURN(-1, -EBADF);
-	}
 
 	err =
 	    _sysio_ipiov(fil->f_ino->i_ops.inop_write,
@@ -1094,11 +1016,7 @@ PREPEND(_,SYSIO_INTERFACE_NAME(pwritev))(int fd,
 	if (!err && (cc = _sysio_ioctx_wait(ioctx)) < 0)
 		err = (int )cc;
 
-	if (err) {
-		errno = -err;
-		cc = -1;
-	}
-	SYSIO_INTERFACE_RETURN(cc, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : cc, err);
 }
 
 #if _LARGEFILE64_SOURCE
@@ -1135,10 +1053,8 @@ PREPEND(_,SYSIO_INTERFACE_NAME(ipwrite))(int fd,
 
 	SYSIO_INTERFACE_ENTER;
 	fil = _sysio_fd_find_capable(fd, O_RDONLY);
-	if (!fil) {
-		errno = EBADF;
+	if (!fil)
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF);
-	}
 
 	xtv = malloc(sizeof(struct intnl_xtvec));
 	iov = malloc(sizeof(struct iovec));
@@ -1162,10 +1078,9 @@ error:
 			free(iov);
 		if (xtv)
 			free(xtv);
-		errno = -err;
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, err);
 	}
-	SYSIO_INTERFACE_RETURN(ioctx->ioctx_id, err);
+	SYSIO_INTERFACE_RETURN(ioctx->ioctx_id, 0);
 }
 
 #if _LARGEFILE64_SOURCE
@@ -1203,10 +1118,8 @@ PREPEND(_,SYSIO_INTERFACE_NAME(pwrite))(int fd,
 
 	SYSIO_INTERFACE_ENTER;
 	fil = _sysio_fd_find_capable(fd, O_RDONLY);
-	if (!fil) {
-		errno = EBADF;
+	if (!fil)
 		SYSIO_INTERFACE_RETURN(-1, -EBADF);
-	}
 
 	xtvec.xtv_off = offset;
 	iovec.iov_base = (void *)buf;
@@ -1221,11 +1134,7 @@ PREPEND(_,SYSIO_INTERFACE_NAME(pwrite))(int fd,
 	if (!err && (cc = _sysio_ioctx_wait(ioctx)) < 0)
 		err = (int )cc;
 
-	if (err) {
-		errno = -err;
-		cc = -1;
-	}
-	SYSIO_INTERFACE_RETURN(cc, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : cc, err);
 }
 
 #if _LARGEFILE64_SOURCE
@@ -1270,10 +1179,8 @@ PREPEND(_,SYSIO_INTERFACE_NAME(iwritex))(int fd,
 
 	SYSIO_INTERFACE_ENTER;
 	fil = _sysio_fd_find_capable(fd, O_RDONLY);
-	if (!(fil && xtv_count)) {
-		errno = EBADF;
+	if (!(fil && xtv_count))
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF);
-	}
 
 	err =
 	    _sysio_iiox(fil->f_ino->i_ops.inop_write,
@@ -1282,11 +1189,8 @@ PREPEND(_,SYSIO_INTERFACE_NAME(iwritex))(int fd,
 			xtv, xtv_count, NULL,
 			NULL,
 			&ioctx);
-	if (err) {
-		errno = -err;
-		SYSIO_INTERFACE_RETURN(IOID_FAIL, err);
-	}
-	SYSIO_INTERFACE_RETURN(ioctx->ioctx_id, err);
+
+	SYSIO_INTERFACE_RETURN(err ? IOID_FAIL : ioctx->ioctx_id, err);
 }
 
 #if _LARGEFILE64_SOURCE
@@ -1310,10 +1214,8 @@ SYSIO_INTERFACE_NAME(iwritex)(int fd,
 
 	SYSIO_INTERFACE_ENTER;
 	fil = _sysio_fd_find_capable(fd, O_RDONLY);
-	if (!(fil && xtv_count)) {
-		errno = EBADF;
+	if (!(fil && xtv_count))
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF);
-	}
 
 	ixtv = ixtvent = malloc(xtv_count * sizeof(struct intnl_xtvec));
 	if (!ixtv)
@@ -1336,10 +1238,9 @@ SYSIO_INTERFACE_NAME(iwritex)(int fd,
 			&ioctx);
 	if (err) {
 		free(ixtv);
-		errno = -err;
 		SYSIO_INTERFACE_RETURN(IOID_FAIL, err);
 	}
-	SYSIO_INTERFACE_RETURN(ioctx->ioctx_id, err);
+	SYSIO_INTERFACE_RETURN(ioctx->ioctx_id, 0);
 }
 #else
 #undef iwritex

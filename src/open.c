@@ -132,7 +132,7 @@ SYSIO_INTERFACE_NAME(open)(const char *path, int flags, ...)
 	mode_t	mode;
 	unsigned ndflags;
 	struct intent intent;
-	int	err;
+	int	rtn;
 	struct pnode *pno;
 	struct file *fil;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
@@ -183,40 +183,37 @@ SYSIO_INTERFACE_NAME(open)(const char *path, int flags, ...)
 	fil = NULL;
 	INTENT_INIT(&intent, intent.int_opmask, &mode, &flags);
 	pno = NULL;
-	err = _sysio_namei(_sysio_cwd, path, ndflags, &intent, &pno);
-	if (err) {
-		errno = -err;
+	rtn = _sysio_namei(_sysio_cwd, path, ndflags, &intent, &pno);
+	if (rtn)
 		goto error;
-	}
 	/*
 	 * Ask for the open/creat.
 	 */
-	err = _sysio_open(pno, flags, mode);
-	if (err)
+	rtn = _sysio_open(pno, flags, mode);
+	if (rtn)
 		goto error;
 	/*
 	 * Get a file descriptor.
 	 */
 	fil = _sysio_fnew(pno->p_base->pb_ino, flags);
 	if (!fil) {
-		err = -ENOMEM;
+		rtn = -ENOMEM;
 		goto error;
 	}
-	err = _sysio_fd_set(fil, -1);
-	if (err < 0)
+	rtn = _sysio_fd_set(fil, -1);
+	if (rtn < 0)
 		goto error;
 
 	P_RELE(pno);
 
-	SYSIO_INTERFACE_RETURN(err, 0);
+	SYSIO_INTERFACE_RETURN(rtn, 0);
 
 error:
 	if (fil)
 		F_RELE(fil);
 	if (pno)
 		P_RELE(pno);
-	errno = -err;
-	SYSIO_INTERFACE_RETURN(-1, err);
+	SYSIO_INTERFACE_RETURN(-1, rtn);
 }
 
 #ifdef __GLIBC__
@@ -246,8 +243,6 @@ SYSIO_INTERFACE_NAME(close)(int fd)
 
 	SYSIO_INTERFACE_ENTER;
 	err = _sysio_fd_close(fd);
-	if (err)
-		errno = -err;
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }
 

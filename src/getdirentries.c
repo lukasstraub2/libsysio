@@ -85,41 +85,37 @@
 #endif
 
 static ssize_t
-_getdirentries64(int fd,
-		char *buf,
-		size_t nbytes,
-		_SYSIO_OFF_T * __restrict basep)
+PREPEND(_, SYSIO_INTERFACE_NAME(getdirentries64))(int fd,
+						  char *buf,
+						  size_t nbytes,
+						  _SYSIO_OFF_T * __restrict
+						   basep)
 {
 	struct file *fil;
 	ssize_t	cc;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
+
+	SYSIO_INTERFACE_ENTER;
 
 	fil = _sysio_fd_find(fd);
-	if (!(fil && fil->f_ino)) {
-		errno = EBADF;
-		return -1;
-	}
+	if (!(fil && fil->f_ino))
+		SYSIO_INTERFACE_RETURN(-1, -EBADF);
 
-	if (!S_ISDIR(fil->f_ino->i_mode)) {
-		errno = ENOTDIR;
-		return -1;
-	}
+	if (!S_ISDIR(fil->f_ino->i_mode))
+		SYSIO_INTERFACE_RETURN(-1, -ENOTDIR);
 
 	cc =
 	    (*fil->f_ino->i_ops.inop_getdirentries)(fil->f_ino,
 						    buf,
 						    nbytes,
 						    basep);
-	if (cc < 0) {
-		errno = -cc;
-		return -1;
-	}
-
-	return cc;
+	SYSIO_INTERFACE_RETURN(cc < 0 ? -1 : cc, (int )cc);
 }
 
 #if _LARGEFILE64_SOURCE
 #undef getdirentries64
-sysio_sym_strong_alias(_getdirentries64, SYSIO_INTERFACE_NAME(getdirentries64))
+sysio_sym_strong_alias(PREPEND(_, SYSIO_INTERFACE_NAME(getdirentries64)),
+		       SYSIO_INTERFACE_NAME(getdirentries64))
 #endif
 
 #undef getdirentries
@@ -144,15 +140,15 @@ sysio_sym_strong_alias(_getdirentries64, SYSIO_INTERFACE_NAME(getdirentries64))
 #ifndef BSD
 ssize_t
 SYSIO_INTERFACE_NAME(getdirentries)(int fd,
-	      char *buf,
-	      size_t nbytes,
-	      off_t * __restrict basep)
+				    char *buf,
+				    size_t nbytes,
+				    off_t * __restrict basep)
 #else
 int
 SYSIO_INTERFACE_NAME(getdirentries)(int fd,
-	      char *buf,
-	      int nbytes,
-	      long * __restrict basep)
+				    char *buf,
+				    int nbytes,
+				    long * __restrict basep)
 #endif
 {
 	size_t inbytes;
@@ -190,10 +186,8 @@ SYSIO_INTERFACE_NAME(getdirentries)(int fd,
 
 	SYSIO_INTERFACE_ENTER;
 #if defined(BSD) || defined(REDSTORM)
-	if (nbytes < 0) {
-		errno = -EINVAL;
-		return -1;
-	}
+	if (nbytes < 0)
+		SYSIO_INTERFACE_RETURN(-1, -EINVAL);
 #endif
 
 	inbytes = nbytes;
@@ -204,16 +198,17 @@ SYSIO_INTERFACE_NAME(getdirentries)(int fd,
 		inbytes = 8 * 1024;
 	}
 	ibuf = _fast_alloc(inbytes);
-	if (!ibuf) {
-		errno = ENOMEM;
-		SYSIO_LEAVE;
-		return -1;
-	}
+	if (!ibuf)
+		SYSIO_INTERFACE_RETURN(-1, -ENOMEM);
 
 	dp = (struct dirent *)buf;
 
 	ibase = *basep;
-	cc = _getdirentries64(fd, ibuf, inbytes, &ibase);
+	cc =
+	    PREPEND(_, SYSIO_INTERFACE_NAME(getdirentries64))(fd,
+					    ibuf,
+					    inbytes,
+					    &ibase);
 	if (cc < 0) {
 		cc = -errno;
 		goto out;
@@ -276,10 +271,8 @@ SYSIO_INTERFACE_NAME(getdirentries)(int fd,
 out:
 	_fast_free(ibuf);
 
-	if (dp == (struct dirent *)buf && cc < 0) {
-		errno = (int )-cc;
-		SYSIO_INTERFACE_RETURN(-1, cc);
-	}
+	if (dp == (struct dirent *)buf && cc < 0)
+		SYSIO_INTERFACE_RETURN(-1, (int )cc);
 	cc = (char *)dp - buf;
 	if (cc)
 		*basep =
@@ -288,7 +281,7 @@ out:
 #else
 		    off;
 #endif
-	SYSIO_INTERFACE_RETURN(cc, cc >= 0 ? 0 : -1);
+	SYSIO_INTERFACE_RETURN(cc, 0);
 
 #ifdef __GLIBC__
 #undef _fast_alloc
@@ -298,14 +291,17 @@ out:
 #undef _dbaselen
 }
 #else /* !defined(DIRENT64_IS_NATURAL) */
-sysio_sym_strong_alias(_getdirentries64, getdirentries)
+sysio_sym_strong_alias(PREPEND(_, SYSIO_INTERFACE_NAME(getdirentries64),
+		       SYSIO_INTERFACE_NAME(getdirentries)))
 #endif
 
 #ifdef REDSTORM
 #undef __getdirentries
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(getdirentries)), __getdirentries)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(getdirentries)),
+		     PREPEND(__, SYSIO_INTERFACE_NAME(getdirentries)))
 #endif
 #if defined(BSD) || defined(REDSTORM)
 #undef _getdirentries
-sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(getdirentries)), _getdirentries)
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(getdirentries)),
+		     PREPEND(_, SYSIO_INTERFACE_NAME(getdirentries)))
 #endif

@@ -74,7 +74,6 @@ SYSIO_INTERFACE_NAME(fcntl)(int fd, int cmd, ...)
 	    case F_DUPFD:
 		{
 			long	newfd;
-			int 	rc;
 
 			va_start(ap, cmd);
 			newfd = va_arg(ap, long);
@@ -83,9 +82,7 @@ SYSIO_INTERFACE_NAME(fcntl)(int fd, int cmd, ...)
 				err = -EBADF;
 				goto out;
 			}
-			rc = _sysio_fd_dup2(fd, (int )newfd);
-
-			SYSIO_INTERFACE_RETURN(rc, err);
+			err = _sysio_fd_dup2(fd, (int )newfd);
 		}
 		break;
 	    default:
@@ -96,11 +93,7 @@ SYSIO_INTERFACE_NAME(fcntl)(int fd, int cmd, ...)
 	}
 
 out:
-	if (err) {
-		errno = -err;
-		err = -1;
-	}
-	SYSIO_INTERFACE_RETURN(err, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }
 
 #ifdef __GLIBC__

@@ -90,12 +90,7 @@ SYSIO_INTERFACE_NAME(chown)(const char *path, uid_t owner, gid_t group)
 	err = _do_chown(pno, pno->p_base->pb_ino, owner, group);
 	P_RELE(pno);
 out:
-	if (err) {
-		errno = -err;
-		err = -1;
-	}
-
-	SYSIO_INTERFACE_RETURN(err, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }
 
 #ifdef REDSTORM
@@ -120,12 +115,7 @@ SYSIO_INTERFACE_NAME(fchown)(int fd, uid_t owner, gid_t group)
 
 	err = _do_chown(NULL, fil->f_ino, owner, group);
 out:
-	if (err) {
-		errno = -err;
-		err = -1;
-	}
-
-	SYSIO_INTERFACE_RETURN(err, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }
 
 #ifdef REDSTORM

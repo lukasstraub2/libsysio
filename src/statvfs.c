@@ -103,10 +103,8 @@ SYSIO_INTERFACE_NAME(statvfs)(const char *path, struct statvfs *buf)
 #endif
 	goto out;
 err:
-	errno = -err;
-	err = -1;
 out:
-	SYSIO_INTERFACE_RETURN(err, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }
 
 #ifdef REDSTORM
@@ -143,10 +141,8 @@ SYSIO_INTERFACE_NAME(fstatvfs)(int fd, struct statvfs *buf)
 #endif
 	goto out;
 err:
-	errno = -err;
-	err = -1;
 out:
-	SYSIO_INTERFACE_RETURN(err, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }
 
 #ifdef REDSTORM

@@ -109,11 +109,7 @@ PREPEND(__,SYSIO_INTERFACE_NAME(xmknod))(int __ver,
 error:
 	P_RELE(pno);
 out:
-	if (err) {
-		errno = -err;
-		err = -1;
-	}
-	SYSIO_INTERFACE_RETURN(err, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }
 
 #ifdef REDSTORM
@@ -126,14 +122,11 @@ PREPEND(__,SYSIO_INTERFACE_NAME(mknod))(const char *path,
 					mode_t mode, 
 					dev_t dev)
 {
-	int rc;
 
-	rc = PREPEND(__,SYSIO_INTERFACE_NAME(xmknod))(_MKNOD_VER, 
-						      path, 
-						      mode, 
-						      &dev);
-
-	return rc;
+	return PREPEND(__,SYSIO_INTERFACE_NAME(xmknod))(_MKNOD_VER, 
+							path, 
+							mode, 
+							&dev);
 }
 
 sysio_sym_weak_alias(PREPEND(__,SYSIO_INTERFACE_NAME(mknod)), \

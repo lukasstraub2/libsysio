@@ -340,11 +340,7 @@ SYSIO_INTERFACE_NAME(mount)(const char *source,
 			 filesystemtype,
 			 mountflags,
 			 data);
-	if (err) {
-		errno = -err;
-		err = -1;
-	}
-	SYSIO_INTERFACE_RETURN(err, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }
 
 int
@@ -376,11 +372,7 @@ SYSIO_INTERFACE_NAME(umount)(const char *target)
 	err = _sysio_do_unmount(pno->p_mount);
 
 out:
-	if (err) {
-		errno = -err;
-		err = -1;
-	}	
-	SYSIO_INTERFACE_RETURN(err, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }
 
 /*

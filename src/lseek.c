@@ -85,7 +85,7 @@ _sysio_lseek(int fd, _SYSIO_OFF_T offset, int whence)
 							      fil->f_ino,
 							      &stbuf);
 			if (err)
-				SYSIO_INTERFACE_RETURN(err, err);
+				SYSIO_INTERFACE_RETURN((off_t )-1, (int )err);
 	
 		}
 		off = stbuf.st_size;
@@ -94,22 +94,21 @@ _sysio_lseek(int fd, _SYSIO_OFF_T offset, int whence)
 		return -EINVAL;
 	}
 	pos = off + offset;
-	if ((offset < 0 && -offset >= off) ||
-	    (offset > 0 && pos <= off))
-		SYSIO_INTERFACE_RETURN(-EINVAL, -EINVAL);
+	if ((offset < 0 && -offset >= off) || (offset > 0 && pos <= off))
+		SYSIO_INTERFACE_RETURN((off_t )-1, -EINVAL);
 
 #ifdef O_LARGEFILE
 	if (pos >= ((fil->f_flags & O_LARGEFILE) ? _SYSIO_OFF_T_MAX : LONG_MAX))
-		SYSIO_INTERFACE_RETURN(-EOVERFLOW, -EOVERFLOW);
+		SYSIO_INTERFACE_RETURN((off_t )-1, -EOVERFLOW);
 #else
 	if (pos >= _SYSIO_OFF_T_MAX)
-		SYSIO_INTERFACE_RETURN(-EOVERFLOW, -EOVERFLOW);
+		SYSIO_INTERFACE_RETURN((off_t )-1, -EOVERFLOW);
 #endif
 	pos = (fil->f_ino->i_ops.inop_pos)(fil->f_ino, pos);
 	if (pos < 0)
-		SYSIO_INTERFACE_RETURN(pos, pos);
+		SYSIO_INTERFACE_RETURN((off_t )-1, (int )pos);
 	fil->f_pos = pos;
-	SYSIO_INTERFACE_RETURN(pos, 0);
+	SYSIO_INTERFACE_RETURN((off_t )pos, 0);
 }
 
 #if _LARGEFILE64_SOURCE
@@ -136,10 +135,8 @@ SYSIO_INTERFACE_NAME(lseek)(int fd, off_t offset, int whence)
 
 	SYSIO_INTERFACE_ENTER;
 	off = _sysio_lseek(fd, offset, whence);
-	if (off < 0) {
-		errno = -off;
-		SYSIO_INTERFACE_RETURN((off_t )-1, off);
-	}
+	if (off < 0)
+		SYSIO_INTERFACE_RETURN((off_t )-1, (int )off);
 	rtn = (off_t )off;
 	assert(rtn == off);
 	SYSIO_INTERFACE_RETURN(rtn, 0);
@@ -160,12 +157,13 @@ SYSIO_INTERFACE_NAME(llseek)(unsigned int fd __IS_UNUSED,
        loff_t *result __IS_UNUSED,
        unsigned int whence __IS_UNUSED)
 {
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	/*
 	 * Something is very wrong if this was called.
 	 */
-	errno = ENOTSUP;
-	return -1;
+	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_RETURN(-1, -ENOTSUP);
 }
 
 #undef __llseek

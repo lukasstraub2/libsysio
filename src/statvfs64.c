@@ -69,11 +69,7 @@ SYSIO_INTERFACE_NAME(statvfs64)(const char *path, struct statvfs64 *buf)
 	err = pno->p_base->pb_ino->i_ops.inop_statvfs(pno, NULL, buf);
 	P_RELE(pno);
 out:
-	if (err) {
-		errno = -err;
-		err = -1;
-	}
-	SYSIO_INTERFACE_RETURN(err, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }
 
 #ifdef REDSTORM
@@ -98,11 +94,7 @@ SYSIO_INTERFACE_NAME(fstatvfs64)(int fd, struct statvfs64 *buf)
 
 	err = filp->f_ino->i_ops.inop_statvfs(NULL, filp->f_ino, buf);
 out:
-	if (err) {
-		errno = -err;
-		err = -1;
-	}
-	SYSIO_INTERFACE_RETURN(err, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }
 
 #ifdef REDSTORM

@@ -65,11 +65,15 @@
 #undef __lxstat64
 
 int
-__fxstat64(int __ver, int __fildes, struct stat64 *__stat_buf)
+PREPEND(__,SYSIO_INTERFACE_NAME(fxstat64))(int __ver,
+					   int __fildes,
+					   struct stat64 *__stat_buf)
 {
 	struct file *fil;
 	int	err;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	if (__ver != _STAT_VER) {
 		err = -ENOSYS;
 		goto out;
@@ -83,34 +87,29 @@ __fxstat64(int __ver, int __fildes, struct stat64 *__stat_buf)
 	}
 	err = fil->f_ino->i_ops.inop_getattr(NULL, fil->f_ino, __stat_buf);
 out:
-	if (err) {
-		errno = -err;
-		err = -1;
-	}
-	return err;
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }
 
 #ifndef REDSTORM
 int
 SYSIO_INTERFACE_NAME(fstat64)(int fd, struct stat64 *buf)
 {
-	int rc;
-	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
-	rc = __fxstat64(_STAT_VER, fd, buf);
-
-	SYSIO_INTERFACE_RETURN(rc, rc);
+	return PREPEND(__,SYSIO_INTERFACE_NAME(fxstat64))(_STAT_VER, fd, buf);
 }
 #endif
 
 int
-__xstat64(int __ver, const char *__filename, struct stat64 *__stat_buf)
+PREPEND(__,SYSIO_INTERFACE_NAME(xstat64))(int __ver,
+					   const char *__filename,
+					   struct stat64 *__stat_buf)
 {
 	struct intent intent;
 	int     err;
 	struct pnode *pno;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	if (__ver != _STAT_VER) {
 		err = -ENOSYS;
 		goto out;
@@ -126,34 +125,31 @@ __xstat64(int __ver, const char *__filename, struct stat64 *__stat_buf)
 						    __stat_buf);
 	P_RELE(pno);
 out:
-	if (err) {
-		errno = -err;
-		err = -1;
-	}
-	return err;
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }
 
 #ifndef REDSTORM
 int
 SYSIO_INTERFACE_NAME(stat64)(const char *filename, struct stat64 *buf)
 {
-	int rc;
-	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
-	rc = __xstat64(_STAT_VER, filename, buf);
-
-	SYSIO_INTERFACE_RETURN(rc, rc);
+	return PREPEND(__,SYSIO_INTERFACE_NAME(xstat64))(_STAT_VER,
+							 filename,
+							 buf);
 }
 #endif
 
 int
-__lxstat64(int __ver, const char *__filename, struct stat64 *__stat_buf)
+PREPEND(__,SYSIO_INTERFACE_NAME(lxstat64))(int __ver,
+					   const char *__filename,
+					   struct stat64 *__stat_buf)
 {
 	struct intent intent;
 	int     err;
 	struct pnode *pno;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
+	SYSIO_INTERFACE_ENTER;
 	if (__ver != _STAT_VER) {
 		err = -ENOSYS;
 		goto out;
@@ -169,24 +165,17 @@ __lxstat64(int __ver, const char *__filename, struct stat64 *__stat_buf)
 						    __stat_buf);
 	P_RELE(pno);
 out:
-	if (err) {
-		errno = -err;
-		err = -1;
-	}
-	return err;
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }
 
 #ifndef REDSTORM
 int
 SYSIO_INTERFACE_NAME(lstat64)(const char *filename, struct stat64 *buf)
 {
-	int rc;
-	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
-	rc = __lxstat64(_STAT_VER, filename, buf);
-
-	SYSIO_INTERFACE_RETURN(rc, rc);
+	return PREPEND(__,SYSIO_INTERFACE_NAME(lxstat64))(_STAT_VER,
+							  filename,
+							  buf);
 }
 #endif
 #endif /* !_LARGEFILE64_SOURCE */

@@ -53,26 +53,24 @@
 int
 SYSIO_INTERFACE_NAME(dup2)(int oldfd, int newfd)
 {
-	int	rc;
-	int	err;
+	int	fd;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER;
-	err = 0;
-	if (newfd < 0) {
-		errno = EBADF;
+	if (newfd < 0)
 		SYSIO_INTERFACE_RETURN(-1, -EBADF);
-	}
 
-	if (oldfd == newfd)
+	if (oldfd == newfd) {
+		struct file *fil;
+
+		fil = _sysio_fd_find(oldfd);
+		if (!(fil && fil->f_ino))
+			SYSIO_INTERFACE_RETURN(-1, -EBADF);
 		SYSIO_INTERFACE_RETURN(newfd, 0);
-
-	rc = _sysio_fd_dup2(oldfd, newfd);
-	if (rc < 0) {
-		errno = err = -rc;
-		rc = -1;
 	}
-	SYSIO_INTERFACE_RETURN(rc, err);
+
+	fd = _sysio_fd_dup2(oldfd, newfd);
+	SYSIO_INTERFACE_RETURN(fd < 0 ? -1 : fd, fd < 0 ? fd : 0);
 }
 
 #ifdef REDSTORM
@@ -83,18 +81,12 @@ sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(dup2), __dup2)
 int
 SYSIO_INTERFACE_NAME(dup)(int oldfd)
 {
-	int	rc;
-	int	err;
+	int	fd;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER;
-	err = 0;
-	rc = _sysio_fd_dup2(oldfd, -1);
-	if (rc < 0) {
-		errno = err = -rc;
-		rc = -1;
-	}
-	SYSIO_INTERFACE_RETURN(rc, err);
+	fd = _sysio_fd_dup2(oldfd, -1);
+	SYSIO_INTERFACE_RETURN(fd < 0 ? -1 : fd, fd < 0 ? fd : 0);
 }
 
 #ifdef __GLIBC__

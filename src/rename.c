@@ -173,12 +173,9 @@ error1:
 error2:
 	P_RELE(old);
 error3:
-	if (err) {
-		errno = -err;
-		err = -1;
+	if (err)
 		goto out;
-	}
 	_sysio_p_gone(old);					/* kill it! */
 out:
-	SYSIO_INTERFACE_RETURN(err, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }

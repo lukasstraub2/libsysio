@@ -59,16 +59,10 @@ SYSIO_INTERFACE_NAME(fsync)(int fd)
 
 	SYSIO_INTERFACE_ENTER;
 	fil = _sysio_fd_find(fd);
-	if (!(fil && fil->f_ino)) {
-		errno = -EBADF;
+	if (!(fil && fil->f_ino))
 		SYSIO_INTERFACE_RETURN(-1, -EBADF);
-	}
 	err = (*fil->f_ino->i_ops.inop_sync)(fil->f_ino);
-	if (err) {
-		errno = -err;
-		SYSIO_INTERFACE_RETURN(-1, err);
-	}
-	SYSIO_INTERFACE_RETURN(err, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }
 
 int
@@ -80,14 +74,8 @@ SYSIO_INTERFACE_NAME(fdatasync)(int fd)
 
 	SYSIO_INTERFACE_ENTER;
 	fil = _sysio_fd_find(fd);
-	if (!(fil && fil->f_ino)) {
-		errno = -EBADF;
+	if (!(fil && fil->f_ino))
 		SYSIO_INTERFACE_RETURN(-1, -EBADF);
-	}
 	err = (*fil->f_ino->i_ops.inop_datasync)(fil->f_ino);
-	if (err) {
-		errno = -err;
-		SYSIO_INTERFACE_RETURN(-1, err);
-	}
-	SYSIO_INTERFACE_RETURN(err, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }

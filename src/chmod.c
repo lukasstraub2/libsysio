@@ -82,11 +82,7 @@ SYSIO_INTERFACE_NAME(chmod)(const char *path, mode_t mode)
 	err = do_chmod(pno, pno->p_base->pb_ino, mode);
 	P_RELE(pno);
 out:
-	if (err) {
-		errno = -err;
-		err = -1;
-	}
-	SYSIO_INTERFACE_RETURN(err, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }
 
 #ifdef REDSTORM
@@ -111,11 +107,7 @@ SYSIO_INTERFACE_NAME(fchmod)(int fd, mode_t mode)
 
 	err = do_chmod(NULL, fil->f_ino, mode);
 out:
-	if (err) {
-		errno = -err;
-		err = -1;
-	}
-	SYSIO_INTERFACE_RETURN(err, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }
 
 #ifdef REDSTORM
