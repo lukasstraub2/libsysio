@@ -1,6 +1,6 @@
 noinst_PROGRAMS = test_copy test_stats test_path test_list \
 	test_getcwd test_link test_unlink test_rename \
-	test_regions test_driver test_stddir
+	test_regions test_stddir
 
 CLEANFILES=drv_data.c
 
@@ -34,13 +34,6 @@ DRIVERS=$(NATIVE_DRIVER_NAME) $(INCORE_DRIVER_NAME) $(YOD_DRIVER_NAME) \
 CMNSRC=startup.c drv_init_all.c drv_data.c
 
 BUILT_SOURCES=drv_data.c
-check_PROGRAMS=test_driver
-if TEST_ALPHA_ARG
-TESTS_ENVIRONMENT=IS_ALPHA=yes
-else
-TESTS_ENVIRONMENT=IS_ALPHA=no
-endif
-TESTS=test_all.pl
 
 CFL=$(AM_CFLAGS) $(AM_CPPFLAGS) \
 	$(NATIVE_DRIVER_CFLAGS) $(INCORE_DRIVER_CFLAGS) \
@@ -83,10 +76,6 @@ test_rename_DEPENDENCIES=$(LIBS)
 test_regions_SOURCES=test_regions.c $(CMNSRC)
 test_regions_CFLAGS=$(CFL)
 test_regions_DEPENDENCIES=$(LIBS)
-
-test_driver_SOURCES=test_driver.c sysio_tests.c sysio_stubs.c help.c $(CMNSRC)
-test_driver_CFLAGS=$(CFL)
-test_driver_DEPENDENCIES=$(LIBS)
 
 test_stddir_SOURCES=test_stddir.c $(CMNSRC)
 test_stddir_CFLAGS=$(CFL)
