@@ -128,7 +128,7 @@ fd_grow(size_t n)
 
 	if (n < 8)
 		n = 8;
-	if (n > _sysio_oftab_size && n - _sysio_oftab_size < _sysio_oftab_size)
+	if (n >= _sysio_oftab_size && n - _sysio_oftab_size < _sysio_oftab_size)
 		n = (n + 1) * 2;
 	noftab = realloc(_sysio_oftab, n * sizeof(struct file *));
 	if (!noftab)
