@@ -541,11 +541,12 @@ parse_opts(char *opts, unsigned *flagsp)
 				*dst++ = *src++;
 			while (src != cp);
 		}
-		*dst = '\0';
 		if (!*src)
 			break;
+		*dst = '\0';
 		src++;					/* skip comma */
 	}
+	*dst = '\0';
 
 	*flagsp = flags;
 	return opts;
