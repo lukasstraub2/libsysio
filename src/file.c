@@ -263,7 +263,7 @@ int
 _sysio_fd_dup2(int oldfd, int newfd)
 {
 	struct file *fil;
-	int	err;
+	int	fd;
 
 	if (oldfd == newfd)
 		return 0;
@@ -272,8 +272,8 @@ _sysio_fd_dup2(int oldfd, int newfd)
 	if (!fil)
 		return -EBADF;
 
-	err = _sysio_fd_set(fil, newfd);
-	if (err >= 0)
+	fd = _sysio_fd_set(fil, newfd);
+	if (fd >= 0)
 		F_REF(fil);
 	return err;
 }
