@@ -267,7 +267,12 @@ SYSIO_INTERFACE_NAME(creat)(const char *path, mode_t mode)
 #undef __creat
 sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(creat), __creat)
 #undef creat64
+#ifndef HAVE_LUSTRE_HACK
 sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(creat), SYSIO_INTERFACE_NAME(creat64))
+#else
+/* XXX workaround SuSE SLES 8, glibc-2.2.5 */
+sysio_sym_strong_alias(SYSIO_INTERFACE_NAME(creat), SYSIO_INTERFACE_NAME(creat64))
+#endif
 #undef __creat64
 sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(creat), __creat64)
 #endif

@@ -144,6 +144,20 @@ AC_ARG_WITH(sockets,
   [with_sockets=no])
 AM_CONDITIONAL(WITH_SOCKETS_DRIVER, test x$with_sockets = xyes)
 
+AC_ARG_WITH(lustre-hack,
+  AC_HELP_STRING([--with-lustre-hack],
+    [have hacking code which needed to support liblustre driver (EXPERIMENTAL)]),
+  [	case "${withval}" in
+	 yes) ;;
+	 no) ;;
+	 *) AC_MSG_ERROR(bad value ${withval} for --with-lustre-hack) ;;
+	esac],
+  [with_lustre_hack=no])
+AM_CONDITIONAL(WITH_LUSTRE_HACK, test x$with_lustre_hack = xyes)
+if test x$with_lustre_hack = xyes; then
+	AC_DEFINE(HAVE_LUSTRE_HACK)
+fi
+
 # We keep the original values in `$config_*' and never modify them, so we
 # can write them unchanged into config.make.  Everything else uses
 # $machine, $vendor, and $os, and changes them whenever convenient.

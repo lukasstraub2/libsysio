@@ -55,13 +55,10 @@ __LIBBUILD_DIR__libsysio_a_SOURCES = \
 	$(OPTIONAL_NATIVE_SRCS) \
 	$(OPTIONAL_YOD_SRCS)
 
-#
-# Cygwin related? Configure seems to do this for us when appropriate. Why
-# was this here?
-#
-# Commented out by Lee; Wed Jan 21 08:21:33 EST 2004
-#
-#__LIBBUILD_DIR__libsysio_a_CFLAGS = -fPIC
+if WITH_LUSTRE_HACK
+# it would be better that let configure script check this
+__LIBBUILD_DIR__libsysio_a_CFLAGS = -fPIC
+endif
 
 include $(top_srcdir)/Rules.make
 

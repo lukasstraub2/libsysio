@@ -53,6 +53,36 @@
 
 #include "sysio-symbols.h"
 
+#ifdef HAVE_LUSTRE_HACK
+#include <syscall.h>
+
+static int
+_sysio_fcntl(int fd, int cmd, va_list ap)
+{
+	int	err;
+	long	arg;
+
+	switch (cmd) {
+	case F_GETFD:
+	case F_GETFL:
+	case F_GETOWN:
+		return syscall(SYS_fcntl, fd, cmd);
+	case F_DUPFD:
+	case F_SETFD:
+	case F_SETFL:
+	case F_GETLK:
+	case F_SETLK:
+	case F_SETLKW:
+	case F_SETOWN:
+		arg = va_arg(ap, long);
+		return syscall(SYS_fcntl, fd, cmd, arg);
+	}
+
+	errno = ENOSYS;
+	return -1;
+}
+#endif
+
 int
 SYSIO_INTERFACE_NAME(fcntl)(int fd, int cmd, ...)
 {
@@ -65,8 +95,17 @@ SYSIO_INTERFACE_NAME(fcntl)(int fd, int cmd, ...)
 	err = 0;
 	fil = _sysio_fd_find(fd);
 	if (!fil) {
+#ifdef HAVE_LUSTRE_HACK
+		va_start(ap, cmd);
+		err = _sysio_fcntl(fd, cmd, ap);
+		va_end(ap);
+		if (err == -1)
+			err = -errno;
+		goto out;
+#else
 		err = -EBADF;
 		goto out;
+#endif
 	}
 
 	switch (cmd) {

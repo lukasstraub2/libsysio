@@ -89,10 +89,12 @@ struct socket_info {
 };
 
 static int sockets_inop_close(struct inode *ino);
-static int sockets_inop_ipreadv(struct inode *ino,
-			        struct ioctx *ioctx);
-static int sockets_inop_ipwritev(struct inode *ino,
-				 struct ioctx *ioctxp);
+static int sockets_inop_read(struct inode *ino,
+			     struct ioctx *ioctx);
+static int sockets_inop_write(struct inode *ino,
+			      struct ioctx *ioctxp);
+static _SYSIO_OFF_T sockets_inop_pos(struct inode *ino,
+				     _SYSIO_OFF_T off);
 static int sockets_inop_iodone(struct ioctx *ioctx);
 static int sockets_inop_sync(struct inode *ino);
 static int sockets_inop_datasync(struct inode *ino);
@@ -125,8 +127,9 @@ _sysio_sockets_init()
 
 	sockets_i_ops = _sysio_nodev_ops;
 	sockets_i_ops.inop_close = sockets_inop_close;
-	sockets_i_ops.inop_ipreadv = sockets_inop_ipreadv;
-	sockets_i_ops.inop_ipwritev = sockets_inop_ipwritev;
+	sockets_i_ops.inop_read = sockets_inop_read;
+	sockets_i_ops.inop_write = sockets_inop_write;
+	sockets_i_ops.inop_pos = sockets_inop_pos;
 	sockets_i_ops.inop_iodone = sockets_inop_iodone;
 	sockets_i_ops.inop_fcntl = sockets_inop_fcntl;
 	sockets_i_ops.inop_sync = sockets_inop_sync;
@@ -172,6 +175,12 @@ doio(ssize_t (*f)(int, const struct iovec *, int),
 
 	assert(ski->ski_fd >= 0);
 
+	/* XXX there's no way to check the position
+	 * here we only could ingore the extends
+	 */
+	if (ioctx->ioctx_xtvlen != 1)
+		return -EINVAL;
+
 	if (ioctx->ioctx_iovlen && (int) ioctx->ioctx_iovlen < 0)
 		return -EINVAL;
 
@@ -180,7 +189,7 @@ doio(ssize_t (*f)(int, const struct iovec *, int),
 	 * transfer the data now.
 	 */
 	ioctx->ioctx_cc =
-	    (*f)(ski->ski_fd, ioctx->ioctx_iovec, ioctx->ioctx_iovlen);
+	    (*f)(ski->ski_fd, ioctx->ioctx_iov, ioctx->ioctx_iovlen);
 	if (ioctx->ioctx_cc < 0)
 		ioctx->ioctx_errno = errno;
 
@@ -199,8 +208,8 @@ _readv(int fd, const struct iovec *vector, int count)
 }
 
 static int
-sockets_inop_ipreadv(struct inode *ino,
-		     struct ioctx *ioctx)
+sockets_inop_read(struct inode *ino,
+		  struct ioctx *ioctx)
 {
 
 	return doio(_readv, ino, ioctx);
@@ -217,11 +226,17 @@ _writev(int fd, const struct iovec *vector, int count)
 }
 
 static int
-sockets_inop_ipwritev(struct inode *ino,
-		      struct ioctx *ioctx)
+sockets_inop_write(struct inode *ino,
+		   struct ioctx *ioctx)
 {
 
 	return doio(_writev, ino, ioctx);
+}
+
+static _SYSIO_OFF_T
+sockets_inop_pos(struct inode *ino, _SYSIO_OFF_T off)
+{
+	return -EINVAL;
 }
 
 static int
@@ -454,8 +469,6 @@ error:
 	return -1;
 }
 
-#if 0
-
 int
 bind(int sockfd, const struct sockaddr *my_addr, socklen_t addrlen)
 {
@@ -471,12 +484,12 @@ bind(int sockfd, const struct sockaddr *my_addr, socklen_t addrlen)
 		goto out;
 	}
 
-	avec[0] = I2SKI(fil->f_ino)->ski_fd;
-	avec[1] = (unsigned long )my_addr;
-	avec[2] = addrlen;
 #ifndef SYS_socketcall
 	if (syscall(SYS_bind, I2SKI(fil->f_ino)->ski_fd, my_addr, addrlen)) {
 #else
+	avec[0] = I2SKI(fil->f_ino)->ski_fd;
+	avec[1] = (unsigned long )my_addr;
+	avec[2] = addrlen;
 	if (syscall(SYS_socketcall, SYS_BIND, avec) != 0) {
 #endif
 		err = -errno;
@@ -504,11 +517,11 @@ listen(int s, int backlog)
 		goto out;
 	}
 
-	avec[0] = I2SKI(fil->f_ino)->ski_fd;
-	avec[1] = backlog;
 #ifndef SYS_socketcall
 	if (syscall(SYS_listen, I2SKI(fil->f_ino)->ski_fd, backlog) != 0) {
 #else
+	avec[0] = I2SKI(fil->f_ino)->ski_fd;
+	avec[1] = backlog;
 	if (syscall(SYS_socketcall, SYS_LISTEN, avec) != 0) {
 #endif
 		err = -errno;
@@ -536,12 +549,13 @@ connect(int sockfd, const struct sockaddr *serv_addr, socklen_t addrlen)
 		goto out;
 	}
 
+#ifndef SYS_socketcall
+	if (syscall(SYS_connect, I2SKI(fil->f_ino)->ski_fd,
+		    serv_addr, addrlen) != 0) {
+#else
 	avec[0] = I2SKI(fil->f_ino)->ski_fd;
 	avec[1] = (unsigned long )serv_addr;
 	avec[2] = addrlen;
-#ifndef SYS_socketcall
-	if (syscall(SYS_connect, I2SKI(fil->f_ino)->ski_fd, serv_addr, addrlen) != 0) {
-#else
 	if (syscall(SYS_socketcall, SYS_CONNECT, avec) != 0) {
 #endif
 		err = -errno;
@@ -553,4 +567,3 @@ out:
 	errno = -err;
 	return -1;
 }
-#endif
