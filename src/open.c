@@ -41,6 +41,11 @@
  * lee@sandia.gov
  */
 
+/*
+ * Incorporate the GNU flags for open if we can.
+ */
+#define _GNU_SOURCE
+
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
@@ -157,7 +162,7 @@ open(const char *path, int flags, ...)
 		    va_arg(ap, int);
 #endif
 		va_end(ap);
-		mode &= ~(_sysio_umask & 0777);		/* apply umask */
+		mode &= ~(_sysio_umask & 0777) | 07000;	/* apply umask */
 
 		if (flags & O_EXCL) {
 			/*
@@ -166,6 +171,10 @@ open(const char *path, int flags, ...)
 			intent.int_opmask |= INT_CREAT;
 		}
 	}
+#ifdef O_NOFOLLOW
+	if (flags & O_NOFOLLOW)
+		ndflags |= ND_NOFOLLOW;
+#endif
 
 	/*
 	 * Find the file.
