@@ -8,8 +8,8 @@ endif
 SUBDIRS = src drivers dev $(TESTS)
 
 EXTRA_DIST = Rules.make \
-	include/file.h include/fs.h include/inode.h include/mount.h \
-	include/sysio.h include/sysio-symbols.h
+	include/dev.h include/file.h include/fs.h include/inode.h \
+	include/mount.h include/sysio.h include/sysio-symbols.h
 
 really-clean: maintainer-clean
 	-rm -rf autom4te-2.53.cache
