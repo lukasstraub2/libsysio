@@ -93,9 +93,11 @@ do_ixreadv(struct file *fil,
 	err = ino->i_ops.inop_ipreadv(fil->f_ino, ioctx);
 out:
 	if (err) {
-		ioctx->ioctx_cc = -1;
-		ioctx->ioctx_errno = -err;
-		_sysio_ioctx_complete(ioctx);
+		if (ioctx) {
+			ioctx->ioctx_cc = -1;
+			ioctx->ioctx_errno = -err;
+			_sysio_ioctx_complete(ioctx);
+		}
 		errno = -err;
 		return NULL;
 	}
