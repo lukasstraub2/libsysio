@@ -44,9 +44,9 @@ _test_sysio_startup()
 	arg = getenv("SYSIO_NAMESPACE");
 	if (!(arg || (arg = getenv("SYSIO_MANUAL")))) {
 		/*
-		 * Assume a native mount at root.
+		 * Assume a native mount at root with automounts enabled.
 		 */
-		arg = "{mnt,dev=\"native:/\",dir=/,fl=0}";
+		arg = "{mnt,dev=\"native:/\",dir=/,fl=2}";
 	}
 	err = _sysio_boot("namespace", arg);
 	if (err)
