@@ -85,7 +85,7 @@ _sysio_lseek(int fd, off64_t offset, int whence)
 		if (err)
 			break;
 		off = stbuf.st_size;
-		off -= offset;
+		off += offset;
 		break;
 	default:
 		err = -EINVAL;
