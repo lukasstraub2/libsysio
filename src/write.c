@@ -52,6 +52,8 @@
 #include "sysio.h"
 #include "file.h"
 #include "inode.h"
+#include "fs.h"
+#include "mount.h"
 
 /*
  * Schedule asynchronous write of iovec at some file extent.
@@ -77,6 +79,10 @@ do_ipwritev(struct file *fil,
 		 * Huh? It's dead.
 		 */
 		errno = -EBADF;
+		return NULL;
+	}
+	if (IS_RDONLY(NULL, ino)) {
+		errno = -EROFS;
 		return NULL;
 	}
 	IOARG_INIT(&ioarguments,

@@ -44,7 +44,7 @@
 #include <unistd.h>
 #include <errno.h>
 #include <assert.h>
-#include <sys/vfs.h>
+#include <sys/statvfs.h>
 #include <sys/types.h>
 #include <sys/queue.h>
 
@@ -52,23 +52,55 @@
 #include "inode.h"
 #include "file.h"
 
+#undef statvfs
+#undef fstatvfs
+
+#ifndef INTNL_STATVFS_IS_NATURAL
+static void
+convstatvfs(struct statvfs *stvfsbuf, struct intnl_statvfs *istvfsbuf)
+{
+	stvfsbuf->f_bsize = istvfsbuf->f_bsize;
+	stvfsbuf->f_frsize = istvfsbuf->f_frsize;
+	stvfsbuf->f_blocks = (unsigned long )istvfsbuf->f_blocks;
+	stvfsbuf->f_bfree = (unsigned long )istvfsbuf->f_bfree;
+	stvfsbuf->f_bavail = (unsigned long )istvfsbuf->f_bavail;
+	stvfsbuf->f_files = (unsigned long )istvfsbuf->f_files;
+	stvfsbuf->f_ffree = (unsigned long )istvfsbuf->f_ffree;
+	stvfsbuf->f_favail = (unsigned long )istvfsbuf->f_favail;
+	stvfsbuf->f_fsid = istvfsbuf->f_fsid;
+	stvfsbuf->f_flag = istvfsbuf->f_flag;
+	stvfsbuf->f_namemax = istvfsbuf->f_namemax;
+}
+#endif
+
 int
 statvfs(const char *path, struct statvfs *buf)
 {
 	int	err;
 	struct pnode *pno;
+#ifdef INTNL_STATVFS_IS_NATURAL
+#define _call_buf buf
+#else
+	struct intnl_statvfs _call_buffer;
+	struct intnl_statvfs *_call_buf = &_call_buffer;
+#endif
 
 	err = _sysio_namei(_sysio_root, path, 0, NULL, &pno);
 	if (err)
 		goto out;
 
-	err = pno->p_base->pb_ino->i_ops.inop_statvfs(pno, NULL, buf);
+	err = pno->p_base->pb_ino->i_ops.inop_statvfs(pno, NULL, _call_buf);
 	P_RELE(pno);
+	if (err)
+		goto err;
+#ifndef INTNL_STATVFS_IS_NATURAL
+	convstatvfs(buf, _call_buf);
+#endif
+	goto out;
+err:
+	errno = -err;
+	err = -1;
 out:
-	if (err) {
-		errno = -err;
-		err = -1;
-	}
 	return err;
 }
 
@@ -77,6 +109,12 @@ fstatvfs(int fd, struct statvfs *buf)
 {
 	int	err;
 	struct file *filp;
+#ifdef INTNL_STATVFS_IS_NATURAL
+#define _call_buf buf
+#else
+	struct intnl_statvfs _call_buffer;
+	struct intnl_statvfs *_call_buf = &_call_buffer;
+#endif
 
 	err = 0;
 	filp = _sysio_fd_find(fd);
@@ -85,11 +123,16 @@ fstatvfs(int fd, struct statvfs *buf)
 		goto out;
 	}
 
-	err = filp->f_ino->i_ops.inop_statvfs(NULL, filp->f_ino, buf);
+	err = filp->f_ino->i_ops.inop_statvfs(NULL, filp->f_ino, _call_buf);
+	if (err)
+		goto err;
+#ifndef INTNL_STATVFS_IS_NATURAL
+	convstatvfs(buf, _call_buf);
+#endif
+	goto out;
+err:
+	errno = -err;
+	err = -1;
 out:
-	if (err) {
-		errno = -err;
-		err = -1;
-	}
 	return err;
 }

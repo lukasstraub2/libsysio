@@ -1,2 +1,2 @@
 
-AM_CPPFLAGS = -D_FILE_OFFSET_BITS=64 -I$(top_builddir)/include 
+AM_CPPFLAGS = $(AUTOMOUNT) -I$(top_srcdir)/include 

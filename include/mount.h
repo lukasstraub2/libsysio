@@ -61,6 +61,18 @@ struct mount {
 	LIST_ENTRY(mount) mnt_link;			/* link to next */
 };
 
+/*
+ * Mount flags definitions.
+ */
+#define MOUNT_F_RO		0x01			/* read-only */
+#ifdef AUTOMOUNT_FILE_NAME
+#define MOUNT_F_AUTO		0x02			/* automount enabled */
+#endif
+
+#ifdef AUTOMOUNT_FILE_NAME
+extern struct qstr _sysio_mount_file_name;
+#endif
+
 struct pnode_base;
 
 extern int _sysio_mount_init(void);
@@ -75,3 +87,6 @@ extern int _sysio_mount_root(const char *source,
 			     unsigned flags,
 			     const void *data);
 extern int _sysio_unmount_all(void);
+#ifdef AUTOMOUNT_FILE_NAME
+extern int _sysio_automount(struct pnode *mntpno);
+#endif

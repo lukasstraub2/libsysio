@@ -201,7 +201,9 @@ _sysio_i_new(struct filesys *fs,
 	ino = malloc(sizeof(struct inode));
 	if (!ino)
 		return NULL;
+#ifndef AUTOMOUNT_FILE_NAME
 	type &= S_IFMT;
+#endif
 	I_INIT(ino, fs, inum, type, ops, fid, private);
 	ino->i_ref = 1;
 	TAILQ_INSERT_TAIL(&_sysio_inodes, ino, i_nodes);
@@ -446,8 +448,8 @@ _sysio_p_new_alias(struct pnode *parent,
 /*
  * For reclamation of idle path (alias) node.
  */
-static void
-p_gone(struct pnode *pno)
+void
+_sysio_p_gone(struct pnode *pno)
 {
 	struct pnode_base *pb;
 
@@ -648,7 +650,24 @@ _sysio_p_prune(struct pnode *root)
 			/*
 			 * Ok to prune.
 			 */
-			p_gone(pno);
+			if (pno->p_mount->mnt_root == pno) {
+#ifndef AUTOMOUNT_FILE_NAME
+				count++;
+				continue;
+#else
+				/*
+				 * This is an automount-point. Must
+				 * unmount before relcaim.
+				 */
+				P_REF(pno);
+				if (_sysio_do_unmount(pno->p_mount) != 0) {
+					P_RELE(pno);
+					count++;
+					continue;
+				}
+#endif
+			} else
+				_sysio_p_gone(pno);
 		}
 	}
 
@@ -664,8 +683,22 @@ _sysio_p_prune(struct pnode *root)
 	 */
 	if (root->p_ref)
 		count++;
-	else
-		p_gone(root);
+	else if (root->p_mount->mnt_root == root) {
+#ifndef AUTOMOUNT_FILE_NAME
+		count++;
+#else
+		/*
+		 * This is an automount-point. Must
+		 * unmount before relcaim.
+		 */
+		P_REF(root);
+		if (_sysio_do_unmount(root->p_mount) != 0) {
+			P_RELE(root);
+			count++;
+		}
+#endif
+	} else
+		_sysio_p_gone(root);
 
 	return count;
 }
@@ -726,4 +759,22 @@ _sysio_pb_path(struct pnode_base *pb, const char separator)
 	} while (tmp);
 
 	return buf;
+}
+
+/*
+ * Common set attributes routine.
+ */
+int
+_sysio_setattr(struct pnode *pno,
+	       struct inode *ino,
+	       unsigned mask,
+	       struct intnl_stat *stbuf)
+{
+
+	assert(!(pno->p_base->pb_ino && ino) || pno->p_base->pb_ino == ino);
+	if (IS_RDONLY(pno, ino))
+		return -EROFS;
+	if (!ino && pno->p_base->pb_ino)
+		ino = pno->p_base->pb_ino;
+	return (*ino->i_ops.inop_setattr)(pno, ino, mask, stbuf);
 }

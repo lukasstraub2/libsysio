@@ -51,8 +51,10 @@
 #include <sys/queue.h>
 
 #include "sysio.h"
-#include "file.h"
 #include "inode.h"
+#include "file.h"
+#include "fs.h"
+#include "mount.h"
 
 /*
  * Open file support.
@@ -63,40 +65,53 @@ mode_t	_sysio_umask = 0;				/* process umask. */
 /*
  * Internal form of open.
  */
-static int
+int
 _sysio_open(struct pnode *pno, int flags, mode_t mode)
 {
+	int	ro;
+	int	w;
 	int	err;
+	struct inode *ino;
 
-	if ((flags & (O_WRONLY|O_RDWR)) == (O_WRONLY|O_RDWR)) {
+	ro = IS_RDONLY(pno, pno->p_base->pb_ino);
+	w = flags & (O_WRONLY|O_RDWR);
+	if (w == (O_WRONLY|O_RDWR)) {
 		/*
 		 * Huh?
 		 */
 		errno = -EINVAL;
 		return -1;
 	}
-	if ((flags & O_CREAT) && !pno->p_base->pb_ino) {
+	if (w && ro)
+		return -EROFS;
+	ino = pno->p_base->pb_ino;
+	if ((flags & O_CREAT) && !ino) {
 		struct pnode *parent;
 
 		/*
 		 * Must create it.
 		 */
+		if (ro)
+			return -EROFS;
 		parent = pno->p_parent;
 		P_REF(parent);
 		err = _sysio_p_validate(parent, NULL, NULL);
 		if (!err)
+			ino = parent->p_base->pb_ino;
 			err =
-			    (*parent->p_base->pb_ino->i_ops.inop_open)(pno,
-								       flags,
-								       mode);
+			    !IS_RDONLY(parent, ino)
+			      ? (*ino->i_ops.inop_open)(pno, flags, mode)
+			      : -EROFS;
 		P_RELE(parent);
 	} else if ((flags & (O_CREAT|O_EXCL)) == (O_CREAT|O_EXCL))
 		err = -EEXIST;
+	else if (!ino)
+		err = _sysio_p_validate(pno, NULL, NULL);
 	else {
 		/*
 		 * Simple open of pre-existing file.
 		 */
-		err = (*pno->p_base->pb_ino->i_ops.inop_open)(pno, flags, mode);
+		err = (*ino->i_ops.inop_open)(pno, flags, mode);
 	}
 
 	return err;

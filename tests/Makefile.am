@@ -1,12 +1,11 @@
-noinst_PROGRAMS = test_ipath test_copy test_stats test_path test_mounts
+noinst_PROGRAMS = test_copy test_stats test_path test_mounts
 
 CLEANFILES=drv_data.c
 
 if WITH_NATIVE_DRIVER
 NATIVE_DRIVER_NAME=native
-NATIVE_DRIVER_DIR= $(top_srcdir)/drivers/native
-NATIVE_DRIVER_CFLAGS= -I$(NATIVE_DRIVER_DIR)
-NATIVE_DRIVER_LIB= $(NATIVE_DRIVER_DIR)/libsysio_native.a
+NATIVE_DRIVER_CFLAGS= -I$(top_srcdir)/drivers/native
+NATIVE_DRIVER_LIB= $(top_builddir)/drivers/native/libsysio_native.a
 else
 NATIVE_DRIVER_NAME=native
 NATIVE_DRIVER_CFLAGS=
@@ -16,14 +15,13 @@ endif
 DRIVERS=$(NATIVE_DRIVER_NAME)
 
 CMNSRC=drv_init_all.c drv_data.c
+
+BUILT_SOURCES=drv_data.c
+
 CFL=$(AM_CFLAGS) $(AM_CPPFLAGS) \
 	$(NATIVE_DRIVER_CFLAGS)
-LIBS=$(NATIVE_DRIVER_LIB) $(top_srcdir)/src/libsysio.a
 
-test_ipath_SOURCES=test_ipath.c $(CMNSRC)
-test_ipath_CFLAGS=$(CFL)
-test_ipath_LDADD=$(LIBS)
-test_ipath_DEPENDENCIES=$(LIBS)
+LIBS=$(NATIVE_DRIVER_LIB) $(top_builddir)/src/libsysio.a
 
 test_copy_SOURCES=test_copy.c $(CMNSRC)
 test_copy_CFLAGS=$(CFL)
@@ -44,6 +42,8 @@ test_mounts_SOURCES=test_mounts.c $(CMNSRC)
 test_mounts_CFLAGS=$(CFL)
 test_mounts_LDADD=$(LIBS)
 test_mounts_DEPENDENCIES=$(LIBS)
+
+EXTRA_DIST=gendrvdata.sh test.h
 
 drv_data.c: $(CONFIG_DEPENDENCIES) gendrvdata.sh
 	test -z "drv_data.c" && rm -f drv_data.c; \

@@ -111,20 +111,24 @@ LIST_HEAD(itable_entry, inode);
  */
 struct filesys {
 	unsigned fs_ref;				/* soft ref count */
+	unsigned fs_flags;				/* flags (see below) */
 	struct filesys_ops fs_ops;			/* operations */
 	void	*fs_private;				/* driver data */
 	struct itable_entry fs_itbl[FS_ITBLSIZ];	/* inodes hash */
 };
 
+#define FS_F_RO			0x01			/* read-only */
+
 /*
  * Init file system record.
  */
-#define FS_INIT(fs, ops, private) \
+#define FS_INIT(fs, flags, ops, private) \
 	do { \
 		size_t	__i; \
 		struct itable_entry *__head; \
  \
 		(fs)->fs_ref = 1; \
+		(fs)->fs_flags = (flags); \
 		(fs)->fs_ops = *(ops); \
 		(fs)->fs_private = (private); \
 		__i = FS_ITBLSIZ; \
@@ -156,5 +160,7 @@ struct filesys {
 
 extern struct fsswent *_sysio_fssw_lookup(const char *name);
 extern int _sysio_fssw_register(const char *name, struct fssw_ops *ops);
-extern struct filesys * _sysio_fs_new(struct filesys_ops *ops, void *private);
+extern struct filesys * _sysio_fs_new(struct filesys_ops *ops,
+				      unsigned mask,
+				      void *private);
 extern void _sysio_fs_gone(struct filesys *fs);

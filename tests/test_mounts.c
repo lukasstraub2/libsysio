@@ -59,7 +59,7 @@
 /*
  * Assemble mounts.
  *
- * Usage: test_mounts [-m <fsname>] [-r <mntpath>] [<mntspec> ...]
+ * Usage: test_mounts [-a] [-m <fsname>] [-r <mntpath>] [<mntspec> ...]
  *
  * Where <mntspec> is:
  * 	<fstype>:<source>[\t ]+[[opt][,opt]...][\t ]+<target>
@@ -73,6 +73,7 @@ static void usage(void);
 
 static const char *root_driver = DEFAULT_DRIVER;
 static const char *mntpath = "/";
+static unsigned mntflgs = 0;
 
 int
 main(int argc, char *const argv[])
@@ -87,6 +88,11 @@ main(int argc, char *const argv[])
 	while ((i = getopt(argc, argv, "m:r:")) != -1)
 		switch (i) {
 
+#ifdef AUTOMOUNT_FILE_NAME
+		case 'a':
+			mntflgs |= MOUNT_F_AUTO;
+			break;
+#endif
 		case 'm':
 			root_driver = optarg;
 			break;
@@ -112,7 +118,7 @@ main(int argc, char *const argv[])
 		perror("drv_init_all");
 		exit(1);
 	}
-	err = _sysio_mount_root(mntpath, root_driver, 0, NULL);
+	err = _sysio_mount_root(mntpath, root_driver, mntflgs, NULL);
 	if (err) {
 		errno = -err;
 		perror("_sysio_mount_root");
@@ -478,7 +484,7 @@ usage()
 {
 
 	(void )fprintf(stderr,
-		       "Usage: test_mounts [-m <driver>] [-r <mntpath>]"
+		       "Usage: test_mounts [-a] [-m <driver>] [-r <mntpath>]"
 		       " [<mntspec> ...]\n"
 		       "\n"
 		       "Where <mntspec> is:\n"

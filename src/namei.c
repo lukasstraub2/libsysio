@@ -61,8 +61,11 @@
 /*
  * Parse next component in path.
  */
-static void
-next_component(const char *path, struct qstr *name)
+#ifndef AUTOMOUNT_FILE_NAME
+static
+#endif
+void
+_sysio_next_component(const char *path, struct qstr *name)
 {
 	while (*path == PATH_SEPARATOR)
 		path++;
@@ -187,7 +190,7 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 	 */
 	nd->nd_pno = parent;
 	P_REF(nd->nd_pno);
-	next_component(nd->nd_path, &next);
+	_sysio_next_component(nd->nd_path, &next);
 	path = next.name;
 	parent = NULL;
 	err = 0;
@@ -198,7 +201,7 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 	for (;;) {
 		ino = nd->nd_pno->p_base->pb_ino;
 		if (!(nd->nd_flags & ND_NOFOLLOW) &&
-		      S_ISLNK(ino->i_type)) {
+		      S_ISLNK(ino->i_mode)) {
 			char	*lpath;
 			struct nameidata nameidata;
 
@@ -242,6 +245,68 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 			ino = nd->nd_pno->p_base->pb_ino;
 		}
 
+#ifdef AUTOMOUNT_FILE_NAME
+		/*
+		 * We're committed to a lookup. It's time to see if we're
+		 * going to do it in an automount-point and arrange the
+		 * mount if so.
+		 */
+		if (ino &&
+		    S_ISDIR(ino->i_mode) &&
+		    (nd->nd_pno->p_mount->mnt_flags & MOUNT_F_AUTO) &&
+		    nd->nd_amcnt < MAX_MOUNT_DEPTH &&
+		    ino->i_mode & S_ISVTX) {
+			struct pnode *pno;
+
+			assert(!nd->nd_pno->p_cover);
+			err =
+			    lookup(nd->nd_pno,
+				   &_sysio_mount_file_name,
+				   &pno,
+				   NULL,
+				   NULL);
+			if (!err && _sysio_automount(pno) == 0) {
+				struct pnode *root;
+
+				/*
+				 * All went well. Need to switch
+				 * parent pno and ino to the
+				 * root of the newly mounted sub-tree.
+				 *
+				 * NB:
+				 * We don't recurseively retry these
+				 * things. It's OK to have the new root
+				 * be an automount-point but it's going
+				 * to take another lookup to accomplish it.
+				 * The alternative could get us into an
+				 * infinite loop.
+				 */
+				root = nd->nd_pno->p_cover;
+				assert(root);
+				P_RELE(nd->nd_pno);
+				nd->nd_pno = root;	/* already ref'd */
+				ino = nd->nd_pno->p_base->pb_ino;
+				assert(ino);
+
+				/*
+				 * Must send the intent-path again.
+				 */
+				path = nd->nd_path;
+			} else if (err == -ENOENT)
+				err = 0;
+			if (!err) {
+				P_RELE(pno);
+				nd->nd_amcnt++;
+				/*
+				 * Must go back top and retry with this
+				 * new pnode.
+				 */
+				continue;
+			}
+			err = 0;			/* it never happened */
+		}
+#endif
+
 		/*
 		 * Set up for next component.
 		 */
@@ -250,23 +315,24 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 			path = this.name;
 		if (!this.len)
 			break;
-		nd->nd_path = this.name + this.len;
 		if (!ino) {
 			/*
 			 * Should only be here if final component was
 			 * target of a symlink.
 			 */
+			nd->nd_path = this.name + this.len;
 			err = -ENOENT;
 			break;
 		}
-		next_component(nd->nd_path, &next);
+		nd->nd_path = this.name + this.len;
+		_sysio_next_component(nd->nd_path, &next);
 		parent = nd->nd_pno;
 		nd->nd_pno = NULL;
 
 		/*
-		 * Is parent a directory?
+		 * Parent must be a directory.
 		 */
-		if (!S_ISDIR(ino->i_type)) {
+		if (ino && !S_ISDIR(ino->i_mode)) {
 			err = -ENOTDIR;
 			break;
 		}
@@ -306,7 +372,9 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 		    lookup(parent,
 			   &this,
 			   &nd->nd_pno,
-			   (path || !next.len) ? nd->nd_intent : NULL,
+			   (path || !next.len)
+			     ? nd->nd_intent
+			     : NULL,
 			   (path && next.len) ? path : NULL);
 		if (err) {
 			if (err == -ENOENT &&
@@ -343,7 +411,7 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 		 * Make sure the last processed component was a directory. The
 		 * trailing slashes are illegal behind anything else.
 		 */
-		if (!(err || S_ISDIR(nd->nd_pno->p_base->pb_ino->i_type)))
+		if (!(err || S_ISDIR(nd->nd_pno->p_base->pb_ino->i_mode)))
 			err = -ENOTDIR;
 	}
 

@@ -54,14 +54,13 @@
 
 #include "sysio.h"
 #include "mount.h"
-#include "inode.h"
 
 #include "test.h"
 
 /*
  * Stat files.
  *
- * Usage: test_path [-m <fsname>] [-r <mntpath>] [path...]
+ * Usage: test_path [-a] [-m <fsname>] [-r <mntpath>] [path...]
  *
  * Without any path arguments, the program reads from standard-in, dealing with
  * each line as an absolute or relative path until EOF.
@@ -72,6 +71,15 @@ static void usage(void);
 
 static const char *root_driver = DEFAULT_DRIVER;
 static const char *mntpath = "/";
+static unsigned mntflgs = 0;
+
+#ifdef AUTOMOUNT_FILE_NAME
+#define EXTRA_AUTOMOUNT_OPT	"a"
+#else
+#define EXTRA_AUTOMOUNT_OPT
+#endif
+
+const char *opts = EXTRA_AUTOMOUNT_OPT "m:r:";
 
 int
 main(int argc, char *const argv[])
@@ -83,9 +91,14 @@ main(int argc, char *const argv[])
 	/*
 	 * Parse command line arguments.
 	 */
-	while ((i = getopt(argc, argv, "m:r:")) != -1)
+	while ((i = getopt(argc, argv, opts)) != -1)
 		switch (i) {
 
+#ifdef AUTOMOUNT_FILE_NAME
+		case 'a':
+			mntflgs |= MOUNT_F_AUTO;
+			break;
+#endif
 		case 'm':
 			root_driver = optarg;
 			break;
@@ -111,7 +124,7 @@ main(int argc, char *const argv[])
 		perror("drv_init_all");
 		exit(1);
 	}
-	err = _sysio_mount_root(mntpath, root_driver, 0, NULL);
+	err = _sysio_mount_root(mntpath, root_driver, mntflgs, NULL);
 	if (err) {
 		errno = -err;
 		perror("_sysio_mount_root");
@@ -233,7 +246,7 @@ usage()
 {
 
 	(void )fprintf(stderr,
-		       "Usage: test_path [-m <driver>] [-r <mntpath>]"
+		       "Usage: test_path [-a] [-m <driver>] [-r <mntpath>]"
 		       " [<path> ...\n]");
 
 	exit(1);

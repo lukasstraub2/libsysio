@@ -42,10 +42,15 @@
  */
 
 #include <stdlib.h>
+#include <string.h>
 #include <errno.h>
 #include <assert.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#ifdef AUTOMOUNT_FILE_NAME
+#include <fcntl.h>
+#include <sys/uio.h>
+#endif
 #include <sys/queue.h>
 
 #include "sysio.h"
@@ -56,6 +61,14 @@
 /*
  * File system and volume mount support.
  */
+
+#ifdef AUTOMOUNT_FILE_NAME
+/*
+ * Name of autmount specification file in a directory with
+ * the sticky-bit set.
+ */
+struct qstr _sysio_mount_file_name = { "", 0, 0 };
+#endif
 
 /*
  * Active mounts.
@@ -70,6 +83,10 @@ _sysio_mount_init()
 {
 
 	LIST_INIT(&mounts);
+#ifdef AUTOMOUNT_FILE_NAME
+	_sysio_next_component(AUTOMOUNT_FILE_NAME, &_sysio_mount_file_name);
+#endif
+
 	return 0;
 }
 
@@ -85,7 +102,7 @@ _sysio_do_mount(struct filesys *fs,
 {
 	struct mount *mnt;
 	int	err;
-	struct stat stbuf;
+	struct intnl_stat stbuf;
 	struct inode *ino;
 
 	/*
@@ -115,6 +132,12 @@ _sysio_do_mount(struct filesys *fs,
 	 * generation routines.
 	 */
 	mnt->mnt_fs = fs;
+	if (fs->fs_flags & FS_F_RO) {
+		/*
+		 * Propagate the read-only flag -- Whether they set it or not.
+		 */
+		flags |= MOUNT_F_RO;
+	}
 	mnt->mnt_flags = flags;
 	/*
 	 * Get alias for the new root.
@@ -185,20 +208,20 @@ _sysio_do_unmount(struct mount *mnt)
 		return -EBUSY;
 	}
 	/*
-	 * Root too. We're committed now.
+	 * We're committed.
+	 *
+	 * Drop ref of covered pnode and break linkage in name space.
+	 */
+	if (root->p_cover != root)
+		P_RELE(mnt->mnt_covers);
+	mnt->mnt_covers->p_cover = NULL;
+	LIST_REMOVE(mnt, mnt_link);
+	/*
+	 * Kill the root.
 	 */
 	P_RELE(root);
 	root->p_cover = NULL;
-	if (_sysio_p_prune(root))
-		abort();
-	/*
-	 * Break linkage in name space.
-	 */
-	mnt->mnt_covers->p_cover = NULL;
-	/*
-	 * Remove from mount table.
-	 */
-	LIST_REMOVE(mnt, mnt_link);
+	_sysio_p_gone(root);
 	/*
 	 * Release mount record resource.
 	 */
@@ -271,7 +294,7 @@ mount(const char *source,
 		 * Attempting to mount over root.
 		 */
 		err = -EBUSY;
-		goto error;
+		P_RELE(tgt);
 	}
 
 	/*
@@ -283,8 +306,8 @@ mount(const char *source,
 					   data,
 					   tgt,
 					   &mnt);
-error:
-	P_RELE(tgt);
+	if (err)
+		P_RELE(tgt);
 out:
 	if (err) {
 		errno = -err;
@@ -339,12 +362,282 @@ _sysio_unmount_all()
 	err = 0;
 	while ((mnt = mounts.lh_first)) {
 		pno = mnt->mnt_root;
+		/*
+		 * If this is an automount generated mount, the root
+		 * has no reference. We can cause the dismount with a
+		 * simple prune.
+		 */
+		if (!_sysio_p_prune(pno))
+			continue;
+#ifdef notdef
+		/*
+		 * Need a ref but only if this is not the root of a
+		 * disconnected graph. If it is, then it is covered by itself
+		 * and, so, already referenced.
+		 */
+		if (pno->p_cover != pno)
+			P_REF(pno);
+#endif
 		err = _sysio_do_unmount(mnt);
-		if (err)
+		if (err) {
+#ifdef notdef
+			if (pno->p_cover != pno)
+#endif
+				P_RELE(pno);
 			break;
+		}
 		if (pno == _sysio_root)
 			_sysio_root = NULL;
 	}
 
 	return err;
 }
+
+#ifdef AUTOMOUNT_FILE_NAME
+/*
+ * Parse automount specification formatted as:
+ *
+ * <fstype>:<source>[[ \t]+<comma-separated-mount-options>]
+ *
+ * NB:
+ * The buffer sent is (almost) always modified.
+ */
+static int
+parse_automount_spec(char *s, char **fstyp, char **srcp, char **optsp)
+{
+	int	err;
+	char	*cp;
+	char	*fsty, *src, *opts;
+
+	err = 0;
+
+	/*
+	 * Eat leading white.
+	 */
+	while (*s && *s == ' ' && *s == '\t')
+		s++;
+	/*
+	 * Get fstype.
+	 */
+	fsty = cp = s;
+	while (*cp &&
+	       *cp != ':' &&
+	       *cp != ' ' &&
+	       *cp != '\t' &&
+	       *cp != '\r' &&
+	       *cp != '\n')
+		cp++;
+	if (fsty == cp || *cp != ':')
+		goto error;
+	*cp++ = '\0';
+
+	s = cp;
+	/*
+	 * Eat leading white.
+	 */
+	while (*s && *s == ' ' && *s == '\t')
+		s++;
+	/*
+	 * Get source.
+	 */
+	src = cp = s;
+	while (*cp &&
+	       *cp != ' ' &&
+	       *cp != '\t' &&
+	       *cp != '\r' &&
+	       *cp != '\n')
+		cp++;
+	if (src == cp)
+		goto error;
+	if (*cp)
+		*cp++ = '\0';
+
+	s = cp;
+	/*
+	 * Eat leading white.
+	 */
+	while (*s && *s == ' ' && *s == '\t')
+		s++;
+	/*
+	 * Get opts.
+	 */
+	opts = cp = s;
+	while (*cp &&
+	       *cp != ' ' &&
+	       *cp != '\t' &&
+	       *cp != '\r' &&
+	       *cp != '\n')
+		cp++;
+	if (opts == cp)
+		opts = NULL;
+	if (*cp)
+		*cp++ = '\0';
+
+	if (*cp)
+		goto error;
+
+	*fstyp = fsty;
+	*srcp = src;
+	*optsp = opts;
+	return 0;
+
+error:
+	return -EINVAL;
+}
+
+/*
+ * Parse (and strip) system mount options.
+ */
+static char *
+parse_opts(char *opts, unsigned *flagsp)
+{
+	unsigned flags;
+	char	*src, *dst;
+	char	*cp;
+
+	flags = 0;
+	src = dst = opts;
+	for (;;) {
+		cp = src;
+		while (*cp && *cp != ',')
+			cp++;
+		if (src + 2 == cp && strncmp(src, "rw", 2) == 0) {
+			/*
+			 * Do nothing. This is the default.
+			 */
+			src += 2;
+		} else if (src + 2 == cp && strncmp(src, "ro", 2) == 0) {
+			/*
+			 * Read-only.
+			 */
+			flags |= MOUNT_F_RO;
+			src += 2;
+		}
+#ifdef AUTOMOUNT_FILE_NAME
+		else if (src + 4 == cp && strncmp(src, "auto", 4) == 0) {
+			/*
+			 * Enable automounts.
+			 */
+			flags |= MOUNT_F_AUTO;
+			src += 4;
+		}
+#endif
+		if (src < cp) {
+			/*
+			 * Copy what we didn't consume.
+			 */
+			if (dst != opts)
+				*dst++ = ',';
+			do
+				*dst++ = *src++;
+			while (src != cp);
+		}
+		*dst = '\0';
+		if (!*src)
+			break;
+		src++;					/* skip comma */
+	}
+
+	*flagsp = flags;
+	return opts;
+}
+
+/*
+ * Attempt automount over the given directory.
+ */
+int
+_sysio_automount(struct pnode *mntpno)
+{
+	int	err;
+	struct inode *ino;
+	struct intnl_stat stbuf;
+	struct iovec iovec;
+	struct io_arguments ioarguments;
+	struct ioctx *ioctx;
+	ssize_t	cc;
+	char	*fstype, *source, *opts;
+	unsigned flags;
+	struct fsswent *fssw;
+	struct mount *mnt;
+
+	/*
+	 * Revalidate -- Paranoia.
+	 */
+	err = _sysio_p_validate(mntpno, NULL, NULL);
+	if (err)
+		return err;
+
+	/*
+	 * Read file content.
+	 */
+	ino = mntpno->p_base->pb_ino;
+	err = (*ino->i_ops.inop_getattr)(mntpno, ino, &stbuf);
+	if (err)
+		return err;
+	if (stbuf.st_size > 64 * 1024) {
+		/*
+		 * Let's be reasonable.
+		 */
+		return -EINVAL;
+	}
+	iovec.iov_base = malloc(stbuf.st_size + 1);
+	if (!iovec.iov_base)
+		return -ENOMEM;
+	iovec.iov_len = stbuf.st_size;
+	err = _sysio_open(mntpno, O_RDONLY, 0);
+	if (err)
+		goto out;
+	IOARG_INIT(&ioarguments, &iovec, 1, 0, NULL, NULL);
+	err = (*ino->i_ops.inop_ipreadv)(ino, &ioarguments, &ioctx);
+	if (err) {
+		(void )(*ino->i_ops.inop_close)(ino);
+		goto out;
+	}
+	cc = _sysio_ioctx_wait(ioctx);
+	err = (*ino->i_ops.inop_close)(ino);
+	if (err)
+		goto out;
+	if (cc < 0) {
+		err = (int )cc;
+		goto out;
+	}
+	((char *)iovec.iov_base)[cc] = '\0';
+
+	/*
+	 * Parse.
+	 */
+	err = parse_automount_spec(iovec.iov_base, &fstype, &source, &opts);
+	if (err)
+		goto out;
+	flags = 0;
+	if (opts)
+		opts = parse_opts(opts, &flags);
+
+	/*
+	 * Find the file system switch entry specified.
+	 */
+	fssw = _sysio_fssw_lookup(fstype);
+	if (!fssw) {
+		err = -ENODEV;
+		goto out;
+	}
+
+	/*
+	 * Do the deed.
+	 */
+	P_REF(mntpno->p_parent);
+	err =
+	    (*fssw->fssw_ops.fsswop_mount)(source,
+					   flags,
+					   opts,
+					   mntpno->p_parent,
+					   &mnt);
+	if (err)
+		P_RELE(mntpno->p_parent);
+
+out:
+	if (iovec.iov_base)
+		free(iovec.iov_base);
+	return err;
+}
+#endif

@@ -49,6 +49,8 @@
 
 #include "sysio.h"
 #include "inode.h"
+#include "fs.h"
+#include "mount.h"
 
 int
 unlink(const char *path)
@@ -61,7 +63,12 @@ unlink(const char *path)
 	err = _sysio_namei(_sysio_root, path, 0, &intent, &pno);
 	if (err)
 		goto out;
+	if (IS_RDONLY(pno, pno->p_base->pb_ino)) {
+		err = -EROFS;
+		goto error;
+	}
 	err = (*pno->p_base->pb_ino->i_ops.inop_unlink)(pno);
+error:
 	P_RELE(pno);
 out:
 	if (err) {

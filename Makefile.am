@@ -7,6 +7,10 @@ endif
 
 SUBDIRS = src drivers $(TESTS)
 
+EXTRA_DIST = Rules.make \
+	include/file.h include/fs.h include/inode.h include/mount.h \
+	include/sysio.h include/sysio-symbols.h
+
 really-clean: maintainer-clean
 	-rm -rf autom4te-2.53.cache
 	-rm -rf .deps
@@ -14,3 +18,4 @@ really-clean: maintainer-clean
 		src/Makefile.in tests/Makefile.in
 	-rm -f compile depcomp INSTALL install-sh missing mkinstalldirs \
 		configure aclocal.m4
+	-rm -f config.guess config.sub COPYING

@@ -58,21 +58,17 @@ chmod(const char *path, mode_t mode)
 	struct intent intent;
 	int	err;
 	struct pnode *pno;
-	struct stat stbuf;
+	struct intnl_stat stbuf;
 	unsigned mask;
 
 	INTENT_INIT(&intent, INT_SETATTR, NULL, NULL);
 	err = _sysio_namei(_sysio_root, path, 0, &intent, &pno);
 	if (err)
 		goto out;
-	(void )memset(&stbuf, 0, sizeof(struct stat));
+	(void )memset(&stbuf, 0, sizeof(struct intnl_stat));
 	stbuf.st_mode = mode & 0777;
 	mask = SETATTR_MODE;
-	err =
-	    pno->p_base->pb_ino->i_ops.inop_setattr(pno,
-						    pno->p_base->pb_ino,
-						    mask,
-						    &stbuf);
+	err = _sysio_setattr(pno, pno->p_base->pb_ino, mask, &stbuf);
 	P_RELE(pno);
 out:
 	if (err) {

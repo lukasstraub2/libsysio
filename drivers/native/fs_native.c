@@ -47,6 +47,9 @@
 
 #include <stdio.h>					/* for NULL */
 #include <stdlib.h>
+#ifdef __linux__
+#include <string.h>
+#endif
 #include <unistd.h>
 #include <errno.h>
 #include <assert.h>
@@ -66,13 +69,61 @@
 
 #include "fs_native.h"
 
+#ifdef __linux__
+/*
+ * Lifted straight out of GLIBC 2.3.1
+ */
+
+/* Definition of `struct stat' used in the kernel..  */
+struct kernel_stat
+  {
+    unsigned short int st_dev;
+    unsigned short int __pad1;
+#define _HAVE___PAD1
+    unsigned long int st_ino;
+    unsigned short int st_mode;
+    unsigned short int st_nlink;
+    unsigned short int st_uid;
+    unsigned short int st_gid;
+    unsigned short int st_rdev;
+    unsigned short int __pad2;
+#define _HAVE___PAD2
+    unsigned long int st_size;
+    unsigned long int st_blksize;
+    unsigned long int st_blocks;
+    unsigned long int st_atime;
+    unsigned long int __unused1;
+#define _HAVE___UNUSED1
+    unsigned long int st_mtime;
+    unsigned long int __unused2;
+#define _HAVE___UNUSED2
+    unsigned long int st_ctime;
+    unsigned long int __unused3;
+#define _HAVE___UNUSED3
+    unsigned long int __unused4;
+#define _HAVE___UNUSED4
+    unsigned long int __unused5;
+#define _HAVE___UNUSED5
+  };
+
+#define _HAVE_STAT___UNUSED1
+#define _HAVE_STAT___UNUSED2
+#define _HAVE_STAT___UNUSED3
+#define _HAVE_STAT___UNUSED4
+#define _HAVE_STAT___UNUSED5
+#define _HAVE_STAT___PAD1
+#define _HAVE_STAT___PAD2
+#define _HAVE_STAT64___UNUSED1
+#define _HAVE_STAT64___UNUSED2
+#define _HAVE_STAT64___UNUSED3
+#define _HAVE_STAT64___PAD1
+#define _HAVE_STAT64___PAD2
+#define _HAVE_STAT64___ST_INO
+#endif
+
 /*
  * Local host file system driver.
  */
-
-#if !defined(__USE_FILE_OFFSET64)
-#error GNU headers do not indicate 64-bit file support
-#endif
 
 /*
  * Native file identifiers format.
@@ -101,11 +152,11 @@ static int native_inop_lookup(struct pnode *pno,
 			      const char *path);
 static int native_inop_getattr(struct pnode *pno,
 			       struct inode *ino,
-			       struct stat *stbuf);
+			       struct intnl_stat *stbuf);
 static int native_inop_setattr(struct pnode *pno,
 			       struct inode *ino,
 			       unsigned mask,
-			       struct stat *stbuf);
+			       struct intnl_stat *stbuf);
 static int native_inop_mkdir(struct pnode *pno, mode_t mode);
 static int native_inop_rmdir(struct pnode *pno);
 static int native_inop_symlink(struct pnode *pno, const char *data);
@@ -126,7 +177,9 @@ static int native_inop_datasync(struct inode *ino);
 static int native_inop_ioctl(struct inode *ino,
 			     unsigned long int request,
 			     va_list ap);
-static int native_inop_statvfs(struct pnode *pno, struct inode *ino, struct statvfs *buf);
+static int native_inop_statvfs(struct pnode *pno,
+			       struct inode *ino,
+			       struct intnl_statvfs *buf);
 static void native_inop_gone(struct inode *ino);
 
 static struct inode_ops native_i_ops = {
@@ -188,14 +241,11 @@ static struct mount *native_internal_mount = NULL;
  * stat -- by path.
  */
 static int
-native_stat(const char *path, struct stat *buf)
+native_stat(const char *path, struct intnl_stat *buf)
 {
 	int	err;
 
-	/*
-	 * This needs to become a system call. It's really a bad idea.
-	 */
-	err = __xstat(_STAT_VER, path, buf);
+	err = syscall(SYS_stat64, path, buf);
 	if (err)
 		err = -errno;
 
@@ -206,14 +256,11 @@ native_stat(const char *path, struct stat *buf)
  * stat -- by fildes
  */
 static int
-native_fstat(int fd, struct stat *buf)
+native_fstat(int fd, struct intnl_stat *buf)
 {
 	int	err;
 
-	/*
-	 * This needs to become a system call. It's really a bad idea.
-	 */
-	err = __fxstat(_STAT_VER, fd, buf);
+	err = syscall(SYS_fstat64, fd, buf);
 	if (err)
 		err = -errno;
 
@@ -224,7 +271,7 @@ native_fstat(int fd, struct stat *buf)
  * Introduce an i-node to the system.
  */
 static struct inode *
-native_i_new(struct filesys *fs, struct stat *buf)
+native_i_new(struct filesys *fs, struct intnl_stat *buf)
 {
 	struct native_inode *nino;
 	struct inode *ino;
@@ -244,7 +291,11 @@ native_i_new(struct filesys *fs, struct stat *buf)
 	    _sysio_i_new(fs,
 			 buf->st_ino,
 			 &nino->ni_fileid,
+#ifndef AUTOMOUNT_FILE_NAME
 			 buf->st_mode & S_IFMT,
+#else
+			 buf->st_mode,			/* all of the bits! */
+#endif
 			 &native_i_ops,
 			 nino);
 	if (!ino)
@@ -281,7 +332,7 @@ create_internal_namespace()
 	struct pnode_base *rootpb;
 	static struct qstr noname = { NULL, 0, 0 };
 	struct filesys *fs;
-	struct stat stbuf;
+	struct intnl_stat stbuf;
 
 	if (native_internal_mount) {
 		/*
@@ -298,7 +349,7 @@ create_internal_namespace()
 	mnt = NULL;
 	rootino = NULL;
 	rootpb = NULL;
-	fs = _sysio_fs_new(&native_inodesys_ops, NULL);
+	fs = _sysio_fs_new(&native_inodesys_ops, 0, NULL);
 	if (!fs) {
 		err = -ENOMEM;
 		goto error;
@@ -386,7 +437,7 @@ native_fsswop_mount(const char *source,
 		return err;
 
 	/*
-	 * Have path-node specified by the give source argument. Let the
+	 * Have path-node specified by the given source argument. Let the
 	 * system finish the job, now.
 	 */
 	err =
@@ -422,7 +473,7 @@ native_iget(struct filesys *fs,
 {
 	int	err;
 	struct inode *ino;
-	struct stat stbuf;
+	struct intnl_stat stbuf;
 	struct native_inode_identifier ident;
 	struct file_identifier fileid;
 
@@ -443,7 +494,7 @@ native_iget(struct filesys *fs,
 
 		if (nino->ni_ident.dev == stbuf.st_dev &&
 		    nino->ni_ident.ino == stbuf.st_ino &&
-		    ((*inop)->i_type & stbuf.st_mode) == (*inop)->i_type)
+		    ((*inop)->i_mode & stbuf.st_mode) == (*inop)->i_mode)
 			return 0;
 		/*
 		 * Invalidate.
@@ -530,7 +581,7 @@ native_inop_lookup(struct pnode *pno,
 }
 
 static int
-native_inop_getattr(struct pnode *pno, struct inode *ino, struct stat *stbuf)
+native_inop_getattr(struct pnode *pno, struct inode *ino, struct intnl_stat *stbuf)
 {
 	char	*path;
 	int	err;
@@ -554,11 +605,11 @@ static int
 native_inop_setattr(struct pnode *pno,
 		    struct inode *ino,
 		    unsigned mask,
-		    struct stat *stbuf)
+		    struct intnl_stat *stbuf)
 {
 	char	*path;
 	int	fd;
-	struct stat st;
+	struct intnl_stat st;
 	int	err;
 
 	path = NULL;
@@ -911,13 +962,12 @@ doio(ssize_t (*f)(int, const struct iovec *, int),
 	 */
 	result = nino->ni_fpos;
 	if (ioctx->ioctx_offset != nino->ni_fpos &&
-	    !(S_ISCHR(ino->i_type) ||
-	      S_ISSOCK(ino->i_type) ||
-	      S_ISFIFO(ino->i_type)) &&
-	    syscall(SYS__llseek,
-		    (unsigned )nino->ni_fd,
-		    (unsigned long )(ioctx->ioctx_offset >> 32),
-		    (unsigned long )ioctx->ioctx_offset,
+	    !(S_ISCHR(ino->i_mode) ||
+	      S_ISSOCK(ino->i_mode) ||
+	      S_ISFIFO(ino->i_mode)) &&
+	    syscall(SYS_lseek,
+		    nino->ni_fd,
+		    ioctx->ioctx_offset,
 		    &result,
 		    SEEK_SET) == -1) {
 		ioctx->ioctx_cc = -1;
@@ -1002,7 +1052,9 @@ native_inop_fcntl(struct inode *ino __IS_UNUSED,
 }
 
 static int
-native_inop_statvfs(struct pnode *pno, struct inode *ino, struct statvfs *buf)
+native_inop_statvfs(struct pnode *pno,
+		    struct inode *ino,
+		    struct intnl_statvfs *buf)
 {
 	char	*path;
 	int    rc;

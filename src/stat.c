@@ -52,67 +52,41 @@
 #include "inode.h"
 #include "file.h"
 
-int
-stat(const char *path, struct stat *buf)
-{
-	struct intent intent;
-	int	err;
-	struct pnode *pno;
+#include "sysio-symbols.h"
 
-	INTENT_INIT(&intent, INT_GETATTR, NULL, NULL);
-	err = _sysio_namei(_sysio_root, path, 0, NULL, &pno);
-	if (err)
-		goto out;
-	err =
-	    pno->p_base->pb_ino->i_ops.inop_getattr(pno,
-						    pno->p_base->pb_ino,
-						    buf);
-	P_RELE(pno);
-out:
-	if (err) {
-		errno = -err;
-		err = -1;
-	}
-	return err;
-}
+#undef fstat
+#undef stat
+#undef lstat
+
+#undef __fxstat
+#undef __xstat
+#undef __lxstat
+
+#if !(defined(__GNUC__) && __GNUC__ >= 2)
+#warning Check assumptions here about stat/stat64 sizes and offsets
+#endif
 
 int
-lstat(const char *path, struct stat *buf)
-{
-	struct intent intent;
-	int	err;
-	struct pnode *pno;
-
-	INTENT_INIT(&intent, INT_GETATTR, NULL, NULL);
-	err = _sysio_namei(_sysio_root, path, ND_NOFOLLOW, NULL, &pno);
-	if (err)
-		goto out;
-	err =
-	    pno->p_base->pb_ino->i_ops.inop_getattr(pno,
-						    pno->p_base->pb_ino,
-						    buf);
-	P_RELE(pno);
-out:
-	if (err) {
-		errno = -err;
-		err = -1;
-	}
-	return err;
-}
-
-int
-fstat(int fd, struct stat *buf)
+__fxstat(int __ver, int __fildes, struct stat *__stat_buf)
 {
 	struct file *fil;
 	int	err;
 
+	if (__ver != _STAT_VER) {
+		err = -ENOSYS;
+		goto out;
+	}
+
 	err = 0;
-	fil = _sysio_fd_find(fd);
+	fil = _sysio_fd_find(__fildes);
 	if (!fil) {
 		err = -EBADF;
 		goto out;
 	}
-	err = fil->f_ino->i_ops.inop_getattr(NULL, fil->f_ino, buf);
+	err =
+	    fil->f_ino->i_ops.inop_getattr(NULL,
+					   fil->f_ino,
+					   (struct intnl_stat *)__stat_buf);
 out:
 	if (err) {
 		errno = -err;
@@ -120,3 +94,93 @@ out:
 	}
 	return err;
 }
+
+static int
+__fstat(int fd, struct stat *buf)
+{
+
+	return __fxstat(_STAT_VER, fd, buf);
+}
+
+sysio_sym_weak_alias(__fstat, fstat)
+
+int
+__xstat(int __ver, const char *__filename, struct stat *__stat_buf)
+{
+	struct intent intent;
+	int     err;
+	struct pnode *pno;
+	struct inode *ino;
+
+	if (__ver != _STAT_VER) {
+		err = -ENOSYS;
+		goto out;
+	}
+
+	INTENT_INIT(&intent, INT_GETATTR, NULL, NULL);
+	err = _sysio_namei(_sysio_root, __filename, 0, &intent, &pno);
+	if (err)
+		goto out;
+	ino = pno->p_base->pb_ino;
+	err =
+	    ino->i_ops.inop_getattr(pno,
+				    pno->p_base->pb_ino,
+				    (struct intnl_stat *)__stat_buf);
+	P_RELE(pno);
+out:
+	if (err) {
+		errno = -err;
+		err = -1;
+	}
+	return err;
+}
+
+int
+__stat(const char *filename, struct stat *buf)
+{
+
+	return __xstat(_STAT_VER, filename, buf);
+}
+
+sysio_sym_weak_alias(__stat, stat)
+
+int
+__lxstat(int __ver, const char *__filename, struct stat *__stat_buf)
+{
+	struct intent intent;
+	int     err;
+	struct pnode *pno;
+	struct inode *ino;
+
+	if (__ver != _STAT_VER) {
+		err = -ENOSYS;
+		goto out;
+	}
+
+	INTENT_INIT(&intent, INT_GETATTR, NULL, NULL);
+	err = _sysio_namei(_sysio_root, __filename, ND_NOFOLLOW, &intent, &pno);
+	if (err)
+		goto out;
+	ino = pno->p_base->pb_ino;
+	err =
+	    ino->i_ops.inop_getattr(pno,
+				    pno->p_base->pb_ino,
+				    (struct intnl_stat *)__stat_buf);
+	P_RELE(pno);
+out:
+	if (err) {
+		errno = -err;
+		err = -1;
+	}
+	return err;
+}
+
+static int
+__lstat(const char *filename, struct stat *buf)
+{
+
+	return __lxstat(_STAT_VER, filename, buf);
+}
+
+sysio_sym_weak_alias(__lstat, lstat)
+

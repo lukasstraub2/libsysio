@@ -108,14 +108,14 @@ _sysio_fssw_register(const char *name, struct fssw_ops *ops)
  * Allocate and initialize a new file system record.
  */
 struct filesys *
-_sysio_fs_new(struct filesys_ops *ops, void *private)
+_sysio_fs_new(struct filesys_ops *ops, unsigned flags, void *private)
 {
 	struct filesys *fs;
 
 	fs = malloc(sizeof(struct filesys));
 	if (!fs)
 		return NULL;
-	FS_INIT(fs, ops, private);
+	FS_INIT(fs, flags, ops, private);
 	return fs;
 }
 

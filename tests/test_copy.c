@@ -63,13 +63,14 @@
 /*
  * Copy one file to another.
  *
- * Usage: test_copy [-i <directory>] [-m <root-driver>] <src> <dest>
+ * Usage: test_copy [-a] [-i <directory>] [-m <root-driver>] <src> <dest>
  *
  * Destination will not be overwritten if it already exist.
  */
 
 char	*root_driver = DEFAULT_DRIVER;
-char	*wd = "/";
+char	*mntpath = "/";
+unsigned mntflgs = 0;
 
 void	usage(void);
 int	copy_file(const char *spath, const char *dpath);
@@ -84,15 +85,16 @@ main(int argc, char * const argv[])
 	/*
 	 * Parse command-line args.
 	 */
-	while ((i = getopt(argc, argv, "i:m:")) != -1)
+	while ((i = getopt(argc, argv, "ai:m:")) != -1)
 		switch (i) {
 
+#ifdef AUTOMOUNT_FILE_NAME
+		case 'a':
+			mntflgs |= MOUNT_F_AUTO;
+			break;
+#endif
 		case 'i':				/* set working dir */
-			wd = optarg;
-			if (chdir(optarg) != 0) {
-				perror(optarg);
-				exit(1);
-			}
+			mntpath = optarg;
 			break;
 		case 'm':
 			root_driver = optarg;
@@ -112,7 +114,7 @@ main(int argc, char * const argv[])
 		perror("init drivers");
 		exit(1);
 	}	
-	err = _sysio_mount_root("/", root_driver, 0, NULL);
+	err = _sysio_mount_root(mntpath, root_driver, mntflgs, NULL);
 	if (err) {
 		errno = -err;
 		perror(root_driver);
@@ -120,14 +122,6 @@ main(int argc, char * const argv[])
 	}	
 
 	(void )umask(022);
-
-	/*
-	 * Change to working directory.
-	 */
-	if (chdir(optarg) != 0) {
-		perror(optarg);
-		exit(1);
-	}
 
 	/*
 	 * Source
@@ -150,7 +144,7 @@ usage()
 {
 
 	(void )fprintf(stderr,
-		       "Usage: test_copy [-i <path>] [-m <fsname>]"
+		       "Usage: test_copy [-a] [-i <path>] [-m <fsname>]"
 		       " source destination\n");
 	exit(1);
 }

@@ -57,13 +57,13 @@ chown(const char *path, uid_t owner, gid_t group)
 {
 	int	err;
 	struct pnode *pno;
-	struct stat stbuf;
+	struct intnl_stat stbuf;
 	unsigned mask;
 
 	err = _sysio_namei(_sysio_root, path, 0, NULL, &pno);
 	if (err)
 		goto out;
-	(void )memset(&stbuf, 0, sizeof(struct stat));
+	(void )memset(&stbuf, 0, sizeof(struct intnl_stat));
 	mask = 0;
 	if (owner != (uid_t )-1) {
 		stbuf.st_uid = owner;
@@ -75,11 +75,7 @@ chown(const char *path, uid_t owner, gid_t group)
 	}
 	if (!mask)
 		goto done;
-	err =
-	    pno->p_base->pb_ino->i_ops.inop_setattr(pno,
-						    pno->p_base->pb_ino,
-						    mask,
-						    &stbuf);
+	err = _sysio_setattr(pno, pno->p_base->pb_ino, mask, &stbuf);
 done:
 	P_RELE(pno);
 out:

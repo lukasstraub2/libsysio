@@ -51,13 +51,15 @@
 #include "inode.h"
 #include "file.h"
 
-off_t
-lseek(int fd, off_t offset, int whence)
+#include "sysio-symbols.h"
+
+static off64_t
+_sysio_lseek(int fd, off64_t offset, int whence)
 {
 	int	err;
 	struct file *fil;
 	off_t	off;
-	struct stat stbuf;
+	struct intnl_stat stbuf;
 
 	err = 0;
 	fil = _sysio_fd_find(fd);
@@ -73,7 +75,7 @@ lseek(int fd, off_t offset, int whence)
 		off = offset;
 		break;
 	case SEEK_CUR:
-		off += whence;
+		off += offset;
 		break;
 	case SEEK_END:
 		err =
@@ -83,7 +85,7 @@ lseek(int fd, off_t offset, int whence)
 		if (err)
 			break;
 		off = stbuf.st_size;
-		off -= whence;
+		off -= offset;
 		break;
 	default:
 		err = -EINVAL;
@@ -98,4 +100,15 @@ out:
 		return -1;
 	}
 	return fil->f_pos = off;
+}
+
+sysio_sym_weak_alias(_sysio_lseek, lseek64)
+
+#undef lseek
+
+extern off_t
+lseek(int fd, off_t offset, int whence)
+{
+
+	return (off_t )_sysio_lseek(fd, offset, whence);
 }

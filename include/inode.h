@@ -41,10 +41,12 @@
  * lee@sandia.gov
  */
 
-struct pnode;
-struct inode;
-struct intent;
-struct stat;
+#if defined(AUTOMOUNT_FILE_NAME) && !defined(MAX_MOUNT_DEPTH)
+/*
+ * Maximum number of automounts to attempt in path traversal.
+ */
+#define MAX_MOUNT_DEPTH		64
+#endif
 
 /*
  * Each i-node is uniquely identified by a file identifier, supplied by
@@ -56,6 +58,11 @@ struct file_identifier {
     size_t  fid_len;
 };
 
+struct pnode;
+struct inode;
+struct intent;
+struct intnl_stat;
+struct intnl_statvfs;
 struct io_arguments;
 struct ioctx;
 
@@ -71,11 +78,11 @@ struct inode_ops {
                        const char *path);
     int (*inop_getattr)(struct pnode *pno,
                         struct inode *ino,
-                        struct stat *stbuf);
+                        struct intnl_stat *stbuf);
     int (*inop_setattr)(struct pnode *pno,
                         struct inode *ino,
                         unsigned mask,
-                        struct stat *stbuf);
+                        struct intnl_stat *stbuf);
     int (*inop_mkdir)(struct pnode *pno, mode_t mode);
     int (*inop_rmdir)(struct pnode *pno);
     int (*inop_symlink)(struct pnode *pno, const char *data);
@@ -96,7 +103,7 @@ struct inode_ops {
     int (*inop_ioctl)(struct inode *ino, unsigned long int request, va_list ap);
     int (*inop_statvfs)(struct pnode *pno,
                         struct inode *ino,
-                        struct statvfs *buf);
+                        struct intnl_statvfs *buf);
     void    (*inop_gone)(struct inode *ino);
 };
 
@@ -117,7 +124,7 @@ struct inode {
     LIST_ENTRY(inode) i_link;                           /* FS i-nodes link */
     unsigned i_ref;                                     /* soft ref counter */
     ino_t   i_num;                                      /* i-num (deprecate!) */
-    mode_t  i_type;                                     /* type (see stat.h) */
+    mode_t  i_mode;                                     /* mode (see stat.h) */
     struct inode_ops i_ops;                             /* operations */
     struct filesys *i_fs;                               /* file system ptr */
     struct file_identifier *i_fid;                      /* file ident */
@@ -128,11 +135,11 @@ struct inode {
 /*
  * Init an i-node record.
  */
-#define I_INIT(ino, fs, inum, type, ops, fid, private) \
+#define I_INIT(ino, fs, inum, mode, ops, fid, private) \
     do { \
         (ino)->i_ref = 0; \
         (ino)->i_num = (inum); \
-        (ino)->i_type = (type); \
+        (ino)->i_mode = (mode); \
         (ino)->i_ops = *(ops); \
         (ino)->i_fs = (fs); \
         (ino)->i_fid = (fid); \
@@ -286,6 +293,9 @@ struct nameidata {
     struct pnode *nd_root;                              /* system/user root */
     struct intent *nd_intent;                           /* intent (NULL ok) */
     unsigned nd_slicnt;					/* symlink indirects */
+#ifdef AUTOMOUNT_FILE_NAME
+    unsigned nd_amcnt;					/* automounts */
+#endif
 };
 
 /*
@@ -294,17 +304,27 @@ struct nameidata {
 #define ND_NOFOLLOW     0x01
 #define ND_NEGOK        0x02
 
+#ifdef AUTOMOUNT_FILE_NAME
+#define _ND_INIT_AUTOMOUNT(nd)	((nd)->nd_amcnt = 0)
+#else
+#define _ND_INIT_AUTOMOUNT(nd)
+#endif
+
+#define _ND_INIT_OTHERS(nd) \
+    _ND_INIT_AUTOMOUNT(nd)
+
 /*
  * Init nameidata record.
  */
 #define ND_INIT(nd, flags, path, root, intnt) \
     do { \
-        (nd)->nd_flags = (flags); \
+	(nd)->nd_flags = (flags); \
         (nd)->nd_path = (path); \
         (nd)->nd_pno = NULL; \
         (nd)->nd_root = (root); \
         (nd)->nd_intent = (intnt); \
         (nd)->nd_slicnt = 0; \
+	_ND_INIT_OTHERS(nd); \
     } while (0)
 
 /*
@@ -313,7 +333,7 @@ struct nameidata {
 struct io_arguments {
     const struct iovec *ioarg_iovec;                    /* io vector */
     size_t  ioarg_iovlen;                               /* iovec length */
-    off_t   ioarg_offset;                               /* beginning offset */
+    off64_t ioarg_offset;                                /* beginning offset */
     void    (*ioarg_completion)(void *);                /* callback */
     void    *ioarg_completion_arg;                      /* callback data */
 };
@@ -340,12 +360,24 @@ struct ioctx {
     struct inode *ioctx_ino;                            /* i-node */
     const struct iovec *ioctx_iovec;                    /* scatter/gather vec */
     size_t  ioctx_iovlen;                               /* iovec length */
-    off_t   ioctx_offset;                               /* file offset */
+    off64_t   ioctx_offset;                             /* file offset */
     ssize_t ioctx_cc;                                   /* rtn char count */
     int ioctx_errno;                                    /* error number */
     void    (*ioctx_cb)(void *);                        /* callback */
     void    *ioctx_data;                                /* callback data */
 };
+
+/*
+ * Return whether a pnode/inode is on a read-only mount or file system.
+ */
+#define IS_RDONLY(pno, ino) \
+	((((struct pnode *)(pno)) && \
+	  ((((struct pnode *)(pno))->p_mount->mnt_flags & MOUNT_F_RO) || \
+	   (((struct pnode *)(pno))->p_base->pb_ino && \
+	    (((struct pnode *)(pno))->p_base->pb_ino->i_fs->fs_flags & \
+	     FS_F_RO)))) || \
+	 (((struct inode *)(ino)) && \
+	  (((struct inode *)(ino))->i_fs->fs_flags & FS_F_RO)))
 
 extern struct pnode *_sysio_root;
 
@@ -376,10 +408,18 @@ extern void _sysio_pb_gone(struct pnode_base *pb);
 extern struct pnode *_sysio_p_new_alias(struct pnode *parent,
                                         struct pnode_base *pb,
                                         struct mount *mnt);
+extern void _sysio_p_gone(struct pnode *pno);
 extern size_t _sysio_p_prune(struct pnode *root);
 extern int _sysio_p_kill_all(struct pnode *root);
 extern char *_sysio_pb_path(struct pnode_base *pb, char separator);
+extern int _sysio_setattr(struct pnode *pno,
+			  struct inode *ino,
+			  unsigned mask,
+			  struct intnl_stat *stbuf);
 extern int _sysio_path_walk(struct pnode *parent, struct nameidata *nd);
+#ifdef AUTOMOUNT_FILE_NAME
+extern void _sysio_next_component(const char *path, struct qstr *name);
+#endif
 extern int _sysio_namei(struct pnode *pno,
                         const char *path,
                         unsigned flags,
@@ -389,4 +429,6 @@ extern int _sysio_ioctx_init(void);
 extern struct ioctx *_sysio_ioctx_new(struct inode *ino,
                                       struct io_arguments *ioargs);
 extern struct ioctx *_sysio_ioctx_find(ioid_t id);
+extern ssize_t _sysio_ioctx_wait(struct ioctx *ioctx);
 extern void _sysio_ioctx_complete(struct ioctx *ioctx);
+extern int _sysio_open(struct pnode *pno, int flags, mode_t mode);

@@ -49,6 +49,8 @@
 
 #include "sysio.h"
 #include "inode.h"
+#include "fs.h"
+#include "mount.h"
 
 int
 mkdir(const char *path, mode_t mode)
@@ -66,6 +68,10 @@ mkdir(const char *path, mode_t mode)
 		goto error;
 	}
 
+	if (IS_RDONLY(pno, pno->p_base->pb_ino)) {
+		err = -EROFS;
+		goto error;
+	}
 	err = (*pno->p_parent->p_base->pb_ino->i_ops.inop_mkdir)(pno, mode);
 error:
 	P_RELE(pno);

@@ -62,11 +62,12 @@
 /*
  * Get stats of file and file system.
  *
- * Usage: test_stats [-r <root-path>] [-m <root-driver>] [<path> ...]
+ * Usage: test_stats [-a] [-r <root-path>] [-m <root-driver>] [<path> ...]
  */
 
 char	*root_driver = DEFAULT_DRIVER;
 char	*root_path = "/";
+unsigned mntflgs = 0;
 
 void	usage(void);
 void	do_stats(const char *path);
@@ -83,6 +84,11 @@ main(int argc, char * const argv[])
 	while ((i = getopt(argc, argv, "i:m:")) != -1)
 		switch (i) {
 
+#ifdef AUTOMOUNT_FILE_NAME
+		case 'a':
+			mntflgs |= MOUNT_F_AUTO;
+			break;
+#endif
 		case 'r':
 			root_path = optarg;
 			break;
@@ -102,7 +108,7 @@ main(int argc, char * const argv[])
 		perror("init drivers");
 		exit(1);
 	}	
-	err = _sysio_mount_root(root_path, root_driver, 0, NULL);
+	err = _sysio_mount_root(root_path, root_driver, mntflgs, NULL);
 	if (err) {
 		errno = -err;
 		perror(root_driver);
@@ -122,7 +128,7 @@ usage()
 {
 
 	(void )fprintf(stderr,
-		       "Usage: test_stats [-m <fsname>] [-r <root-path>]"
+		       "Usage: test_stats [-a] [-m <fsname>] [-r <root-path>]"
 		       " source destination\n");
 	exit(1);
 }

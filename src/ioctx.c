@@ -130,6 +130,41 @@ _sysio_ioctx_find(ioid_t id)
 }
 
 /*
+ * Wait for asynchronous IO operation to complete, return status
+ * and dispose of the context.
+ *
+ * Note:
+ * The context is no longer valid after return.
+ */
+ssize_t
+_sysio_ioctx_wait(struct ioctx *ioctx)
+{
+	int	err;
+	ssize_t	cc;
+
+	/*
+	 * Wait for async operation to complete.
+	 */
+	while (!(*ioctx->ioctx_ino->i_ops.inop_iodone)(ioctx))
+		;
+
+	/*
+	 * Get status.
+	 */
+	err = 0;
+	cc = ioctx->ioctx_cc;
+	if (cc < 0)
+		cc = -ioctx->ioctx_errno;
+
+	/*
+	 * Dispose.
+	 */
+	_sysio_ioctx_complete(ioctx);
+
+	return cc;
+}
+
+/*
  * Complete an asynchronous IO request.
  */
 void

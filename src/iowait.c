@@ -52,6 +52,17 @@
  * Asynch IO support for the API.
  */
 
+static struct ioctx *
+lookup_ioid(ioid_t ioid)
+{
+	struct ioctx *ioctx;
+
+	ioctx = _sysio_ioctx_find(ioid);
+	if (!ioctx)
+		errno = -EINVAL;
+	return ioctx;
+}
+
 /*
  * Poll status of asynch IO request.
  */
@@ -60,11 +71,9 @@ iodone(ioid_t ioid)
 {
 	struct ioctx *ioctx;
 
-	ioctx = _sysio_ioctx_find(ioid);
-	if (!ioctx) {
-		errno = -EINVAL;
+	ioctx = lookup_ioid(ioid);
+	if (!ioctx)
 		return -1;
-	}
 
 	return (*ioctx->ioctx_ino->i_ops.inop_iodone)(ioctx);
 }
@@ -79,20 +88,16 @@ ssize_t
 iowait(ioid_t ioid)
 {
 	struct ioctx *ioctx;
-	int	err;
 	ssize_t	cc;
 
-	ioctx = _sysio_ioctx_find(ioid);
+	ioctx = lookup_ioid(ioid);
 	if (!ioctx)
 		return -1;
 
-	err = 0;
-	cc = ioctx->ioctx_cc;
-	if (cc < 0)
-		err = ioctx->ioctx_errno;
-
-	_sysio_ioctx_complete(ioctx);
-	if (err)
-		errno = -err;
+	cc = _sysio_ioctx_wait(ioctx);
+	if (cc < 0) {
+		errno = -(int )cc;
+		cc = -1;
+	}
 	return cc;
 }

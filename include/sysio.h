@@ -79,11 +79,27 @@ typedef unsigned ioid_t;
 #define MAX_SYMLINK			250
 #endif
 
+/*
+ * Internally, all file status is carried in the 64-bit capable
+ * structure.
+ */
+#ifdef _LARGEFILE64_SOURCE
+#define intnl_stat stat64
+#else
+#define intnl_stat stat
+#endif
+struct stat;
+
 extern mode_t _sysio_umask;
 
 extern int _sysio_init(void);
 
-struct stat;
+#ifdef _LARGEFILE64_SOURCE
+#define intnl_statvfs statvfs64
+#else
+#define intnl_statvfs statvfs
+#define INTNL_STATVFS_IS_NATURAL	1
+#endif
 struct statvfs;
 struct iovec;
 
@@ -95,6 +111,7 @@ struct iovec;
 #if 0
 extern int access(const char *path, int amode);
 #endif
+extern int chdir(const char *path);
 extern int chmod(const char *path, mode_t mode);
 extern int chown(const char *path, uid_t owner, gid_t group);
 extern int close(int d);

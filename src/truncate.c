@@ -59,20 +59,20 @@
 static int
 do_truncate(struct pnode *pno, struct inode *ino, off_t length)
 {
-	struct stat stbuf;
+	struct intnl_stat stbuf;
 	unsigned mask;
 
 	if (!ino && pno->p_base->pb_ino)
 		ino = pno->p_base->pb_ino;
 	if (!ino)
 		return -EBADF;
-	if (!(ino->i_type & S_ISREG(ino->i_type)))
+	if (!S_ISREG(ino->i_mode))
 		return -EISDIR;				/* for others too? */
 
 	(void )memset(&stbuf, 0, sizeof(stbuf));
 	stbuf.st_size = length;
 	mask = SETATTR_LEN;
-	return ino->i_ops.inop_setattr(pno, ino, mask, &stbuf);
+	return _sysio_setattr(pno, ino, mask, &stbuf);
 }
 
 int
