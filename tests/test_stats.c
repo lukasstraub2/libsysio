@@ -1,0 +1,194 @@
+/*
+ *    This Cplant(TM) source code is the property of Sandia National
+ *    Laboratories.
+ *
+ *    This Cplant(TM) source code is copyrighted by Sandia National
+ *    Laboratories.
+ *
+ *    The redistribution of this Cplant(TM) source code is subject to the
+ *    terms of the GNU Lesser General Public License
+ *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
+ *
+ *    Cplant(TM) Copyright 1998-2003 Sandia Corporation. 
+ *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
+ *    license for use of this work by or on behalf of the US Government.
+ *    Export of this program may require a license from the United States
+ *    Government.
+ */
+
+/*
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 2.1 of the License, or (at your option) any later version.
+ * 
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ * 
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, write to the Free Software
+ * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
+ *
+ * Questions or comments about this library should be sent to:
+ *
+ * Lee Ward
+ * Sandia National Laboratories, New Mexico
+ * P.O. Box 5800
+ * Albuquerque, NM 87185-1110
+ *
+ * lee@sandia.gov
+ */
+
+#define _BSD_SOURCE
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <getopt.h>
+#include <errno.h>
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <fcntl.h>
+#include <sys/queue.h>
+#include <sys/statvfs.h>
+
+#include "sysio.h"
+#include "mount.h"
+
+#include "test.h"
+
+/*
+ * Get stats of file and file system.
+ *
+ * Usage: test_stats [-r <root-path>] [-m <root-driver>] [<path> ...]
+ */
+
+char	*root_driver = DEFAULT_DRIVER;
+char	*root_path = "/";
+
+void	usage(void);
+void	do_stats(const char *path);
+
+int
+main(int argc, char * const argv[])
+{
+	int	i;
+	int	err;
+
+	/*
+	 * Parse command-line args.
+	 */
+	while ((i = getopt(argc, argv, "i:m:")) != -1)
+		switch (i) {
+
+		case 'r':
+			root_path = optarg;
+			break;
+		case 'm':
+			root_driver = optarg;
+			break;
+		default:
+			usage();
+		}
+
+	if (_sysio_init() != 0) {
+		perror("init sysio");
+		exit(1);
+	}
+	err = drv_init_all();
+	if (err) {
+		perror("init drivers");
+		exit(1);
+	}	
+	err = _sysio_mount_root(root_path, root_driver, 0, NULL);
+	if (err) {
+		errno = -err;
+		perror(root_driver);
+		exit(1);
+	}	
+
+	(void )umask(022);
+
+	while (optind < argc)
+		do_stats(argv[optind++]);
+
+	return 0;
+}
+
+void
+usage()
+{
+
+	(void )fprintf(stderr,
+		       "Usage: test_stats [-m <fsname>] [-r <root-path>]"
+		       " source destination\n");
+	exit(1);
+}
+
+void
+do_stats(const char *path)
+{
+	int	fd;
+	int	err;
+	struct stat stbuf1, stbuf2;
+	struct statvfs stvfsbuf1, stvfsbuf2;
+
+	fd = open(path, O_RDONLY);
+	if (fd < 0) {
+		perror(path);
+		return;
+	}
+	err = fstat(fd, &stbuf1);
+	if (!err)
+		err = stat(path, &stbuf2);
+	if (!err)
+		err = fstatvfs(fd, &stvfsbuf1);
+	if (!err)
+		err = statvfs(path, &stvfsbuf1);
+	if (err) {
+		perror(path);
+		goto out;
+	}
+	if (stbuf1.st_dev != stbuf2.st_dev ||
+	    stbuf1.st_ino != stbuf2.st_ino) {
+		(void )fprintf(stderr, "%s: [f]stat info mismatch\n", path);
+		goto out;
+	}
+	if (stvfsbuf1.f_fsid != stvfsbuf2.f_fsid) {
+		(void )fprintf(stderr, "%s: [f]statvfs info mismatch\n", path);
+	}
+	printf("%s:"
+	       " dev %lu,"
+	       " ino %lu,"
+	       " mode %lu,"
+	       " nlink %lu,"
+	       " uid %lu,"
+	       " gid %lu,"
+	       " rdev %lu,"
+	       " size %llu,"
+	       " blksize %lu,"
+	       " blocks %lu,"
+	       " atime %lu,"
+	       " mtime %lu,"
+	       " ctime %lu"
+	       "\n",
+	       path,
+	       (unsigned long )stbuf1.st_dev,
+	       (unsigned long )stbuf1.st_ino,
+	       (unsigned long )stbuf1.st_mode,
+	       (unsigned long )stbuf1.st_nlink,
+	       (unsigned long )stbuf1.st_uid,
+	       (unsigned long )stbuf1.st_gid,
+	       (unsigned long )stbuf1.st_rdev,
+	       (unsigned long long)stbuf1.st_size,
+	       (unsigned long )stbuf1.st_blksize,
+	       (unsigned long )stbuf1.st_blocks,
+	       (unsigned long )stbuf1.st_atime,
+	       (unsigned long )stbuf1.st_mtime,
+	       (unsigned long )stbuf1.st_ctime);
+out:
+	if (close(fd) != 0)
+		perror("closing file");
+}
