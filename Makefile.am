@@ -9,5 +9,6 @@ SUBDIRS = src drivers $(TESTS)
 
 really-clean: maintainer-clean
 	-rm -rf autom4te-2.53.cache
+	-rm -rf .deps
 	-rm -f compile depcomp INSTALL install-sh missing mkinstalldirs \
-		configure aclocal.m4
+		Makefile.in configure aclocal.m4
