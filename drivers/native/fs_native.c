@@ -137,11 +137,6 @@ do {                                            \
 	(dest)->st_gen     = (src)->st_gen;     \
 } while (0);
 
-/* SYS_lseek has a different interface on alpha
- */
-#define CALL_LSEEK(fd, off, rc, wh)             \
-	(rc = syscall(SYS_lseek, fd, off, wh))
-
 #else 
 
 #define __native_stat intnl_stat
