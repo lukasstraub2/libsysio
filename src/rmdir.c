@@ -68,6 +68,10 @@ SYSIO_INTERFACE_NAME(rmdir)(const char *path)
 	err = _sysio_namei(_sysio_cwd, path, 0, &intent, &pno);
 	if (err)
 		goto out;
+	if (!S_ISDIR(pno->p_base->pb_ino->i_stbuf.st_mode)) {
+		err = -ENOTDIR;
+		goto error;
+	}
 	if (IS_RDONLY(pno, pno->p_base->pb_ino)) {
 		err = -EROFS;
 		goto error;
