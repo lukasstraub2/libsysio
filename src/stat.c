@@ -144,7 +144,7 @@ out:
 	return err;
 }
 
-int
+static int
 __stat(const char *filename, struct stat *buf)
 {
 
