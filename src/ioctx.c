@@ -202,11 +202,6 @@ _sysio_ioctx_complete(struct ioctx *ioctx)
 #endif
 	struct ioctx_callback *entry;
 
-	/*
-	 * Unlink from the file record's outstanding request queue.
-	 */
-	LIST_REMOVE(ioctx, ioctx_link);
-
 #if 0
 	/*
 	 * Wait for IO to complete and remember completion values.
@@ -227,6 +222,11 @@ _sysio_ioctx_complete(struct ioctx *ioctx)
 
 	if (ioctx->ioctx_fast)
 		return;
+
+	/*
+	 * Unlink from the file record's outstanding request queue.
+	 */
+	LIST_REMOVE(ioctx, ioctx_link);
 
 	I_RELE(ioctx->ioctx_ino);
 	free(ioctx);
