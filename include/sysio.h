@@ -124,9 +124,7 @@ extern void _sysio_shutdown(void);
  * but it's not illegal to have multiple externs, so long as they are the
  * same. It helps when building the library in a standalone fashion.
  */
-#if 0
 extern int access(const char *path, int amode);
-#endif
 extern int chdir(const char *path);
 extern int chmod(const char *path, mode_t mode);
 extern int chown(const char *path, uid_t owner, gid_t group);
