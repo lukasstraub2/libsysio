@@ -81,7 +81,7 @@ sub process_cmd
 		if ($overwrite == 0) {
 			$flags .= "|O_EXCL";
 		}
-		$cmdstr = '$dest = CALL open '."$dest $flags 0666\n";
+		$cmdstr = '$dest = CALL open '."$dest $flags 0777\n";
 		helper::send_cmd($cmdfh, $outfh, "open", $cmdstr);
 		my $destfile = helper::verify_cmd($cmdfh, $outfh, "open $dest");
 	}

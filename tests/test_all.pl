@@ -148,7 +148,7 @@ if ($res ne "copy test successful") {
 }
 
 # Test stats
-$res = `perl $testdir/test_stats.pl $alpha_arg $use_system $cwd/tmp_dir/helper.pm`;
+$res = `perl $testdir/test_stats.pl $alpha_arg $use_system $cwd/tmp_dir/test1/helper.pm`;
 chop($res);
 if ($res ne "stat test successful") {
   print "stat test failed with message: $res\n";
@@ -170,7 +170,7 @@ if ($res ne "copy test successful") {
 }
 
 # Test symlink
-$res = `perl $testdir/test_symlink.pl $alpha_arg $cwd/tmp_dir/helper.pm $cwd/tmp_dir/helper.foo`;
+$res = `perl $testdir/test_symlink.pl $alpha_arg $cwd/tmp_dir/test1/helper.pm $cwd/tmp_dir/helper.foo`;
 chop($res);
 if ($res ne "Symlink test successful") {
   print "symlink test failed with message: $res\n";
