@@ -106,7 +106,7 @@ __xstat64(int __ver, const char *__filename, struct stat64 *__stat_buf)
 	}
 
 	INTENT_INIT(&intent, INT_GETATTR, NULL, NULL);
-	err = _sysio_namei(_sysio_root, __filename, 0, &intent, &pno);
+	err = _sysio_namei(_sysio_cwd, __filename, 0, &intent, &pno);
 	if (err)
 		goto out;
 	err =
@@ -142,7 +142,7 @@ __lxstat64(int __ver, const char *__filename, struct stat64 *__stat_buf)
 	}
 
 	INTENT_INIT(&intent, INT_GETATTR, NULL, NULL);
-	err = _sysio_namei(_sysio_root, __filename, ND_NOFOLLOW, &intent, &pno);
+	err = _sysio_namei(_sysio_cwd, __filename, ND_NOFOLLOW, &intent, &pno);
 	if (err)
 		goto out;
 	err =

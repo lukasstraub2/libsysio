@@ -63,7 +63,7 @@
 /*
  * Copy one file to another.
  *
- * Usage: test_copy [-a] [-i <directory>] [-m <root-driver>] <src> <dest>
+ * Usage: test_copy [-a] [-r <source>] [-m <root-driver>] <src> <dest>
  *
  * Destination will not be overwritten if it already exist.
  */
@@ -85,7 +85,12 @@ main(int argc, char * const argv[])
 	/*
 	 * Parse command-line args.
 	 */
-	while ((i = getopt(argc, argv, "ai:m:")) != -1)
+	while ((i = getopt(argc,
+			   argv,
+#ifdef AUTOMOUNT_FILE_NAME
+			   "a"
+#endif
+			   "i:m:")) != -1)
 		switch (i) {
 
 #ifdef AUTOMOUNT_FILE_NAME
@@ -93,7 +98,7 @@ main(int argc, char * const argv[])
 			mntflgs |= MOUNT_F_AUTO;
 			break;
 #endif
-		case 'i':				/* set working dir */
+		case 'r':				/* set working dir */
 			mntpath = optarg;
 			break;
 		case 'm':
@@ -148,7 +153,11 @@ usage()
 {
 
 	(void )fprintf(stderr,
-		       "Usage: test_copy [-a] [-i <path>] [-m <fsname>]"
+		       "Usage: test_copy "
+#ifdef AUTOMOUNT_FILE_NAME
+		       "[-a] "
+#endif
+		       "[-r <source>] [-m <fsname>]"
 		       " source destination\n");
 	exit(1);
 }

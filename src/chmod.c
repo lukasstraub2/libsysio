@@ -62,7 +62,7 @@ chmod(const char *path, mode_t mode)
 	unsigned mask;
 
 	INTENT_INIT(&intent, INT_SETATTR, NULL, NULL);
-	err = _sysio_namei(_sysio_root, path, 0, &intent, &pno);
+	err = _sysio_namei(_sysio_cwd, path, 0, &intent, &pno);
 	if (err)
 		goto out;
 	(void )memset(&stbuf, 0, sizeof(struct intnl_stat));

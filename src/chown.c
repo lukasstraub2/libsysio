@@ -60,7 +60,7 @@ chown(const char *path, uid_t owner, gid_t group)
 	struct intnl_stat stbuf;
 	unsigned mask;
 
-	err = _sysio_namei(_sysio_root, path, 0, NULL, &pno);
+	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
 	if (err)
 		goto out;
 	(void )memset(&stbuf, 0, sizeof(struct intnl_stat));

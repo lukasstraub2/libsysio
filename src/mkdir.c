@@ -60,7 +60,7 @@ mkdir(const char *path, mode_t mode)
 	struct pnode *pno;
 
 	INTENT_INIT(&intent, INT_CREAT, &mode, NULL);
-	err = _sysio_namei(_sysio_root, path, ND_NEGOK, &intent, &pno);
+	err = _sysio_namei(_sysio_cwd, path, ND_NEGOK, &intent, &pno);
 	if (err)
 		goto out;
 	if (pno->p_base->pb_ino) {

@@ -110,11 +110,14 @@ LIST_HEAD(itable_entry, inode);
  * A filesys record is maintained for each active file system or volume.
  */
 struct filesys {
+	dev_t	fs_dev;					/* device ID */
 	unsigned fs_ref;				/* soft ref count */
 	unsigned fs_flags;				/* flags (see below) */
 	struct filesys_ops fs_ops;			/* operations */
 	void	*fs_private;				/* driver data */
 	struct itable_entry fs_itbl[FS_ITBLSIZ];	/* inodes hash */
+	unsigned long fs_id;				/* ID */
+	size_t	fs_bsize;				/* block size */
 };
 
 #define FS_F_RO			0x01			/* read-only */

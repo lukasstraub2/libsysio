@@ -81,7 +81,7 @@ truncate(const char *path, off_t length)
 	int	err;
 	struct pnode *pno;
 
-	err = _sysio_namei(_sysio_root, path, 0, NULL, &pno);
+	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
 	if (err)
 		goto out;
 	err = do_truncate(pno, pno->p_base->pb_ino, length);

@@ -53,6 +53,7 @@
 #include "fs.h"
 #include "mount.h"
 #include "inode.h"
+#include "dev.h"
 
 /*
  * Support for path and index nodes.
@@ -181,6 +182,7 @@ _sysio_i_new(struct filesys *fs,
 	     ino_t inum,
 	     struct file_identifier *fid,
 	     mode_t type,
+	     dev_t rdev,
 	     struct inode_ops *ops,
 	     void *private)
 {
@@ -197,7 +199,24 @@ _sysio_i_new(struct filesys *fs,
 	ino = malloc(sizeof(struct inode));
 	if (!ino)
 		return NULL;
-	I_INIT(ino, fs, inum, type, ops, fid, private);
+	ino->i_ops = *ops;
+	if (S_ISBLK(type) || S_ISCHR(type)) {
+		struct inode_ops *o;
+
+		/*
+		 * Replace some operations sent with
+		 * those from the device table.
+		 */
+		o = _sysio_dev_lookup(type, rdev);
+		ino->i_ops.inop_open = o->inop_open;
+		ino->i_ops.inop_close = o->inop_close;
+		ino->i_ops.inop_ipreadv = o->inop_ipreadv;
+		ino->i_ops.inop_ipwritev = o->inop_ipwritev;
+		ino->i_ops.inop_iodone = o->inop_iodone;
+		ino->i_ops.inop_datasync = o->inop_datasync;
+		ino->i_ops.inop_ioctl = o->inop_ioctl;
+	}
+	I_INIT(ino, fs, inum, type, rdev, &ino->i_ops, fid, private);
 	ino->i_ref = 1;
 	TAILQ_INSERT_TAIL(&_sysio_inodes, ino, i_nodes);
 	head = &fs->fs_itbl[inum % FS_ITBLSIZ];
@@ -498,7 +517,7 @@ _sysio_p_validate(struct pnode *pno, struct intent *intnt, const char *path)
 		}
 	}
 
-	ino = NULL;
+	ino = pno->p_base->pb_ino;
 	if (!err)
 		err =
 		    parent->p_base->pb_ino->i_ops.inop_lookup(pno,

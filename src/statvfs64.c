@@ -58,7 +58,7 @@ statvfs64(const char *path, struct statvfs64 *buf)
 	int	err;
 	struct pnode *pno;
 
-	err = _sysio_namei(_sysio_root, path, 0, NULL, &pno);
+	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
 	if (err)
 		goto out;
 

@@ -93,14 +93,15 @@ _sysio_open(struct pnode *pno, int flags, mode_t mode)
 		if (ro)
 			return -EROFS;
 		parent = pno->p_parent;
-		P_REF(parent);
 		err = _sysio_p_validate(parent, NULL, NULL);
-		if (!err)
+		if (!err) {
 			ino = parent->p_base->pb_ino;
+			assert(ino);
 			err =
 			    !IS_RDONLY(parent, ino)
 			      ? (*ino->i_ops.inop_open)(pno, flags, mode)
 			      : -EROFS;
+		}
 		P_RELE(parent);
 	} else if ((flags & (O_CREAT|O_EXCL)) == (O_CREAT|O_EXCL))
 		err = -EEXIST;

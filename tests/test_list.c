@@ -207,7 +207,9 @@ listit(const char *path)
 				      (int )dp->d_type);
 			cc -= dp->d_reclen;
 			dp = (void *)dp + dp->d_reclen;
-	      }
+		}
+		if (!base)
+			break;
 	}
 
 out:

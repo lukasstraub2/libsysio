@@ -284,7 +284,8 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 				root = nd->nd_pno->p_cover;
 				assert(root);
 				P_RELE(nd->nd_pno);
-				nd->nd_pno = root;	/* already ref'd */
+				nd->nd_pno = root;
+				P_REF(nd->nd_pno);
 				ino = nd->nd_pno->p_base->pb_ino;
 				assert(ino);
 

@@ -85,7 +85,7 @@ statvfs(const char *path, struct statvfs *buf)
 	struct intnl_statvfs *_call_buf = &_call_buffer;
 #endif
 
-	err = _sysio_namei(_sysio_root, path, 0, NULL, &pno);
+	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
 	if (err)
 		goto out;
 

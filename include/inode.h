@@ -106,6 +106,7 @@ struct inode_ops {
     int (*inop_sync)(struct inode *ino);
     int (*inop_datasync)(struct inode *ino);
     int (*inop_ioctl)(struct inode *ino, unsigned long int request, va_list ap);
+    int (*inop_mknod)(struct pnode *pno, mode_t mode, dev_t dev);
     int (*inop_statvfs)(struct pnode *pno,
                         struct inode *ino,
                         struct intnl_statvfs *buf);
@@ -130,6 +131,7 @@ struct inode {
     unsigned i_ref;                                     /* soft ref counter */
     ino_t   i_num;                                      /* i-num (deprecate!) */
     mode_t  i_mode;                                     /* mode (see stat.h) */
+    dev_t   i_rdev;					/* dev (if device) */
     struct inode_ops i_ops;                             /* operations */
     struct filesys *i_fs;                               /* file system ptr */
     struct file_identifier *i_fid;                      /* file ident */
@@ -140,11 +142,12 @@ struct inode {
 /*
  * Init an i-node record.
  */
-#define I_INIT(ino, fs, inum, mode, ops, fid, private) \
+#define I_INIT(ino, fs, inum, mode, rdev, ops, fid, private) \
     do { \
         (ino)->i_ref = 0; \
         (ino)->i_num = (inum); \
         (ino)->i_mode = (mode); \
+        (ino)->i_rdev = (rdev); \
         (ino)->i_ops = *(ops); \
         (ino)->i_fs = (fs); \
         (ino)->i_fid = (fid); \
@@ -394,6 +397,7 @@ extern struct inode *_sysio_i_new(struct filesys *fs,
                                   ino_t ino,
                                   struct file_identifier *fid,
                                   mode_t type,
+                                  dev_t rdev,
                                   struct inode_ops *ops,
                                   void *private);
 extern struct inode *_sysio_i_find(struct filesys *fs,

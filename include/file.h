@@ -88,8 +88,6 @@ struct file {
 		(fil)->f_flags = (flags); \
 	} while (0)
 
-extern struct pnode *_sysio_cwd;
-
 struct ioctx;
 
 extern struct file *_sysio_fnew(struct inode *ino, int flags);

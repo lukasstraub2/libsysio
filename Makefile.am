@@ -5,7 +5,7 @@ else
 TESTS =
 endif
 
-SUBDIRS = src drivers $(TESTS)
+SUBDIRS = src drivers dev $(TESTS)
 
 EXTRA_DIST = Rules.make \
 	include/file.h include/fs.h include/inode.h include/mount.h \
@@ -14,7 +14,11 @@ EXTRA_DIST = Rules.make \
 really-clean: maintainer-clean
 	-rm -rf autom4te-2.53.cache
 	-rm -rf .deps
-	-rm -f Makefile.in drivers/native/Makefile.in drivers/Makefile.in \
+	-rm -f Makefile.in \
+		drivers/native/Makefile.in drivers/incore/Makefile.in \
+		drivers/Makefile.in \
+		dev/stdfd/Makefile.in \
+		dev/Makefile.in \
 		src/Makefile.in tests/Makefile.in
 	-rm -f compile depcomp INSTALL install-sh missing mkinstalldirs \
 		configure aclocal.m4

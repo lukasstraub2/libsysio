@@ -183,6 +183,7 @@ static int native_inop_datasync(struct inode *ino);
 static int native_inop_ioctl(struct inode *ino,
 			     unsigned long int request,
 			     va_list ap);
+static int native_inop_mknod(struct pnode *pno, mode_t mode, dev_t dev);
 static int native_inop_statvfs(struct pnode *pno,
 			       struct inode *ino,
 			       struct intnl_statvfs *buf);
@@ -207,6 +208,7 @@ static struct inode_ops native_i_ops = {
 	native_inop_sync,
 	native_inop_datasync,
 	native_inop_ioctl,
+	native_inop_mknod,
 	native_inop_statvfs,
 	native_inop_gone
 };
@@ -305,6 +307,7 @@ native_i_new(struct filesys *fs, struct intnl_stat *buf)
 #else
 			 buf->st_mode,			/* all of the bits! */
 #endif
+			 0,
 			 &native_i_ops,
 			 nino);
 	if (!ino)
@@ -1091,6 +1094,15 @@ native_inop_fcntl(struct inode *ino __IS_UNUSED,
 	 */
 	errno = ENOTTY;
 	return -1;
+}
+
+static int
+native_inop_mknod(struct pnode *pno __IS_UNUSED,
+		  mode_t mode __IS_UNUSED,
+		  dev_t dev __IS_UNUSED)
+{
+
+	return -ENOSYS;
 }
 
 static int

@@ -30,6 +30,17 @@ AC_ARG_WITH(with_native_driver,
   [with_native_driver=yes])
 AM_CONDITIONAL(WITH_NATIVE_DRIVER, test x$with_native_driver = xyes)
 
+AC_ARG_WITH(with_incore_driver,
+  [ --with-incore-driver build incore test driver],
+  [	with_incore_driver=${withval}
+	case "${withval}" in
+	 yes) ;;
+	 no) ;;
+	 *) AC_MSG_ERROR(bad value ${withval} for --with-incore-driver) ;;
+	esac],
+  [with_incore_driver=yes])
+AM_CONDITIONAL(WITH_INCORE_DRIVER, test x$with_incore_driver = xyes)
+
 AC_ARG_WITH(with_tests,
   [ --with-tests build tests],
   [	with_tests=${withval}
@@ -49,6 +60,18 @@ if test x$with_automount != x; then
 	AUTOMOUNT=-DAUTOMOUNT_FILE_NAME="\\\"$with_automount\\\""
 fi
 AC_SUBST(AUTOMOUNT)
+
+AC_ARG_WITH(with_stdfd_dev,
+  [ --with-stdfd-dev build standard file descriptors pseudo-driver],
+  [	with_stdfd_dev=${withval}
+	case "${withval}" in
+	 yes)
+		;;
+	 no) ;;
+	 *) AC_MSG_ERROR(bad value ${withval} for --with-stdfd-dev) ;;
+	esac],
+  [with_stdfd_dev=yes])
+AM_CONDITIONAL(WITH_STDFD_DEV, test x$with_stdfd_dev = xyes)
 
 # We keep the original values in `$config_*' and never modify them, so we
 # can write them unchanged into config.make.  Everything else uses
@@ -223,4 +246,7 @@ AC_OUTPUT(
 	src/Makefile
 	drivers/Makefile
 	drivers/native/Makefile
+	drivers/incore/Makefile
+	dev/Makefile
+	dev/stdfd/Makefile
 	tests/Makefile)

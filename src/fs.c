@@ -76,7 +76,8 @@ _sysio_fssw_lookup(const char *name)
 	do {
 		if (strcmp(fssw->fssw_name, name) == 0)
 			return fssw;
-	} while (fssw != fsswitch.lh_first);
+		fssw = fssw->fssw_link.le_next;
+	} while (fssw);
 	return NULL;
 }
 

@@ -257,6 +257,14 @@ _sysio_mount_root(const char *source,
 		return err;
 
 	_sysio_root = mnt->mnt_root;
+	/*
+	 * It is very annoying to have to set the current working directory.
+	 * So... If it isn't set, make it the root now.
+	 */
+	if (!_sysio_cwd) {
+		_sysio_cwd = _sysio_root;
+		P_REF(_sysio_cwd);
+	}
 
 	return 0;
 }
@@ -285,7 +293,7 @@ mount(const char *source,
 	 * Look up the target path node.
 	 */
         INTENT_INIT(&intent, INT_GETATTR, NULL, NULL);
-	err = _sysio_namei(_sysio_root, target, 0, &intent, &tgt);
+	err = _sysio_namei(_sysio_cwd, target, 0, &intent, &tgt);
 	if (err)
 		goto out;
 
@@ -325,7 +333,7 @@ umount(const char *target)
 	/*
 	 * Look up the target path node.
 	 */
-	err = _sysio_namei(_sysio_root, target, 0, NULL, &pno);
+	err = _sysio_namei(_sysio_cwd, target, 0, NULL, &pno);
 	if (err)
 		goto out;
 

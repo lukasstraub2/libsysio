@@ -101,11 +101,6 @@ struct dirent;
 #endif
 struct stat;
 
-extern mode_t _sysio_umask;
-
-extern int _sysio_init(void);
-extern void _sysio_shutdown(void);
-
 #ifdef _LARGEFILE64_SOURCE
 #define intnl_statvfs statvfs64
 #else
@@ -114,6 +109,15 @@ extern void _sysio_shutdown(void);
 #endif
 struct statvfs;
 struct iovec;
+
+struct pnode;
+
+extern struct pnode *_sysio_cwd;
+
+extern mode_t _sysio_umask;
+
+extern int _sysio_init(void);
+extern void _sysio_shutdown(void);
 
 /*
  * The following should be defined by the system includes, and probably are,
@@ -173,6 +177,7 @@ extern ioid_t iwritev(int fd, const struct iovec *iov, int count);
 extern ioid_t iwrite(int fd, const void *buf, size_t count);
 extern ssize_t writev(int fd, const struct iovec *iov, int count);
 extern ssize_t write(int fd, const void *buf, size_t count);
+extern int mknod(const char *path, mode_t mode, dev_t dev);
 extern int mount(const char *source, const char *target,
 		 const char *filesystemtype,
 		 unsigned long mountflags,

@@ -1,0 +1,8 @@
+
+if WITH_STDFD_DEV
+STDFD_DEV = stdfd
+else
+STDFD_DEV =
+endif
+
+SUBDIRS = $(STDFD_DEV)
