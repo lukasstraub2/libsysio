@@ -435,28 +435,12 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 }
 
 #ifdef CPLANT_YOD
-static const char *
-strip_prefix(const char *path)
-{
-
-	/* 
-	 * for backward compatibility w/protocol switch
-	 * remove 'prefix:' iff first ':' immediately 
-	 * precedes first '/'
-	 */
-
-	char *colon, *slash;
-
-	colon = strchr(path, ':');
-	slash = strchr(path, '/');
-	
-	if (slash == colon + 1)
-		return(slash);
-	else
-		return(path);
-
-}
-#define STRIP_PREFIX(p) strip_prefix(p)
+/* 
+ * for backward compatibility w/protocol switch
+ * remove everything up to the first ':'
+ * fortran libs prepend cwd to path, so not much choice
+ */
+#define STRIP_PREFIX(p) strchr(p,':') ? strchr(p,':')+1 : p
 #else
 #define STRIP_PREFIX(p) p
 #endif
