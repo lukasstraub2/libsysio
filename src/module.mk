@@ -2,6 +2,19 @@
 # Note; Remove statvfs{,64}.c until we decide what to do with them.
 # Lee; Tue Feb 24 09:37:32 EST 2004
 #
+
+if WITH_LUSTRE_HACK
+FILE_SUPPORT = src/file_hack.c
+else
+FILE_SUPPORT = src/file.c
+endif
+
+if WITH_LUSTRE_HACK
+LUSTRE_SRCDIR_SRCS = src/stdlib.c
+else
+LUSTRE_SRCDIR_SRCS =
+endif
+
 SRCDIR_SRCS = src/access.c src/chdir.c src/chmod.c \
 	src/chown.c src/dev.c src/dup.c src/fcntl.c \
 	src/fs.c src/fsync.c \
@@ -12,11 +25,7 @@ SRCDIR_SRCS = src/access.c src/chdir.c src/chmod.c \
 	src/open.c src/rw.c src/rename.c \
 	src/rmdir.c src/stat64.c src/stat.c \
 	src/symlink.c src/readlink.c \
-	src/truncate.c src/unlink.c src/utime.c
-if WITH_LUSTRE_HACK
-LUSTRE_SRCDIR_SRCS = src/file_hack.c src/stdlib.c
-else
-LUSTRE_SRCDIR_SRCS = src/file.c
-endif
+	src/truncate.c src/unlink.c src/utime.c \
+	$(FILE_SUPPORT) $(LUSTRE_SRCDIR_SOURCES)
 
 SRCDIR_EXTRA = src/module.mk
