@@ -159,7 +159,7 @@ _sysio_shutdown()
 /*
  * Print a string to allocated memory.
  */
-int
+static int
 vasprintf(char **strp, const char *fmt, va_list ap)
 {
 	size_t	siz;
@@ -187,7 +187,7 @@ vasprintf(char **strp, const char *fmt, va_list ap)
 	return n;
 }
 
-int
+static int
 asprintf(char **strp, const char *fmt, ...)
 {
 	va_list	ap;
