@@ -153,6 +153,12 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 	struct inode *ino;
 
 	/*
+	 * NULL path?
+	 */
+	if (!nd->nd_path)
+		return -EFAULT;
+
+	/*
 	 * Empty path?
 	 */
 	if (!*nd->nd_path)
