@@ -58,7 +58,7 @@ _sysio_lseek(int fd, _SYSIO_OFF_T offset, int whence)
 {
 	int	err;
 	struct file *fil;
-	off_t	off = 0;
+	_SYSIO_OFF_T off = 0;
 	struct intnl_stat stbuf;
 
 	err = 0;
