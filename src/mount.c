@@ -336,19 +336,20 @@ umount(const char *target)
 	err = _sysio_namei(_sysio_cwd, target, 0, NULL, &pno);
 	if (err)
 		goto out;
+	P_RELE(pno);				/* was ref'd */
 
 	/*
 	 * Do the deed.
 	 */
+#if 0	
 	if (!pno->p_cover) {
 		err = -EINVAL;
 		goto error;
 	}
+#endif
 	assert(pno->p_mount);
 	err = _sysio_do_unmount(pno->p_mount);
 
-error:
-	P_RELE(pno);
 out:
 	if (err) {
 		errno = -err;
