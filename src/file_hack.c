@@ -393,7 +393,10 @@ _sysio_fd_close_all()
 	 * Close all open descriptors.
 	 */
 	_sysio_oftable_close_all(&_sysio_oftab[OFTAB_VIRTUAL]);
+	/* XXX see liblustre/llite_lib.c for explaination */
+#if 0
 	_sysio_oftable_close_all(&_sysio_oftab[OFTAB_NATIVE]);
+#endif
 
 	/*
 	 * Release current working directory.
