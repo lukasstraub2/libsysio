@@ -144,14 +144,14 @@ int test_do_fillbuff(int argc, char **argv)
 		   size, buf, (char *)valptr));
     memcpy(buf, valptr, size);
   } else if (!strcmp(typestr, "PTR")) {
-    unsigned int val;
+    unsigned long val;
     int index = get_obj(argv[0]);
     if (index < 0) {
       DBG(2, fprintf(outfp, "Unable to find buffer at %s\n", argv[0]));
       return INVALID_VAR;
     }
     
-    val = (unsigned int)buflist[index]->buf;
+    val = (unsigned long)buflist[index]->buf;
     valptr = &val;
     DBG(4, fprintf(outfp, "Copying %d bytes from %p. Val is %p\n",
 		   size, buf, valptr));
@@ -220,7 +220,7 @@ int test_do_printbuf(int argc, char **argv)
 
   if (argv[0][0] == '$') {
     if (argv[0][1] == '$') {
-      sprintf(output, "\n%#010x", last_ret_val);
+      sprintf(output, "\n%#010x", (unsigned int)last_ret_val);
       return SUCCESS;
     } else if (!strcmp("errno", &argv[0][1])) {
       sprintf(output, "\n%#010x", my_errno);
@@ -847,7 +847,7 @@ int test_do_fcntl(int argc, char **argv)
     last_ret_val =  sysio_fcntl(fd, cmd, argv[2]);
   else
     last_ret_val = sysio_fcntl(fd, cmd, NULL);
-  DBG(4, fprintf(outfp, "Got return value of %d\n", last_ret_val));
+  DBG(4, fprintf(outfp, "Got return value of %d\n", (int)last_ret_val));
   my_errno = errno;
   last_type = SINT;
 
@@ -1019,14 +1019,17 @@ int test_do_getcwd(int argc, char **argv)
 
   DBG(4, fprintf(outfp, "Getting cwd with buffer size of %d\n", size));
 
-  if (!(last_ret_val = (int)getcwd(buf, size))) {
-    if (errno == ERANGE) {
-      DBG(2, fprintf(outfp, "Need a bigger buffer!\n"));
-    }
+  last_ret_val = 0;
+  if (!getcwd(buf, size)) {
+      last_ret_val = -1;
+      if (errno == ERANGE) {
+	  DBG(2, fprintf(outfp, "Need a bigger buffer!\n"));
+      }
   }
  
   my_errno = errno;
 
+  
   DBG(3, fprintf(outfp, "cwd: %s\n", buf));
   last_type = SINT;
 
@@ -1400,7 +1403,7 @@ int test_do_umask(int argc, char **argv)
 
 int test_do_iowait(int argc, char **argv)
 {
-  int err;
+  long err;
   ioid_t ioid;
 
   if (argc != 1) {
@@ -1428,7 +1431,7 @@ int test_do_iowait(int argc, char **argv)
 
 int test_do_iodone(int argc, char **argv)
 {
-  int err;
+  long err;
   ioid_t ioid;
 
   if (argc != 1) {
@@ -1490,7 +1493,7 @@ int test_do_ipread(int argc, char **argv)
     return INVALID_ARGS;
   }
 
-  last_ret_val = (int) ipread(fd, buf, count, offset);
+  last_ret_val = (long)ipread(fd, buf, count, offset);
   if (last_ret_val < 0) {
     my_perror("ipread");
   }
@@ -1530,7 +1533,7 @@ int test_do_iread(int argc, char **argv)
     return INVALID_ARGS;
   }
 
-  last_ret_val = (int) iread(fd, buf, count);
+  last_ret_val = (long) iread(fd, buf, count);
   if (last_ret_val < 0) {
     my_perror("iread");
   }
@@ -1584,9 +1587,9 @@ int test_do_ipreadv(int argc, char **argv)
   }
 
   DBG(3, fprintf(outfp, "ipreadv(fd: %d vector:{iov_base: %p iov_len %d} count: %d offset: %d\n",
-		 fd, iov->iov_base, iov->iov_len, count, (int) offset)); 
+		 fd, iov->iov_base, (int)iov->iov_len, count, (int) offset)); 
 
-  last_ret_val = (int) ipreadv(fd, iov, count, offset);
+  last_ret_val = (long) ipreadv(fd, iov, count, offset);
   if (last_ret_val < 0)
     my_perror("ipreadv");
   my_errno = errno;
@@ -1639,7 +1642,7 @@ int test_do_preadv(int argc, char **argv)
   }
 
   DBG(3, fprintf(outfp, "preadv(fd: %d vector:{iov_base: %p iov_len %d} count: %d offset: %d\n",
-		 fd, iov->iov_base, iov->iov_len, count, (int) offset)); 
+		 fd, iov->iov_base, (int) iov->iov_len, count, (int) offset)); 
 
   last_ret_val = preadv(fd, iov, count, offset);
   my_errno = errno;
@@ -1740,9 +1743,9 @@ int test_do_ireadv(int argc, char **argv)
   }
 
   DBG(3, fprintf(outfp, "ireadv (fd: %d, vector:{ iov_base: %p iov_len %d }, count: %d\n",
-		 fd, iov->iov_base, iov->iov_len, count)); 
+		 fd, iov->iov_base, (int)iov->iov_len, count)); 
 
-  last_ret_val = (int) ireadv(fd, iov, count);
+  last_ret_val = (long) ireadv(fd, iov, count);
   if (last_ret_val < 0)
     my_perror("ireadv");
   my_errno = errno;
@@ -1787,7 +1790,7 @@ int test_do_readv(int argc, char **argv)
   }
 
   DBG(3, fprintf(outfp, "ireadv (fd: %d, vector:{ iov_base: %p iov_len %d }, count: %d\n",
-		 fd, iov->iov_base, iov->iov_len, count)); 
+		 fd, iov->iov_base, (int)iov->iov_len, count)); 
 
   last_ret_val = readv(fd, iov, count);
   if (last_ret_val < 0)
@@ -1894,9 +1897,9 @@ int test_do_ipwritev(int argc, char **argv)
 
   DBG(3, fprintf(outfp, 
 		 "ipwritev(fd: %d, vector: { iov_base: %p iov_len %d }, count: %d, offset: %d\n",
-		 fd, iov->iov_base, iov->iov_len, count, offset)); 
+		 fd, iov->iov_base, (int)iov->iov_len, count, offset)); 
 
-  last_ret_val = (int) ipwritev(fd, iov, count, offset);
+  last_ret_val = (long) ipwritev(fd, iov, count, offset);
   my_errno = errno;
   if (last_ret_val < 0)
     my_perror("ipwritev");
@@ -1943,7 +1946,7 @@ int test_do_ipwrite(int argc, char **argv)
     return INVALID_ARGS;
   }
 
-  last_ret_val = (int) ipwrite(fd, buf, count, offset);
+  last_ret_val = (long) ipwrite(fd, buf, count, offset);
   if (last_ret_val < 0)
     my_perror("ipwrite");
   my_errno = errno;
@@ -1996,9 +1999,9 @@ int test_do_pwritev(int argc, char **argv)
 
   DBG(3, fprintf(outfp, 
 		 "pwritev(fd: %d, vector: { iov_base: %p iov_len %d }, count: %d, offset: %d\n",
-		 fd, iov->iov_base, iov->iov_len, count, offset)); 
+		 fd, iov->iov_base, (int)iov->iov_len, count, offset)); 
 
-  last_ret_val = pwritev(fd, iov, count, offset);
+  last_ret_val = (long) pwritev(fd, iov, count, offset);
   if (last_ret_val < 0)
     my_perror("ipwritev");
   my_errno = errno;
@@ -2091,9 +2094,9 @@ int test_do_iwritev(int argc, char **argv)
   }
 
   DBG(3, fprintf(outfp, "iwritev(fd: %d, vector: { iov_base: %p iov_len %d }, count: %d\n",
-		 fd, iov->iov_base, iov->iov_len, count)); 
+		 fd, iov->iov_base, (int)iov->iov_len, count)); 
 
-  last_ret_val = (int) iwritev(fd, iov, count);
+  last_ret_val = (long) iwritev(fd, iov, count);
   my_errno = errno;
   if (last_ret_val < 0)
     my_perror("iwritev");
@@ -2134,7 +2137,7 @@ int test_do_iwrite(int argc, char **argv)
     return INVALID_ARGS;
   }
 
-  last_ret_val = (int) iwrite(fd, buf, count);
+  last_ret_val = (long) iwrite(fd, buf, count);
   my_errno = errno;
   if (last_ret_val < 0)
     my_perror("iwrite");
@@ -2226,7 +2229,7 @@ int test_do_writev(int argc, char **argv)
   }
 
   DBG(3, fprintf(outfp, "writev(fd: %d, vector: { iov_base: %p iov_len %d }, count: %d\n",
-		 fd, iov->iov_base, iov->iov_len, count)); 
+		 fd, iov->iov_base, (int)iov->iov_len, count)); 
 
   last_ret_val = writev(fd, iov, count);
   if (last_ret_val < 0)
@@ -2320,7 +2323,7 @@ int test_do_init_iovec(int argc, char **argv)
 	iov_ptr[pos].iov_base = (void *)(base_ptr + offset);
 	
 	DBG(3, fprintf(outfp, "iov_ptr.len is %d and base is %p\n", 
-								 iov_ptr[pos].iov_len, iov_ptr[pos].iov_base));
+		       (int)iov_ptr[pos].iov_len, iov_ptr[pos].iov_base));
    my_errno = errno;
   last_type = PTR;
 
@@ -2364,7 +2367,7 @@ int test_do_init_xtvec(int argc, char **argv)
 	xtv_ptr[pos].xtv_off = offset;
 	
 	DBG(3, fprintf(outfp, "xtv_ptr.len is %d and offset is %d\n", 
-								 xtv_ptr[pos].xtv_len, (int)xtv_ptr[pos].xtv_off));
+		       (int)xtv_ptr[pos].xtv_len, (int)xtv_ptr[pos].xtv_off));
 
 	my_errno = errno;
   last_type = PTR;
@@ -2494,7 +2497,7 @@ int test_do_iwritex(int argc, char **argv)
   DBG(3, fprintf(outfp, "iwritex(fd: %d, iov: %p iov_cnt: %d, xtv: %p, xtv_cnt: %d\n",
 		 fd, (void *)iov, iov_count, (void *)xtv, xtv_count)); 
 
-  last_ret_val = (int) iwritex(fd, iov, iov_count, xtv, xtv_count);
+  last_ret_val = (long) iwritex(fd, iov, iov_count, xtv, xtv_count);
   if (last_ret_val < 0)
     my_perror("iwritex");
   my_errno = errno;
@@ -2626,7 +2629,7 @@ int test_do_ireadx(int argc, char **argv)
   DBG(3, fprintf(outfp, "ireadx(fd: %d, iov: %p iov_cnt: %d, xtv: %p, xtv_cnt: %d\n",
 		 fd, (void *)iov, iov_count, (void *)xtv, xtv_count)); 
 
-  last_ret_val = (int) ireadx(fd, iov, iov_count, xtv, xtv_count);
+  last_ret_val = (long) ireadx(fd, iov, iov_count, xtv, xtv_count);
   if (last_ret_val < 0)
     my_perror("ireadx");
   my_errno = errno;

@@ -12,11 +12,12 @@ use FindBin;
 use lib "$FindBin::Bin";
 use helper;
 use POSIX;
+use Fcntl ':mode';
 
 sub usage
 {
-  print "Usage ./test_path.pl path1 [path2] [path3...] : Print each path listed and its type\n";
-  print "                                              : If no paths are given, stdin is read\n";
+  print "Usage ./test_path.pl [path1 path2...] : Print each path listed and its type\n";
+  print "                                      : If no paths are given, stdin is read\n";
   exit(-1);
 }
 
@@ -54,7 +55,7 @@ sub print_path
 
 sub process_path
 {
-  my ($cmdfh, $outfh, $path) = @_;
+  my ($cmdfh, $outfh, $bits, $path) = @_;
 
   # Issue the stat command
   my $cmdstr = 'CALL stat "';
@@ -64,7 +65,11 @@ sub process_path
   helper::verify_cmd($cmdfh, $outfh, "stat");
 
   # Print out the stat buffer
-  $cmdstr = 'PRINT $buf 0 8 LONG 12 24 INT 44 8 LONG 52 8 INT 64 24 LONG';
+  if ($bits == 32) {
+      $cmdstr = 'PRINT $buf 0 8 LONG 12 24 INT 44 8 LONG 52 8 INT 64 24 LONG';
+  } else {
+      $cmdstr = 'PRINT $buf 0 24 LONG 24 16 INT 48 32 LONG 88 8 LONG 104 8 LONG';
+  }
   $cmdstr .= "\n";
   helper::send_cmd($cmdfh, $outfh, "PRINT", $cmdstr);
   
@@ -72,8 +77,12 @@ sub process_path
   chop($res);
   my ( $iodev, $ioino, $iomode, $ionlink, $iouid, $iogid, $iordev, 
        $iosize, $ioblksize, $ioblks, $ioatime, $iomtime, $ioctime ) 
-    = split(' ', $res);
-
+      = split(' ', $res);
+   if ($bits == 64) {
+      ( $iodev, $ioino, $ionlink, $iomode, $iouid, $iogid, $iordev, 
+	   $iosize, $ioblksize, $ioblks, $ioatime, $iomtime, $ioctime ) 
+	  = split(' ', $res);
+  }
   $iomode = oct($iomode);
 
   # Print out the path
@@ -117,7 +126,18 @@ sub process_cmd
   my $cmdstr = '$buf = ALLOC ( $size = CALL sizeof stat )';
   $cmdstr .= "\n";
   helper::send_cmd($cmdfh, $outfh, "alloc", $cmdstr);  
-   
+
+   # Attempt to determine type
+  $cmdstr = 'PRINT $size'."\n";
+  helper::send_cmd($cmdfh, $outfh, "print", $cmdstr);  
+  my $statsize = <$outfh>;
+  chop($statsize);
+  $statsize = oct($statsize);
+  my $bits = 32;
+  if ($statsize == 144) {
+      $bits = 64;
+  }
+
   my $i=0;
   if ($usestdin) {
     $path = <STDIN>;
@@ -132,7 +152,7 @@ sub process_cmd
   # phase of loop.  
   while (defined($path)) {
 
-    process_path($cmdfh, $outfh, $path);
+    process_path($cmdfh, $outfh, $bits, $path);
     if ($usestdin) {
       $path = <STDIN>;
 

@@ -543,7 +543,7 @@ int sysio_open(char *path, int flags)
   last_ret_val = open(path, flags);
   my_errno = errno;
   DBG(3, sprintf(output, "Returning with errno set to %s (ret val is %d)\n", 
-		 strerror(my_errno), last_ret_val));
+		 strerror(my_errno), (int)last_ret_val));
   return SUCCESS;
 }
 
@@ -650,7 +650,7 @@ void print_stat(struct stat *st)
   DBG(3, sprintf(output, "%s  st_dev: %#16x\n", output, (unsigned int)st->st_dev));
   DBG(3, sprintf(output, "%s  st_ino: %#16x\n", output, (unsigned int) st->st_ino));
   DBG(3, sprintf(output, "%s  st_mode: %#16x\n", output, st->st_mode));
-  DBG(3, sprintf(output, "%s  st_nlink: %#16x\n", output, st->st_nlink));
+  DBG(3, sprintf(output, "%s  st_nlink: %#16x\n", output, (int)st->st_nlink));
   DBG(3, sprintf(output, "%s  st_uid: %#16x\n", output, st->st_uid));
   DBG(3, sprintf(output, "%s  st_gid: %#16x\n", output, st->st_gid));
   DBG(3, sprintf(output, "%s  st_rdev: %#16x\n", output, (int)st->st_rdev));

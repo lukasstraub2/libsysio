@@ -30,7 +30,7 @@ sub usage
 sub cmp_stats
 {
 
-    my ( $cmdfh, $outfh, $is_alpha, @stats) = @_;
+    my ( $cmdfh, $outfh, $is_alpha, $bits, @stats) = @_;
 
 
     my ($iodev, $ioino, $iomode, $ionlink, $iouid, $iogid, $iordev, 
@@ -40,6 +40,11 @@ sub cmp_stats
     if ($is_alpha == 1) {
 	($iodev, $ioino, $iomode, $ionlink, $iouid, $iogid, $iordev, 
 	    $iosize, $ioatime, $iomtime, $ioctime, $ioblks, $ioblksize, @pstats) =
+		@stats;
+    }
+    if ($bits == 64) {
+	($iodev, $ioino, $ionlink, $iomode,  $iouid, $iogid, $iordev, 
+	    $iosize, $ioblksize, $ioblks, $ioatime, $iomtime, $ioctime,@pstats) =
 		@stats;
     }
     my ($pdev, $pino, $pmode, $pnlink, $puid, $pgid, $prdev,
@@ -65,16 +70,19 @@ sub cmp_stats
 # Perl's output
 sub verify_stat
 {
-  my ($cmdfh, $outfh, $cmd, $is_alpha, @stats) = @_;
+  my ($cmdfh, $outfh, $cmd, $is_alpha, $bits, @stats) = @_;
   my $i=0;
 
   my $cmdstr;
   # Print out the stat buffer
-  if ($is_alpha == 0) {
+  if ($is_alpha == 1) {
+      $cmdstr = 'PRINT $buf 0 16 LONG 16 16 INT 32 8 LONG 40 4 INT 48 40 LONG'."\n";
+  } elsif ($bits == 32) {
       $cmdstr = 'PRINT $buf 0 8 LONG 12 24 INT 44 8 LONG 48 8 INT 56 24 LONG'."\n";
   } else {
-      $cmdstr = 'PRINT $buf 0 16 LONG 16 16 INT 32 8 LONG 40 4 INT 48 40 LONG'."\n";
+      $cmdstr = 'PRINT $buf 0 24 LONG 24 16 INT 48 32 LONG 88 8 LONG 104 8 LONG'."\n";     
   }
+ 
   helper::send_cmd($cmdfh, $outfh, "PRINT", $cmdstr);
 
   my $res = <$outfh>;
@@ -86,7 +94,7 @@ sub verify_stat
     $i++;
   }
 
-  cmp_stats($cmdfh, $outfh, $is_alpha, @iostats, @stats);
+  cmp_stats($cmdfh, $outfh, $is_alpha, $bits, @iostats, @stats);
  
 }
 
@@ -137,11 +145,22 @@ sub process_cmd
   $cmdstr = 'CALL stat '."$file ".'$buf'."\n";
   helper::send_cmd($cmdfh, $outfh, "stat", $cmdstr);  
   helper::verify_cmd($cmdfh, $outfh, "stat");
+
+  # Attempt to determine type
+  $cmdstr = 'PRINT $size'."\n";
+  helper::send_cmd($cmdfh, $outfh, "print", $cmdstr);  
+  my $statsize = <$outfh>;
+  chop($statsize);
+  $statsize = oct($statsize);
+  my $bits = 32;
+  if ($statsize == 144) {
+      $bits = 64;
+  }
   
   if ($use_system == 1) {
       # Now print the buffer out and verify that it matches
       # what Perl has
-      verify_stat($cmdfh, $outfh, "stat", $is_alpha, @stats);
+      verify_stat($cmdfh, $outfh, "stat", $is_alpha, $bits, @stats);
   }
 
   # Open the file
@@ -156,7 +175,7 @@ sub process_cmd
   helper::verify_cmd($cmdfh, $outfh, "fstat");
 
   if ($use_system == 1) {
-      verify_stat($cmdfh, $outfh, "fstat", $is_alpha, @stats);
+      verify_stat($cmdfh, $outfh, "fstat", $is_alpha, $bits, @stats);
   }
 
   # Test lstat
@@ -169,62 +188,62 @@ sub process_cmd
   helper::verify_cmd($cmdfh, $outfh, "lstat");
 
   if ($use_system == 1) {
-      verify_stat($cmdfh, $outfh, "lstat", $is_alpha, @stats);
+      verify_stat($cmdfh, $outfh, "lstat", $is_alpha, $bits, @stats);
   }
 
-	if (0) {
-		# Now do statvfs functions
-		$cmdstr = '$buf2 = ALLOC ( $size2 = CALL sizeof statvfs )'."\n";
-		helper::send_cmd($cmdfh, $outfh, "alloc", $cmdstr);
+  if (0) {
+      # Now do statvfs functions
+      $cmdstr = '$buf2 = ALLOC ( $size2 = CALL sizeof statvfs )'."\n";
+      helper::send_cmd($cmdfh, $outfh, "alloc", $cmdstr);
+      
+      # Clear out the buffer
+      $cmdstr = 'CALL clear $buf2'."\n";
+      helper::send_cmd($cmdfh, $outfh, "CLEAR", $cmdstr);
+      
+      $cmdstr = 'CALL statvfs '."$file ".'$buf2'."\n";
+      helper::send_cmd($cmdfh, $outfh, "statvfs", $cmdstr);  
+      helper::verify_cmd($cmdfh, $outfh, "statvfs");
+		
+      # Print out the statvfs buffer
+      $cmdstr = 'PRINT $buf2 0 16 LONG 16 32 INT 48 16 LONG'."\n";
+      helper::send_cmd($cmdfh, $outfh, "PRINT", $cmdstr);
+      
+      my $res = <$outfh>;
+      chop($res);
+      my @vfsstats1 = split(' ', $res);
+		
+      # Clear out the buffer
+      $cmdstr = 'CALL clear $buf2'."\n";
+      helper::send_cmd($cmdfh, $outfh, "CLEAR", $cmdstr);
+		
+      # Now do fstatvfs
+      $cmdstr = 'CALL fstatvfs $fd $buf2'."\n";
+      helper::send_cmd($cmdfh, $outfh, "fstatvfs", $cmdstr);  
+      helper::verify_cmd($cmdfh, $outfh, "fstatvfs");
+      
+      # Print out the statvfs buffer
+      $cmdstr = 'PRINT $buf2 0 16 LONG 16 32 INT 48 16 LONG'."\n";
+      helper::send_cmd($cmdfh, $outfh, "PRINT", $cmdstr);
+      
+      $res = <$outfh>;
+      chop($res);
+      my @vfsstats2 = split(' ', $res);
   
-		# Clear out the buffer
-		$cmdstr = 'CALL clear $buf2'."\n";
-		helper::send_cmd($cmdfh, $outfh, "CLEAR", $cmdstr);
-
-		$cmdstr = 'CALL statvfs '."$file ".'$buf2'."\n";
-		helper::send_cmd($cmdfh, $outfh, "statvfs", $cmdstr);  
-		helper::verify_cmd($cmdfh, $outfh, "statvfs");
-		
-		# Print out the statvfs buffer
-		$cmdstr = 'PRINT $buf2 0 16 LONG 16 32 INT 48 16 LONG'."\n";
-		helper::send_cmd($cmdfh, $outfh, "PRINT", $cmdstr);
-		
-		my $res = <$outfh>;
-		chop($res);
-		my @vfsstats1 = split(' ', $res);
-		
-		# Clear out the buffer
-		$cmdstr = 'CALL clear $buf2'."\n";
-		helper::send_cmd($cmdfh, $outfh, "CLEAR", $cmdstr);
-		
-		# Now do fstatvfs
-		$cmdstr = 'CALL fstatvfs $fd $buf2'."\n";
-		helper::send_cmd($cmdfh, $outfh, "fstatvfs", $cmdstr);  
-		helper::verify_cmd($cmdfh, $outfh, "fstatvfs");
-
-		# Print out the statvfs buffer
-		$cmdstr = 'PRINT $buf2 0 16 LONG 16 32 INT 48 16 LONG'."\n";
-		helper::send_cmd($cmdfh, $outfh, "PRINT", $cmdstr);
-
-		$res = <$outfh>;
-		chop($res);
-		my @vfsstats2 = split(' ', $res);
-  
-		# Verify the two vfsstats arrays match
-		if (@vfsstats1 != @vfsstats2) {
-			helper::print_and_exit($cmdfh, $outfh, 1, "Two vfsstat arrays unequal lengths\n");
-			}
-
-		my $i=0;
-
-		foreach my $stat1 (@vfsstats1) {
-      if ($stat1 ne $vfsstats2[$i++]) {
-				my $str = sprintf("vfsstats field %d are not equal (%s != %s)\n",
-													$i-1, $stat1, $vfsstats2[$i-1]);
-				helper::print_and_exit($cmdfh, $outfh, 1, $str);
-      }
-		}
+      # Verify the two vfsstats arrays match
+      if (@vfsstats1 != @vfsstats2) {
+	  helper::print_and_exit($cmdfh, $outfh, 1, "Two vfsstat arrays unequal lengths\n");
 	}
+      
+      my $i=0;
+
+      foreach my $stat1 (@vfsstats1) {
+	  if ($stat1 ne $vfsstats2[$i++]) {
+	      my $str = sprintf("vfsstats field %d are not equal (%s != %s)\n",
+				$i-1, $stat1, $vfsstats2[$i-1]);
+	      helper::print_and_exit($cmdfh, $outfh, 1, $str);
+      }
+      }
+  }
   
   helper::print_and_exit($cmdfh, $outfh, 0, "stat test successful\n");
 }
