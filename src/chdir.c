@@ -98,62 +98,6 @@ chdir(const char *path)
         return 0;
 }
 
-char    *
-getwd(char *buf)
-{
-        size_t  len, n;
-        struct pnode *tmp;
-        char    *cp;
-
-        /*
-         * First pass: Traverse to the root of the sub-tree, remembering
-         * lengths.
-         */
-        len = 0;
-        tmp = _sysio_cwd;
-        do {
-                n = tmp->p_base->pb_name.len;
-                len += tmp->p_base->pb_name.len;
-                if (n)
-                        len++;
-                tmp = tmp->p_parent;
-                /*
-                 * Traverse mount points.
-                 */
-                while (tmp->p_mount->mnt_root == tmp &&
-                       tmp != tmp->p_mount->mnt_covers)
-                        tmp = tmp->p_mount->mnt_root;
-        } while (tmp != tmp->p_parent);
-        if (!len)
-                len++;
-        /*
-         * Fill in the path buffer -- Backwards, since we're starting
-         * from the end.
-         */
-        cp = buf;
-        *cp = PATH_SEPARATOR;
-        cp += len;
-        *cp = '\0';                                     /* NUL term */
-        tmp = _sysio_cwd;
-        do {
-                cp -= tmp->p_base->pb_name.len;
-                n = tmp->p_base->pb_name.len;
-                if (n) {
-                        (void )strncpy(cp, tmp->p_base->pb_name.name, n);
-                        *--cp = PATH_SEPARATOR;
-                }
-                tmp = tmp->p_parent;
-                /*
-                 * Traverse mount points.
-                 */
-                while (tmp->p_mount->mnt_root == tmp &&
-                       tmp != tmp->p_mount->mnt_covers)
-                        tmp = tmp->p_mount->mnt_root;
-        } while (tmp != tmp->p_parent);
-
-        return buf;
-}
-
 /*
  * Return path tracked by the path ancestor chain.
  *
@@ -177,12 +121,6 @@ _sysio_p_path(struct pnode *pno, char **buf, size_t size)
 	len = 0;
 	n = 0;
 	do {
-		/*
-		 * Traverse back through mounts.
-		 */
-		while (pno->p_mount->mnt_root == pno &&
-		       pno != pno->p_mount->mnt_covers)
-			pno = pno->p_mount->mnt_root;
 		/*
 		 * Add length of this component to running sum and
 		 * account for this vertex.
@@ -216,12 +154,6 @@ _sysio_p_path(struct pnode *pno, char **buf, size_t size)
 	cp = *buf + len + n;
 	*cp = '\0';					/* NUL terminate */
 	do {
-		/*
-		 * Traverse back through mounts.
-		 */
-		while (pno->p_mount->mnt_root == pno &&
-		       pno != pno->p_mount->mnt_covers)
-			pno = pno->p_mount->mnt_root;
 		/*
 		 * Add component and separator.
 		 */
@@ -257,3 +189,14 @@ __getcwd(char *buf, size_t size)
 }
 #endif
 
+#ifdef PATH_MAX
+char    *
+getwd(char *buf)
+{
+
+	if (!buf)
+		return -EFAULT;
+
+	return getcwd(buf, PATH_MAX);
+}
+#endif

@@ -106,8 +106,8 @@ _sysio_do_mount(struct filesys *fs,
 	struct inode *ino;
 
 	/*
-	 * It's really poor form to allow the new root to be
-	 * descendant of the pnode being covered.the one being covered.
+	 * It's really poor form to allow the new root to be a
+	 * descendant of the pnode being covered.
 	 */
 	if (tocover) {
 		struct pnode_base *pb;
@@ -142,7 +142,8 @@ _sysio_do_mount(struct filesys *fs,
 	/*
 	 * Get alias for the new root.
 	 */
-	mnt->mnt_root = _sysio_p_new_alias(NULL, rootpb, mnt);
+	mnt->mnt_root =
+	    _sysio_p_new_alias(tocover ? tocover->p_parent : NULL, rootpb, mnt);
 	if (!mnt->mnt_root) {
 		err = -ENOMEM;
 		goto error;

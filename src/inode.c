@@ -497,46 +497,22 @@ _sysio_p_gone(struct pnode *pno)
 int
 _sysio_p_validate(struct pnode *pno, struct intent *intnt, const char *path)
 {
-	struct pnode *parent;
-	int	err;
 	struct inode *ino;
-
-	err = 0;
-
-	/*
-	 * Make sure we can use the parent. We don't validate that
-	 * unless we have to. Beware of this! It's assuming the caller
-	 * recently revalidated. Namei will do this for instance.
-	 */
-	parent = pno->p_parent;
-	if (!parent->p_base->pb_ino) {
-		err = _sysio_p_validate(parent, NULL, NULL);
-		if (err) {
-			/*
-			 * I really, really want to smash the association
-			 * of the passed path node with it's i-node. Can't
-			 * do it, though, since at least one FS driver can
-			 * still accomplish IO accesses to the currently
-			 * held i-node. For now, the driver needs to
-			 * record that the i-node has become (semi) invalid
-			 * and return appropriate errors itself.
-			 *
-			 * We *might* be able to do this, now, with the
-			 * recent changes to the open file table. Must check
-			 * on it. It is so annoying to have these half
-			 * dead i-nodes hanging around.
-			 */
-			return err;
-		}
-	}
+	struct pnode_base *rootpb;
+	int	err;
 
 	ino = pno->p_base->pb_ino;
-	if (!err)
-		err =
-		    parent->p_base->pb_ino->i_ops.inop_lookup(pno,
-							      &ino,
-							      intnt,
-							      path);
+	/*
+	 * An invalid pnode will not have an associated inode. We'll use
+	 * the FS root inode, then -- It *must* be valid.
+	 */
+	rootpb = pno->p_mount->mnt_root->p_base;
+	assert(rootpb->pb_ino);
+	err =
+	    rootpb->pb_ino->i_ops.inop_lookup(pno,
+					      &ino,
+					      intnt,
+					      path);
 	/*
 	 * If the inode lookup returns a different inode, release the old if
 	 * present and point to the new.
