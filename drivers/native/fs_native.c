@@ -69,6 +69,10 @@
 
 #include "fs_native.h"
 
+/*
+ * Local host file system driver.
+ */
+
 #if defined(ALPHA_LINUX)
 
 /* stat struct from asm/stat.h, as returned 
@@ -92,9 +96,9 @@ struct __native_stat {
 	unsigned int    st_gen;
 };
 
-#define COPY_STAT(src,dest)                     \
+#define COPY_STAT(src, dest)                    \
 do {                                            \
-	memset((dest),0,sizeof((*dest)));       \
+	memset((dest), 0, sizeof((*dest)));	\
 	(dest)->st_dev     = (src)->st_dev;     \
 	(dest)->st_ino     = (src)->st_ino;     \
 	(dest)->st_mode    = (src)->st_mode;    \
@@ -114,7 +118,7 @@ do {                                            \
 
 #else 
 #define __native_stat intnl_stat
-#define COPY_STAT(src,dest) (dest) = (src) 
+#define COPY_STAT(src, dest) *(dest) = *(src) 
 #endif
 
 #if defined(USE_NATIVE_STAT)
@@ -140,10 +144,6 @@ do {                                            \
 #else
 #define __SYS_UTIME SYS_utime
 #endif
-
-/*
- * Local host file system driver.
- */
 
 /*
  * Native file identifiers format.
