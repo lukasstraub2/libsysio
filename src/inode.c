@@ -162,7 +162,7 @@ i_reclaim()
 	do {
 		ino = next;
 		next = ino->i_nodes.tqe_next;
-		if (ino->i_ref)
+		if (ino->i_ref || ino->i_immune)
 			continue;
 		_sysio_i_gone(ino);
 	} while (next && n_inodes > t);
@@ -183,6 +183,7 @@ _sysio_i_new(struct filesys *fs,
 	     struct file_identifier *fid,
 	     mode_t type,
 	     dev_t rdev,
+	     unsigned immunity,
 	     struct inode_ops *ops,
 	     void *private)
 {
@@ -216,7 +217,7 @@ _sysio_i_new(struct filesys *fs,
 		ino->i_ops.inop_datasync = o->inop_datasync;
 		ino->i_ops.inop_ioctl = o->inop_ioctl;
 	}
-	I_INIT(ino, fs, inum, type, rdev, &ino->i_ops, fid, private);
+	I_INIT(ino, fs, inum, type, rdev, &ino->i_ops, fid, immunity, private);
 	ino->i_ref = 1;
 	TAILQ_INSERT_TAIL(&_sysio_inodes, ino, i_nodes);
 	head = &fs->fs_itbl[inum % FS_ITBLSIZ];

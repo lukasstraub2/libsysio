@@ -128,6 +128,7 @@ struct inode_ops {
  */
 struct inode {
     LIST_ENTRY(inode) i_link;                           /* FS i-nodes link */
+    unsigned i_immune			: 1;		/* immune from GC */
     unsigned i_ref;                                     /* soft ref counter */
     ino_t   i_num;                                      /* i-num (deprecate!) */
     mode_t  i_mode;                                     /* mode (see stat.h) */
@@ -142,8 +143,9 @@ struct inode {
 /*
  * Init an i-node record.
  */
-#define I_INIT(ino, fs, inum, mode, rdev, ops, fid, private) \
+#define I_INIT(ino, fs, inum, mode, rdev, ops, fid, immunity, private) \
     do { \
+        (ino)->i_immune = (immunity) ? 1 : 0; \
         (ino)->i_ref = 0; \
         (ino)->i_num = (inum); \
         (ino)->i_mode = (mode); \
@@ -398,6 +400,7 @@ extern struct inode *_sysio_i_new(struct filesys *fs,
                                   struct file_identifier *fid,
                                   mode_t type,
                                   dev_t rdev,
+				  unsigned immunity,
                                   struct inode_ops *ops,
                                   void *private);
 extern struct inode *_sysio_i_find(struct filesys *fs,
