@@ -150,14 +150,11 @@ struct iovec;
 #if SYSIO_TRACING
 extern int _sysio_tracing;
 
-extern void _sysio_enter(const char *fname);
-extern void _sysio_leave(const char *fname);
-
 #define SYSIO_ENTER							\
-	if (_sysio_tracing) _sysio_enter(__func__)
+	if (_sysio_tracing) _sysio_cprintf("+ENTER+ %s\n", __func__)
 
 #define SYSIO_LEAVE							\
-	if (_sysio_tracing) _sysio_leave(__func__)
+	if (_sysio_tracing) _sysio_cprintf("+LEAVE+ %s\n", __func__)
 #else
 #define SYSIO_ENTER
 #define SYSIO_LEAVE
