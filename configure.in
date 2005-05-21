@@ -1,4 +1,4 @@
-AC_INIT(libsysio, 0.1)
+AC_INIT(libsysio, 1.0)
 
 AC_CANONICAL_HOST
 
