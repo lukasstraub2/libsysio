@@ -246,7 +246,7 @@ _sysio_ioctx_complete(struct ioctx *ioctx)
 
 
 	/* update IO stats */
-	_SYSIO_UPDACCT(ioctx->ioctx_write, ioctx);
+	_SYSIO_UPDACCT(ioctx->ioctx_write, ioctx->ioctx_cc);
 
 	/*
 	 * Run the call-back queue.
