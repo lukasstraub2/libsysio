@@ -64,7 +64,6 @@ struct file {
 	do { \
 		(fil)->f_ref++; \
 		assert((fil)->f_ref); \
-		I_REF((fil)->f_ino); \
 	} while (0)
 
 /*
@@ -79,7 +78,6 @@ struct file {
 		ino = (fil)->f_ino; \
 		if (!(fil)->f_ref) \
 			_sysio_fgone(fil); \
-		I_RELE(ino); \
 	} while (0)
 
 /*
@@ -91,7 +89,7 @@ struct file {
 	do { \
 		(fil)->f_ino = (ino); \
 		(fil)->f_pos = 0; \
-		(fil)->f_ref = 1; \
+		(fil)->f_ref = 0; \
 		(fil)->f_flags = (flags); \
 	} while (0)
 

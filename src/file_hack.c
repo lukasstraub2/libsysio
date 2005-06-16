@@ -106,7 +106,7 @@ _sysio_fnew(struct inode *ino, int flags)
 		return NULL;
 
 	_SYSIO_FINIT(fil, ino, flags);
-	I_REF(ino);
+	F_REF(fil);
 
 	return fil;
 }
