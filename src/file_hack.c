@@ -361,7 +361,7 @@ _sysio_fd_dup(int oldfd, int newfd, int force)
 
 	init_oftab();
 
-	if (oldfd == newfd)
+	if (oldfd == newfd && oldfd >= 0)
 		return newfd;
 
 	fil = _sysio_fd_find(oldfd);

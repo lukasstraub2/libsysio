@@ -272,7 +272,7 @@ _sysio_fd_dup(int oldfd, int newfd, int force)
 	struct file *fil;
 	int	fd;
 
-	if (oldfd == newfd)
+	if (oldfd == newfd && oldfd >= 0)
 		return newfd;
 
 	fil = _sysio_fd_find(oldfd);
