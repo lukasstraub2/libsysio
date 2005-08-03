@@ -162,13 +162,7 @@ SYSIO_INTERFACE_NAME(open)(const char *path, int flags, ...)
 #endif
 		va_end(ap);
 		mode &= ~(_sysio_umask & 0777) | 07000;	/* apply umask */
-
-		if (flags & O_EXCL) {
-			/*
-			 * Tell others we intend to create this file.
-			 */
-			intent.int_opmask |= INT_CREAT;
-		}
+		intent.int_opmask |= INT_CREAT;
 	}
 #ifdef O_NOFOLLOW
 	if (flags & O_NOFOLLOW)
