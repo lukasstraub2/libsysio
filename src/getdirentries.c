@@ -85,20 +85,25 @@
 #endif
 
 static ssize_t
-filldirents(int fd, char *buf, size_t nbytes, _SYSIO_OFF_T * __restrict basep)
+filldirents(struct file *fil,
+	    char *buf, size_t nbytes,
+	    _SYSIO_OFF_T *__restrict basep)
 {
-	struct file *fil;
-
-	fil = _sysio_fd_find(fd);
-	if (!(fil && fil->f_ino))
-		return -EBADF;
+	_SYSIO_OFF_T opos;
+	ssize_t	cc;
 
 	if (!S_ISDIR(fil->f_ino->i_stbuf.st_mode))
 		return -ENOTDIR;
 
-	return (*fil->f_ino->i_ops.inop_getdirentries)(fil->f_ino,
-						       buf, nbytes,
-						       basep);
+	opos = fil->f_pos;
+	cc =
+	    (*fil->f_ino->i_ops.inop_filldirentries)(fil->f_ino,
+						     &fil->f_pos,
+						     buf, nbytes);
+	if (cc < 0)
+		return cc;
+	*basep = opos;
+	return cc;
 }
 
 static ssize_t
@@ -108,12 +113,17 @@ PREPEND(_, SYSIO_INTERFACE_NAME(getdirentries64))(int fd,
 						  _SYSIO_OFF_T * __restrict
 						   basep)
 {
+	struct file *fil;
 	ssize_t	cc;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER;
 
-	cc = filldirents(fd, buf, nbytes, basep);
+	fil = _sysio_fd_find(fd);
+	if (!(fil && fil->f_ino))
+		return -EBADF;
+
+	cc = filldirents(fil, buf, nbytes, basep);
 	SYSIO_INTERFACE_RETURN(cc < 0 ? -1 : cc, cc < 0 ? (int )cc : 0);
 }
 
@@ -167,6 +177,7 @@ SYSIO_INTERFACE_NAME(getdirentries)(int fd,
 				    long * __restrict basep)
 #endif
 {
+	struct file *fil;
 	_SYSIO_OFF_T b;
 	ssize_t	cc, count;
 	struct dirent64 *d64p, d64;
@@ -178,8 +189,11 @@ SYSIO_INTERFACE_NAME(getdirentries)(int fd,
 
 	SYSIO_INTERFACE_ENTER;
 
-	b = *basep;
-	count = cc = filldirents(fd, buf, nbytes, &b);
+	fil = _sysio_fd_find(fd);
+	if (!(fil && fil->f_ino))
+		return -EBADF;
+
+	count = cc = filldirents(fil, buf, nbytes, &b);
 	d64p = (void *)buf;
 	dp = (void *)buf;
 	reclen = 0;
@@ -213,7 +227,7 @@ SYSIO_INTERFACE_NAME(getdirentries)(int fd,
 			}
 			break;
 		}
-		*basep = dp->d_off;
+		fil->f_pos = dp->d_off;
 		dp->d_type = d64.d_type;
 		dp->d_reclen = reclen;
 		/*
@@ -238,6 +252,7 @@ SYSIO_INTERFACE_NAME(getdirentries)(int fd,
 	if (cc < 0)
 		SYSIO_INTERFACE_RETURN(-1, cc);
 	cc = (char *)dp - buf;
+	*basep = b;
 	SYSIO_INTERFACE_RETURN(cc, 0);
 }
 #else /* !defined(DIRENT64_IS_NATURAL) */
