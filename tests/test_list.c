@@ -166,7 +166,6 @@ listit(const char *path)
 		goto out;
 	}
 
-	base = 0;
 	while ((cc = SYSIO_INTERFACE_NAME(getdirentries)(fd,
 							 (char *)buf,
 							 n,
@@ -180,8 +179,6 @@ listit(const char *path)
 			cc -= dp->d_reclen;
 			dp = (struct dirent *)((char *)dp + dp->d_reclen);
 		}
-		if (!base)
-			break;
 	}
 
 out:
@@ -192,7 +189,7 @@ out:
 	{
 		int	oerrno = errno;
 
-		if (close(fd) != 0) {
+		if (SYSIO_INTERFACE_NAME(close)(fd) != 0) {
 			perror(path);
 			if (cc < 0)
 				errno = oerrno;
