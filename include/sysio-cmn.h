@@ -150,8 +150,6 @@ struct iovec;
 
 /* Interface enter/leave hook functions  */
 #if SYSIO_TRACING
-extern int _sysio_tracing;
-
 extern void *_sysio_entry_trace_q;
 extern void *_sysio_exit_trace_q;
 
