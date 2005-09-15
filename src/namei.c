@@ -262,7 +262,7 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 				(nd->nd_flags | ND_NEGOK),
 				lpath,
 				nd->nd_root,
-				nd->nd_intent);
+				!next.len ? nd_intent : NULL);
 			nameidata.nd_slicnt = nd->nd_slicnt + 1;
 			err =
 			    _sysio_path_walk(nd->nd_pno->p_parent, &nameidata);
