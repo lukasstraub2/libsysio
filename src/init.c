@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2004 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2005 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -139,11 +139,13 @@ _sysio_init()
 	extern int _sysio_sockets_init(void);
 #endif
 
+#if SYSIO_TRACING
 	/*
 	 * Initialize tracing callback queues.
 	 */
 	TAILQ_INIT(&_sysio_entry_trace_head);
 	TAILQ_INIT(&_sysio_exit_trace_head);
+#endif
 
 	err = _sysio_ioctx_init();
 	if (err)
