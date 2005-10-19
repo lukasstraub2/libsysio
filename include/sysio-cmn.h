@@ -92,13 +92,13 @@ struct iovec;
 /*
  * SYSIO name label macros
  */
-#define XPREPEND(p,x) p ## x
-#define PREPEND(p,x) XPREPEND(p,x)
-#ifndef SYSIO_LABEL_NAMES
-#define SYSIO_LABEL_NAMES 0
-#endif
-#if SYSIO_LABEL_NAMES
-#define SYSIO_INTERFACE_NAME(x) PREPEND(sysio_, x)
+#ifdef SYSIO_LABEL_NAMES
+#define _PREPEND_HELPER(p, x) \
+	p ## x
+#define PREPEND(p, x) \
+	_PREPEND_HELPER(p, x)
+#define SYSIO_INTERFACE_NAME(x) \
+	PREPEND(SYSIO_LABEL_NAMES, x)
 #else
 #define SYSIO_INTERFACE_NAME(x) x
 #endif
