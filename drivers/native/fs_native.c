@@ -1748,6 +1748,7 @@ native_inop_ioctl(struct inode *ino,
 {
 	struct native_inode *nino;
 	long arg1, arg2, arg3, arg4;
+	int	rtn;
 
 	nino = I2NI(ino);
 	assert(nino->ni_fd >= 0);
@@ -1756,8 +1757,12 @@ native_inop_ioctl(struct inode *ino,
 	arg3 = va_arg(ap, long);
 	arg4 = va_arg(ap, long);
 
-	return syscall(SYSIO_SYS_ioctl, I2NI(ino)->ni_fd, request,
-		       arg1, arg2, arg3, arg4);
+	rtn =
+	    syscall(SYSIO_SYS_ioctl, I2NI(ino)->ni_fd, request,
+		    arg1, arg2, arg3, arg4);
+	if (rtn < 0)
+		rtn = -errno;
+	return rtn;
 }
 #else
 static int
@@ -1769,8 +1774,7 @@ native_inop_ioctl(struct inode *ino __IS_UNUSED,
 	/*
 	 * I'm lazy. Maybe implemented later.
 	 */
-	errno = ENOTTY;
-	return -1;
+	return -ENOTTY;
 }
 #endif
 
