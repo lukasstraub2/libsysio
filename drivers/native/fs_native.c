@@ -959,6 +959,9 @@ native_ifilldirentries(struct native_inode *nino,
 {
 	int	err;
 	ssize_t	cc;
+#if defined(SYSIO_SYS_getdirentries)
+	_SYSIO_OFF_T	waste;
+#endif
 
 	if (*posp < 0)
 		return -EINVAL;
