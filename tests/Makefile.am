@@ -1,6 +1,6 @@
 noinst_PROGRAMS = test_copy test_stats test_path test_list \
 	test_getcwd test_link test_unlink test_rename \
-	test_regions test_stddir
+	test_regions test_stddir test_fcntl_lock
 
 CLEANFILES=drv_data.c
 
@@ -80,6 +80,10 @@ test_regions_DEPENDENCIES=$(LIBS)
 test_stddir_SOURCES=test_stddir.c $(CMNSRC)
 test_stddir_CFLAGS=$(CFL)
 test_stddir_DEPENDENCIES=$(LIBS)
+
+test_fcntl_lock_SOURCES=test_fcntl_lock.c $(CMNSRC)
+test_fcntl_lock_CFLAGS=$(CFL)
+test_fcntl_lock_DEPENDENCIES=$(LIBS)
 
 drv_data.c: $(CONFIG_DEPENDENCIES) $(top_srcdir)/tests/gendrvdata.sh
 	test -z "drv_data.c" && rm -f drv_data.c; \

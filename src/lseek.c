@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2003 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2005 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -55,27 +55,11 @@
 
 #include "sysio-symbols.h"
 
-/*
- * Test whether large file support on this file.
- */
-#ifdef O_LARGEFILE
-#define _SEEK_MAX_TEST(fil) \
-	((fil)->f_flags & O_LARGEFILE)
-#else
-#define _SEEK_MAX_TEST(fil) \
-	(1)
-#endif
-/*
- * Return max seek value for this file.
- */
-#define _SEEK_MAX(fil) \
-	(_SEEK_MAX_TEST(fil) ? _SYSIO_OFF_T_MAX : LONG_MAX)
-
-static _SYSIO_OFF_T
-_sysio_lseek(struct file *fil,
-	     _SYSIO_OFF_T offset,
-	     int whence,
-	     _SYSIO_OFF_T max)
+_SYSIO_OFF_T
+_sysio_lseek_prepare(struct file *fil,
+		     _SYSIO_OFF_T offset,
+		     int whence,
+		     _SYSIO_OFF_T max)
 {
 	_SYSIO_OFF_T off, pos;
 	struct intnl_stat stbuf;
@@ -116,6 +100,20 @@ _sysio_lseek(struct file *fil,
 		return -EINVAL;
 	if (pos >= max)
 		return -EOVERFLOW;
+	return pos;
+}
+
+static _SYSIO_OFF_T
+_sysio_lseek(struct file *fil,
+	     _SYSIO_OFF_T offset,
+	     int whence,
+	     _SYSIO_OFF_T max)
+{
+	_SYSIO_OFF_T pos;
+
+	pos = _sysio_lseek_prepare(fil, offset, whence, max);
+	if (pos < 0)
+		return pos;
 	pos = (fil->f_ino->i_ops.inop_pos)(fil->f_ino, pos);
 	if (pos < 0)
 		return pos;
