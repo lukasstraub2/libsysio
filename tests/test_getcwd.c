@@ -53,7 +53,7 @@
 #include <sys/queue.h>
 #include <dirent.h>
 
-#if defined(SYSIO_LABEL_NAMES) && SYSIO_LABEL_NAMES == 1
+#if defined(SYSIO_LABEL_NAMES)
 #include "sysio.h"
 #endif
 #include "xtio.h"
