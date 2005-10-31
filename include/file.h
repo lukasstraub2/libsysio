@@ -93,11 +93,8 @@ struct file {
  */
 #define F_RELE(fil) \
 	do { \
-		struct inode *ino; \
-		\
 		assert((fil)->f_ref); \
 		(fil)->f_ref--; \
-		ino = (fil)->f_ino; \
 		if (!(fil)->f_ref) \
 			_sysio_fgone(fil); \
 	} while (0)
