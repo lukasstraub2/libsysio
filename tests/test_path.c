@@ -208,7 +208,7 @@ statit(const char *path)
 	}
 	(void )printf("%s: %c", path, t);
 	if (S_ISLNK(stbuf.st_mode) && (size_t )cc < sizeof(buf))
-		(void )printf(" %.*s", cc, buf);
+		(void )printf(" %.*s", (int )cc, buf);
 	(void )putchar('\n');
 
 	return 0;
