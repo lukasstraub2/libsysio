@@ -107,6 +107,7 @@ _sysio_fnew(struct inode *ino, int flags)
 
 	_SYSIO_FINIT(fil, ino, flags);
 	F_REF(fil);
+	I_REF(ino);
 
 	return fil;
 }
@@ -122,6 +123,7 @@ _sysio_fgone(struct file *fil)
 	assert(!fil->f_ref);
 	assert(fil->f_ino);
 	err = (*fil->f_ino->i_ops.inop_close)(fil->f_ino);
+	I_RELE(fil->f_ino);
 	assert(!err);
 	free(fil);
 }
