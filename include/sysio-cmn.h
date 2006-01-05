@@ -90,13 +90,17 @@ struct intnl_xtvec;
 struct iovec;
 
 /*
- * SYSIO name label macros
+ * Symbol composition.
  */
-#ifdef SYSIO_LABEL_NAMES
 #define _PREPEND_HELPER(p, x) \
 	p ## x
 #define PREPEND(p, x) \
 	_PREPEND_HELPER(p, x)
+
+/*
+ * SYSIO name label macros
+ */
+#ifdef SYSIO_LABEL_NAMES
 #define SYSIO_INTERFACE_NAME(x) \
 	PREPEND(SYSIO_LABEL_NAMES, x)
 #else
