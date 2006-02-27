@@ -160,7 +160,10 @@ extern void *_sysio_exit_trace_q;
 extern void *_sysio_register_trace(void *q,
 				   void (*)(const char *file,
 					    const char *func,
-					    int line));
+					    int line,
+					    void *data),
+				   void *data,
+				   void (*destructor)(void *data));
 extern void _sysio_remove_trace(void *q, void *p);
 extern void _sysio_run_trace_q(void *q,
 			       const char *file,
