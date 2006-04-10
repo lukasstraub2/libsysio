@@ -112,6 +112,22 @@ struct file {
 		(fil)->f_flags = (flags); \
 	} while (0)
 
+/*
+ * Determine if a file may be read/written.
+ *
+ * Give it the open file table ptr and a character indicating read, 'r', or
+ * write 'w'. It will return 0 if that access is permitted or -EBADF, if not.
+ */
+
+#define F_CHKRW(_fil, _c) \
+	((_c) == O_RDONLY \
+	   ? (((_fil)->f_flags & O_RDONLY || (_fil)->f_flags & O_RDWR) \
+	       ? 0 \
+	       : -EBADF) \
+	   : (((_fil)->f_flags & O_WRONLY || (_fil)->f_flags & O_RDWR) \
+	       ? (IS_RDONLY(NULL, (_fil)->f_ino) ? -EROFS : 0) \
+	       : -EBADF))
+
 struct ioctx;
 
 extern struct file *_sysio_fnew(struct inode *ino, int flags);
