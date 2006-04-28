@@ -1,5 +1,5 @@
 noinst_PROGRAMS = test_copy test_stats test_path test_list \
-	test_getcwd test_link test_unlink test_rename \
+	test_getcwd test_link test_unlink test_symlink test_rename \
 	test_regions test_stddir test_fcntl_lock
 
 CLEANFILES=drv_data.c
@@ -68,6 +68,10 @@ test_link_DEPENDENCIES=$(LIBS)
 test_unlink_SOURCES=test_unlink.c $(CMNSRC)
 test_unlink_CFLAGS=$(CFL)
 test_unlink_DEPENDENCIES=$(LIBS)
+
+test_symlink_SOURCES=test_symlink.c $(CMNSRC)
+test_symlink_CFLAGS=$(CFL)
+test_symlink_DEPENDENCIES=$(LIBS)
 
 test_rename_SOURCES=test_rename.c $(CMNSRC)
 test_rename_CFLAGS=$(CFL)
