@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2003 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2006 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -50,8 +50,13 @@
 #include <sys/queue.h>
 
 #include "sysio.h"
+#include "mount.h"
+#include "fs.h"
 #include "inode.h"
 #include "sysio-symbols.h"
+
+static gid_t *gids = NULL;				/* space for gids */
+static unsigned ngids = 0;				/* max # gids */
 
 /*
  * Check given access type on given inode.
@@ -82,6 +87,13 @@ _sysio_check_permission(struct inode *ino,
 	if (amode & X_OK)
 		mask |= S_IXUSR;
 
+	/*
+	 * Check for RO access to the file due to mount
+	 * options.
+	 */
+	if (amode & W_OK && IS_RDONLY(NULL, ino))
+		return -EROFS;
+
 	stat = &ino->i_stbuf;
 	if (stat->st_uid == uid && (stat->st_mode & mask) == mask) 
 		return 0;
@@ -110,28 +122,40 @@ int
 _sysio_permitted(struct inode *ino, int amode)
 {
 	int	err;
-	gid_t	*gids;
 	int	n;
 	void	*p;
 
 	err = 0;
-	gids = NULL;
 	for (;;) {
+		/*
+		 * This is far more expensive than I would like. Each time
+		 * called it has to go to some length to acquire the
+		 * current uid and groups membership. We can't just cache
+		 * the result, either. The caller could have altered something
+		 * asynchronously. Wish we had easy access to this info.
+		 */
 		n = getgroups(0, NULL);
-		if (!n)
-			break;
-		p = realloc(gids, n * sizeof(gid_t));
-		if (!p && gids) {
-			err = -ENOMEM;
-			break;
-		}
-		gids = p;
-		err = getgroups(n, gids);
-		if (err < 0) {
-			if (errno == EINVAL)
-				continue;
+		if (n < 0) {
 			err = -errno;
 			break;
+		}
+		if ((unsigned )n > ngids) {
+			p = realloc(gids, n * sizeof(gid_t));
+			if (!p && gids) {
+				err = -ENOMEM;
+				break;
+			}
+			ngids = n;
+			gids = p;
+		}
+		if (n) {
+			err = getgroups(n, gids);
+			if (err < 0) {
+				if (errno == EINVAL)
+					continue;
+				err = -errno;
+				break;
+			}
 		}
 		err =
 		    _sysio_check_permission(ino,
@@ -142,9 +166,23 @@ _sysio_permitted(struct inode *ino, int amode)
 	}
 	if (!gids)
 		return err;
-	free(gids);
 	return err;
 }
+
+#ifdef ZERO_SUM_MEMORY
+/*
+ * Clean up persistent resource on shutdown.
+ */
+void
+_sysio_access_shutdown()
+{
+
+	if (gids)
+		free(gids);
+	gids = NULL;
+	ngids = 0;
+}
+#endif
 
 int
 SYSIO_INTERFACE_NAME(access)(const char *path, int amode)

@@ -210,6 +210,7 @@ _sysio_shutdown()
 	_sysio_fd_shutdown();
 	_sysio_i_shutdown();
 	_sysio_fssw_shutdown();
+	_sysio_access_shutdown();
 #if SYSIO_TRACING
 	{
 		struct trace_callback *tcb;
