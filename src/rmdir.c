@@ -72,10 +72,9 @@ SYSIO_INTERFACE_NAME(rmdir)(const char *path)
 		err = -ENOTDIR;
 		goto error;
 	}
-	if (IS_RDONLY(pno, pno->p_base->pb_ino)) {
-		err = -EROFS;
+	err = _sysio_permitted(pno->p_parent, W_OK);
+	if (err)
 		goto error;
-	}
 	if (pno->p_ref > 1) {
 		err = -EBUSY;
 		goto error;
@@ -85,7 +84,7 @@ SYSIO_INTERFACE_NAME(rmdir)(const char *path)
 	 * driver is implemented using differentiated inode operations based
 	 * on file type, such as incore does.
 	 */
-	err = pno->p_parent->p_base->pb_ino->i_ops.inop_rmdir(pno);
+	err = (*pno->p_parent->p_base->pb_ino->i_ops.inop_rmdir)(pno);
 	if (err)
 		goto error;
 	/*

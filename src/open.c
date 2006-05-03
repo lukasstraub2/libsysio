@@ -79,7 +79,7 @@ _sysio_open(struct pnode *pno, int flags, mode_t mode)
 	int	err;
 	struct inode *ino;
 
-	ro = IS_RDONLY(pno, pno->p_base->pb_ino);
+	ro = IS_RDONLY(pno);
 	w = flags & (O_WRONLY|O_RDWR);
 	if (w == (O_WRONLY|O_RDWR)) {
 		/*
@@ -103,10 +103,7 @@ _sysio_open(struct pnode *pno, int flags, mode_t mode)
 		if (!err) {
 			ino = parent->p_base->pb_ino;
 			assert(ino);
-			err =
-			    !IS_RDONLY(parent, ino)
-			      ? (*ino->i_ops.inop_open)(pno, flags, mode)
-			      : -EROFS;
+			err = (*ino->i_ops.inop_open)(pno, flags, mode);
 		}
 	} else if ((flags & (O_CREAT|O_EXCL)) == (O_CREAT|O_EXCL))
 		err = -EEXIST;

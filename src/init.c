@@ -540,6 +540,15 @@ do_creat(char *args)
 	struct intent intent;
 	dev_t	dev;
 	int	err;
+	enum {
+		CREATE_DIR	= 1,
+		CREATE_CHR	= 2,
+		CREATE_BLK	= 3,
+		CREATE_FILE	= 4
+	} op;
+	int	intent_mode;
+	struct inode *ino;
+	int	i;
   
 	len = strlen(args);
 	if (_sysio_get_args(args, v) - args != (ssize_t )len ||
@@ -572,69 +581,65 @@ do_creat(char *args)
 
 	if (!(dir = _sysio_cwd) && !(dir = _sysio_root))
 		return -ENOENT;
+
+	/*
+	 * Init, get the operation, setup the intent.
+	 */
 	err = 0;
 	mode = perms;
+	op = 0;
 	if (strcmp(v[0].ovi_value, "dir") == 0) {
-		INTENT_INIT(&intent, INT_CREAT, &mode, 0);
-		err =
-		    _sysio_namei(dir, v[1].ovi_value, ND_NEGOK, &intent, &pno);
-		if (err)
-			return err;
-		if (pno->p_base->pb_ino)
-			err = -EEXIST;
-		else if (IS_RDONLY(pno->p_parent,
-				   pno->p_parent->p_base->pb_ino))
-			err = -EROFS;
-		else {
-			struct inode *ino;
-
-			ino = pno->p_parent->p_base->pb_ino;
-			err = (*ino->i_ops.inop_mkdir)(pno, mode);
-		}
-		P_RELE(pno);
+		op = CREATE_DIR;
+		INTENT_INIT(&intent, INT_CREAT, &mode, NULL);
 	} else if (strcmp(v[0].ovi_value, "chr") == 0) {
-		if (!(v[5].ovi_value && parse_mm(v[5].ovi_value, &dev) == 0))
-			return -EINVAL;
+		op = CREATE_CHR;
 		mode |= S_IFCHR;
-		INTENT_INIT(&intent, INT_CREAT, &mode, 0);
-		err =
-		    _sysio_namei(dir, v[1].ovi_value, ND_NEGOK, &intent, &pno);
-		if (err)
-			return err;
-		if (pno->p_base->pb_ino)
-			err = -EEXIST;
-		else if (IS_RDONLY(pno->p_parent,
-				   pno->p_parent->p_base->pb_ino))
-			err = -EROFS;
-		else {
-			struct inode *ino;
-
-			ino = pno->p_parent->p_base->pb_ino;
-			err = (*ino->i_ops.inop_mknod)(pno, mode, dev);
-		}
-		P_RELE(pno);
+		INTENT_INIT(&intent, INT_CREAT, &mode, NULL);
+		if (!(v[5].ovi_value && parse_mm(v[5].ovi_value, &dev) == 0))
+			err = -EINVAL;
 	} else if (strcmp(v[0].ovi_value, "blk") == 0) {
-		/*
-		 * We don't support block special files yet.
-		 */
-		return -EINVAL;
+		op = CREATE_BLK;
+		mode |= S_IFBLK;
+		INTENT_INIT(&intent, INT_CREAT, &mode, NULL);
+		if (!(v[5].ovi_value && parse_mm(v[5].ovi_value, &dev) == 0))
+			err = -EINVAL;
 	} else if (strcmp(v[0].ovi_value, "file") == 0) {
-		int	i;
-		struct inode *ino;
+		op = CREATE_FILE;
+		intent_mode = O_CREAT|O_EXCL;
+		INTENT_INIT(&intent, INT_CREAT, &mode, &intent_mode);
+	} else
+		err = -EINVAL;
+	if (err)
+		return err;
 
-		i = O_CREAT|O_EXCL;
-		INTENT_INIT(&intent, INT_CREAT, &mode, &i);
-		err =
-		    _sysio_namei(dir, v[1].ovi_value, ND_NEGOK, &intent, &pno);
-		if (err)
-			return err;
+	/*
+	 * Lookup the given path.
+	 */
+	err =
+	    _sysio_namei(dir,
+			 v[1].ovi_value,
+			 ND_NEGOK|ND_NOPERMCHECK,
+			 &intent,
+			 &pno);
+	if (err)
+		return err;
+
+	/*
+	 * Perform.
+	 */
+	switch (op) {
+	case CREATE_DIR:
+		err = _sysio_mkdir(pno, mode);
+		break;
+	case CREATE_CHR:
+	case CREATE_BLK:
+		err = _sysio_mknod(pno, mode, dev);
+	case CREATE_FILE:
 		err = _sysio_open(pno, O_CREAT|O_EXCL, mode);
-		if (err) {
-			P_RELE(pno);
-			return err;
-		}
+		if (err)
+			break;
 		ino = pno->p_base->pb_ino;
-		if (!err && v[6].ovi_value) {
+		if (v[6].ovi_value) {
 			struct iovec iovec;
 			struct intnl_xtvec xtvec;
 			struct ioctx io_context;
@@ -670,10 +675,12 @@ do_creat(char *args)
 		i = (*ino->i_ops.inop_close)(ino);
 		if (!err)
 			err = i;
-		P_RELE(pno);
-	} else 
-		err = -EINVAL;
+		break;
+	default:
+		abort();
+	}
 
+	P_RELE(pno);
 	return err;
 }
 
@@ -758,8 +765,13 @@ do_cd(char *args)
 	if (_sysio_get_args(args, v) - args != (ssize_t )len || !v[0].ovi_value)
 		return -EINVAL;
 
-	if (!(dir = _sysio_cwd) && !(dir = _sysio_root))
+	if (!(dir = _sysio_cwd) && !(dir = _sysio_root)) {
+		/*
+		 * We have no namespace yet. They really need to give us
+		 * something to work with.
+		 */
 		return -ENOENT;
+	}
 	err = _sysio_namei(dir, v[0].ovi_value, 0, NULL, &pno);
 	if (err)
 		return err;
@@ -805,7 +817,7 @@ do_chmd(char *args)
 
 	if (!(dir = _sysio_cwd) && !(dir = _sysio_root))
 		return -ENOENT;
-	err = _sysio_namei(dir, v[0].ovi_value, 0, NULL, &pno);
+	err = _sysio_namei(dir, v[0].ovi_value, ND_NOPERMCHECK, NULL, &pno);
 	if (err)
 		return err;
 	err = _sysio_setattr(pno, pno->p_base->pb_ino, SETATTR_MODE, &stbuf);
@@ -852,7 +864,7 @@ do_open(char *args)
 		return -ENOENT;
 	INTENT_INIT(&intent, INT_OPEN, &m, NULL);
 	pno = NULL;
-	err = _sysio_namei(dir, v[0].ovi_value, 0, &intent, &pno);
+	err = _sysio_namei(dir, v[0].ovi_value, ND_NOPERMCHECK, &intent, &pno);
 	if (err)
 		return err;
 	fil = NULL;

@@ -115,18 +115,15 @@ struct file {
 /*
  * Determine if a file may be read/written.
  *
- * Give it the open file table ptr and a character indicating read, 'r', or
- * write 'w'. It will return 0 if that access is permitted or -EBADF, if not.
+ * Given a ptr to an open file table entry and a flag indicating read or
+ * write return 0 if the file record indicates that the access is permitted
+ * or -EBADF, if not.
  */
 
 #define F_CHKRW(_fil, _c) \
-	((_c) == O_RDONLY \
-	   ? (((_fil)->f_flags & O_RDONLY || (_fil)->f_flags & O_RDWR) \
-	       ? 0 \
-	       : -EBADF) \
-	   : (((_fil)->f_flags & O_WRONLY || (_fil)->f_flags & O_RDWR) \
-	       ? (IS_RDONLY(NULL, (_fil)->f_ino) ? -EROFS : 0) \
-	       : -EBADF))
+	(((_c) == O_RDONLY && \
+	  ((_fil)->f_flags & O_RDONLY || (_fil)->f_flags & O_RDWR)) || \
+	((_fil)->f_flags & O_WRONLY || (_fil)->f_flags & O_RDWR))
 
 struct ioctx;
 

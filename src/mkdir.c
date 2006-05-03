@@ -55,6 +55,24 @@
 #include "sysio-symbols.h"
 
 int
+_sysio_mkdir(struct pnode *pno, mode_t mode)
+{
+	struct inode *ino;
+
+	if (pno->p_base->pb_ino) 
+		return -EEXIST;
+
+	ino = pno->p_parent->p_base->pb_ino;
+	assert(ino);
+
+	if (!IS_RDONLY(pno))
+		return -EROFS;
+
+	mode |= S_IFDIR;
+	return (*ino->i_ops.inop_mkdir)(pno, mode);
+}
+
+int
 SYSIO_INTERFACE_NAME(mkdir)(const char *path, mode_t mode)
 {
 	int	err;
@@ -67,17 +85,12 @@ SYSIO_INTERFACE_NAME(mkdir)(const char *path, mode_t mode)
 	err = _sysio_namei(_sysio_cwd, path, ND_NEGOK, &intent, &pno);
 	if (err)
 		goto out;
-	if (pno->p_base->pb_ino) {
-		err = -EEXIST;
-		goto error;
-	}
 
-	if (IS_RDONLY(pno, pno->p_base->pb_ino)) {
-		err = -EROFS;
+	err = _sysio_permitted(pno->p_parent, W_OK);
+	if (err)
 		goto error;
-	}
-	mode |= S_IFDIR;
-	mode &= ~(_sysio_umask & 0777); /* apply umask */
+
+	mode &= ~(_sysio_umask & 0777);			/* apply umask */
 	err = (*pno->p_parent->p_base->pb_ino->i_ops.inop_mkdir)(pno, mode);
 error:
 	P_RELE(pno);

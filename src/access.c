@@ -62,12 +62,13 @@ static unsigned ngids = 0;				/* max # gids */
  * Check given access type on given inode.
  */
 static int
-_sysio_check_permission(struct inode *ino,
+_sysio_check_permission(struct pnode *pno,
 			uid_t uid, gid_t gid,
 			gid_t gids[], size_t ngids,
 			int amode)
 {
 	mode_t	mask;
+	struct inode *ino;
 	struct intnl_stat *stat;
 
 	/*
@@ -91,8 +92,11 @@ _sysio_check_permission(struct inode *ino,
 	 * Check for RO access to the file due to mount
 	 * options.
 	 */
-	if (amode & W_OK && IS_RDONLY(NULL, ino))
+	if (amode & W_OK && IS_RDONLY(pno))
 		return -EROFS;
+
+	ino = pno->p_base->pb_ino;
+	assert(ino);
 
 	stat = &ino->i_stbuf;
 	if (stat->st_uid == uid && (stat->st_mode & mask) == mask) 
@@ -119,7 +123,7 @@ _sysio_check_permission(struct inode *ino,
  * Determine if a given access is permitted to a give file.
  */
 int
-_sysio_permitted(struct inode *ino, int amode)
+_sysio_permitted(struct pnode *pno, int amode)
 {
 	int	err;
 	int	n;
@@ -158,7 +162,7 @@ _sysio_permitted(struct inode *ino, int amode)
 			}
 		}
 		err =
-		    _sysio_check_permission(ino,
+		    _sysio_check_permission(pno,
 					    geteuid(), getegid(),
 					    gids, (size_t )n,
 					    amode);
@@ -200,7 +204,7 @@ SYSIO_INTERFACE_NAME(access)(const char *path, int amode)
 	if (err)
 		SYSIO_INTERFACE_RETURN(-1, err);
 	err =
-	    _sysio_check_permission(pno->p_base->pb_ino,
+	    _sysio_check_permission(pno,
 				    getuid(), getgid(),
 				    NULL, 0,
 				    amode);

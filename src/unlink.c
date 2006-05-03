@@ -68,11 +68,12 @@ SYSIO_INTERFACE_NAME(unlink)(const char *path)
 	err = _sysio_namei(_sysio_cwd, path, ND_NOFOLLOW, &intent, &pno);
 	if (err)
 		goto out;
-	ino = pno->p_base->pb_ino;
-	if (IS_RDONLY(pno, ino)) {
-		err = -EROFS;
+
+	err = _sysio_permitted(pno->p_parent, W_OK);
+	if (err)
 		goto error;
-	}
+
+	ino = pno->p_base->pb_ino;
 	/*
 	 * Use the parent node operations to request the task in case the
 	 * driver is implemented using differentiated inode operations based

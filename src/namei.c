@@ -88,7 +88,8 @@ lookup(struct pnode *parent,
        struct qstr *name,
        struct pnode **pnop,
        struct intent *intnt,
-       const char *path)
+       const char *path,
+       int check_permissions)
 {
 	int	err;
 	struct pnode *pno;
@@ -96,9 +97,15 @@ lookup(struct pnode *parent,
 	if (!parent->p_base->pb_ino)
 		return -ENOTDIR;
 
-	err = _sysio_permitted(parent->p_base->pb_ino, X_OK);
-	if (err)
-		return err;
+	if (check_permissions) {
+		/*
+		 * Sometimes we don't want to do this. At initialization
+		 * time, for instance.
+		 */
+		err = _sysio_permitted(parent, X_OK);
+		if (err)
+			return err;
+	}
 
 	/*
 	 * Short-circuit `.' and `..'; We don't cache those.
@@ -295,7 +302,8 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 				   &_sysio_mount_file_name,
 				   &pno,
 				   NULL,
-				   NULL);
+				   NULL,
+				   1);
 			if (pno)
 				P_RELE(pno);
 			if (!err && _sysio_automount(pno) == 0) {
@@ -408,7 +416,8 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 			   (path || !next.len)
 			     ? nd->nd_intent
 			     : NULL,
-			   (path && next.len) ? path : NULL);
+			   (path && next.len) ? path : NULL,
+			   !(nd->nd_flags & ND_NOPERMCHECK));
 		if (err) {
 			if (err == -ENOENT &&
 			    !next.len &&

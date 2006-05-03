@@ -76,11 +76,10 @@ SYSIO_INTERFACE_NAME(symlink)(const char *oldpath, const char *newpath)
 		err = -EEXIST;
 		goto error;
 	}
-
-	if (IS_RDONLY(pno, pno->p_base->pb_ino)) {
-		err = -EROFS;
+	err = _sysio_permitted(pno->p_parent, W_OK);
+	if (err)
 		goto error;
-	}
+
 	/*
 	 * Use the parent node operations to request the task in case the
 	 * driver is implemented using differentiated inode operations based
