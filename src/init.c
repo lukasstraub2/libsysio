@@ -634,6 +634,7 @@ do_creat(char *args)
 	case CREATE_CHR:
 	case CREATE_BLK:
 		err = _sysio_mknod(pno, mode, dev);
+		break;
 	case CREATE_FILE:
 		err = _sysio_open(pno, O_CREAT|O_EXCL, mode);
 		if (err)
