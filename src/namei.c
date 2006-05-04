@@ -97,11 +97,11 @@ lookup(struct pnode *parent,
 	if (!parent->p_base->pb_ino)
 		return -ENOTDIR;
 
+	/*
+	 * Sometimes we don't want to check permissions. At initialization
+	 * time, for instance.
+	 */
 	if (check_permissions) {
-		/*
-		 * Sometimes we don't want to do this. At initialization
-		 * time, for instance.
-		 */
 		err = _sysio_permitted(parent, X_OK);
 		if (err)
 			return err;
