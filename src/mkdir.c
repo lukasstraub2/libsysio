@@ -65,7 +65,7 @@ _sysio_mkdir(struct pnode *pno, mode_t mode)
 	ino = pno->p_parent->p_base->pb_ino;
 	assert(ino);
 
-	if (!IS_RDONLY(pno))
+	if (IS_RDONLY(pno))
 		return -EROFS;
 
 	mode |= S_IFDIR;
