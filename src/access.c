@@ -55,21 +55,25 @@
 #include "inode.h"
 #include "sysio-symbols.h"
 
-static gid_t *gids = NULL;				/* space for gids */
-static unsigned ngids = 0;				/* max # gids */
+/*
+ * Use a persistent buffer for gids. No, not a cache. We just want to
+ * avoid calling malloc over, and over, and...
+ */
+static gid_t *gids = NULL;
+static int gidslen = 0;
 
 /*
  * Check given access type on given inode.
  */
-static int
-_sysio_check_permission(struct pnode *pno,
-			uid_t uid, gid_t gid,
-			gid_t gids[], size_t ngids,
-			int amode)
+int
+_sysio_check_permission(struct pnode *pno, struct creds *crp, int amode)
 {
 	mode_t	mask;
 	struct inode *ino;
+	int	err;
 	struct intnl_stat *stat;
+	gid_t	*gids;
+	int	ngids;
 
 	/*
 	 * Check amode.
@@ -88,6 +92,44 @@ _sysio_check_permission(struct pnode *pno,
 	if (amode & X_OK)
 		mask |= S_IXUSR;
 
+	ino = pno->p_base->pb_ino;
+	assert(ino);
+
+	err = 0;					/* assume success */
+
+	/*
+	 * Owner?
+	 */
+	stat = &ino->i_stbuf;
+	if (stat->st_uid == crp->creds_uid &&
+	    (stat->st_mode & mask) == mask)
+		goto out;
+
+	/*
+	 * Group?
+	 */
+	mask >>= 3;
+	gids = crp->creds_gids;
+	ngids = crp->creds_ngids;
+	while (ngids) {
+		ngids--;
+		if (stat->st_gid == *gids++ &&
+		    (stat->st_mode & mask) == mask)
+			goto out;
+	}
+
+	/*
+	 * Other?
+	 */
+	mask >>= 3;
+	if ((stat->st_mode & mask) == mask)
+		goto out;
+
+	err = -EACCES;					/* fail */
+out:
+	if (err)
+		return err;
+
 	/*
 	 * Check for RO access to the file due to mount
 	 * options.
@@ -95,41 +137,23 @@ _sysio_check_permission(struct pnode *pno,
 	if (amode & W_OK && IS_RDONLY(pno))
 		return -EROFS;
 
-	ino = pno->p_base->pb_ino;
-	assert(ino);
-
-	stat = &ino->i_stbuf;
-	if (stat->st_uid == uid && (stat->st_mode & mask) == mask) 
-		return 0;
-
-	mask >>= 3;
-	if (stat->st_gid == gid && (stat->st_mode & mask) == mask)
-		return 0;
-
-	while (ngids) {
-		ngids--;
-		if (stat->st_gid == *gids++ && (stat->st_mode & mask) == mask)
-			return 0;
-	}
-
-	mask >>= 3;
-	if ((stat->st_mode & mask) == mask)
-		return 0;
-
-	return -EACCES;
+	return 0;
 }
 
 /*
- * Determine if a given access is permitted to a give file.
+ * Cache groups.
  */
-int
-_sysio_permitted(struct pnode *pno, int amode)
+static int
+_sysio_ldgroups(gid_t gid0, gid_t **gidsp, int *gidslenp)
 {
-	int	err;
-	int	n;
+	int	n, i;
 	void	*p;
 
-	err = 0;
+	n = *gidslenp;
+	if (n < 8) {
+		*gidsp = NULL;
+		n = 8;
+	}
 	for (;;) {
 		/*
 		 * This is far more expensive than I would like. Each time
@@ -138,38 +162,66 @@ _sysio_permitted(struct pnode *pno, int amode)
 		 * the result, either. The caller could have altered something
 		 * asynchronously. Wish we had easy access to this info.
 		 */
-		n = getgroups(0, NULL);
-		if (n < 0) {
-			err = -errno;
-			break;
+		if (n > *gidslenp) {
+			p = realloc(*gidsp, (size_t )n * sizeof(gid_t));
+			if (!p)
+				return -errno;
+			*gidsp = p;
+			*gidslenp = n;
 		}
-		if ((unsigned )n > ngids) {
-			p = realloc(gids, n * sizeof(gid_t));
-			if (!p && gids) {
-				err = -ENOMEM;
-				break;
-			}
-			ngids = n;
-			gids = p;
+		(*gidsp)[0] = gid0;
+		i = getgroups(n - 1, *gidsp + 1);
+		if (i < 0) {
+			if (errno != EINVAL)
+				return -errno;
+			if (INT_MAX / 2 < n)
+				return -EINVAL;
+			n *= 2;
+			continue;
 		}
-		if (n) {
-			err = getgroups(n, gids);
-			if (err < 0) {
-				if (errno == EINVAL)
-					continue;
-				err = -errno;
-				break;
-			}
-		}
-		err =
-		    _sysio_check_permission(pno,
-					    geteuid(), getegid(),
-					    gids, (size_t )n,
-					    amode);
 		break;
 	}
-	if (!gids)
+	return i;
+}
+
+/*
+ * Get current credentials.
+ */
+static int
+_sysio_ldcreds(uid_t uid, gid_t gid, struct creds *crp)
+{
+	int	n;
+
+	n = _sysio_ldgroups(gid, &gids, &gidslen);
+	if (n < 0)
+		return n;
+	crp->creds_uid = uid;
+	crp->creds_gids = gids;
+	crp->creds_ngids = n;
+
+	return 0;
+}
+
+static int
+_sysio_getcreds(struct creds *crp)
+{
+
+	return _sysio_ldcreds(getuid(), getgid(), crp);
+}
+
+/*
+ * Determine if a given access is permitted to a given file.
+ */
+int
+_sysio_permitted(struct pnode *pno, int amode)
+{
+	struct creds cr;
+	int	err;
+
+	err = _sysio_ldcreds(geteuid(), getegid(), &cr);
+	if (err < 0)
 		return err;
+	err = _sysio_check_permission(pno, &cr, amode);
 	return err;
 }
 
@@ -184,7 +236,7 @@ _sysio_access_shutdown()
 	if (gids)
 		free(gids);
 	gids = NULL;
-	ngids = 0;
+	gidslen = 0;
 }
 #endif
 
@@ -194,6 +246,7 @@ SYSIO_INTERFACE_NAME(access)(const char *path, int amode)
 	struct intent intent;
 	int	err;
 	struct pnode *pno;
+	struct creds cr;
 
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
@@ -203,11 +256,12 @@ SYSIO_INTERFACE_NAME(access)(const char *path, int amode)
 	err = _sysio_namei(_sysio_cwd, path, 0, &intent, &pno);
 	if (err)
 		SYSIO_INTERFACE_RETURN(-1, err);
+	err = _sysio_ldcreds(geteuid(), getegid(), &cr);
+	if (err < 0)
+		goto out;
 	err =
-	    _sysio_check_permission(pno,
-				    getuid(), getgid(),
-				    NULL, 0,
-				    amode);
+	    _sysio_check_permission(pno, &cr, amode);
+out:
 	P_RELE(pno);
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
 }

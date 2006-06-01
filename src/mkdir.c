@@ -57,19 +57,20 @@
 int
 _sysio_mkdir(struct pnode *pno, mode_t mode)
 {
-	struct inode *ino;
+	int	err;
+	struct inode *parenti;
 
 	if (pno->p_base->pb_ino) 
 		return -EEXIST;
 
-	ino = pno->p_parent->p_base->pb_ino;
-	assert(ino);
-
-	if (IS_RDONLY(pno))
-		return -EROFS;
+	err = _sysio_permitted(pno->p_parent, W_OK);
+	if (err)
+		return err;
 
 	mode |= S_IFDIR;
-	return (*ino->i_ops.inop_mkdir)(pno, mode);
+	parenti = pno->p_parent->p_base->pb_ino;
+	assert(parenti);
+	return (*parenti->i_ops.inop_mkdir)(pno, mode);
 }
 
 int
@@ -86,13 +87,8 @@ SYSIO_INTERFACE_NAME(mkdir)(const char *path, mode_t mode)
 	if (err)
 		goto out;
 
-	err = _sysio_permitted(pno->p_parent, W_OK);
-	if (err)
-		goto error;
-
 	mode &= ~(_sysio_umask & 0777);			/* apply umask */
-	err = (*pno->p_parent->p_base->pb_ino->i_ops.inop_mkdir)(pno, mode);
-error:
+	err = _sysio_mkdir(pno, mode);
 	P_RELE(pno);
 out:
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);

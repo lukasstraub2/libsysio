@@ -861,6 +861,35 @@ _sysio_pb_path(struct pnode_base *pb, const char separator)
 }
 
 /*
+ * Common set attributes routine.
+ */
+int
+_sysio_setattr(struct pnode *pno,
+	       struct inode *ino,
+	       unsigned mask,
+	       struct intnl_stat *stbuf)
+{
+	/*
+	 * It is possible that pno is null (for ftruncate call).
+	 */
+
+	if (pno)
+		assert(!ino || pno->p_base->pb_ino == ino);
+	if (!ino)
+		ino = pno->p_base->pb_ino;
+	assert(ino);
+
+	if (pno && IS_RDONLY(pno))
+		return -EROFS;
+
+	/*
+	 * Determining permission to change the attributes is
+	 * difficult, at best. Just try it.
+	 */
+	return (*ino->i_ops.inop_setattr)(pno, ino, mask, stbuf);
+}
+
+/*
  * Do nothing.
  */
 void
