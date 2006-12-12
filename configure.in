@@ -118,7 +118,7 @@ AC_ARG_WITH(tracing,
   AC_HELP_STRING([--with-tracing],
     [enable tracing support]),
   [	case "${withval}" in
-	 yes) TRACING=-DSYSIO_TRACING=${withval} ;;
+	 yes) TRACING=-DSYSIO_TRACING=1 ;;
 	 no) ;;
 	 *) AC_MSG_ERROR(bad value ${withval} for --with-tracing) ;;
 	esac],
@@ -181,17 +181,6 @@ AM_CONDITIONAL(WITH_LUSTRE_HACK, test x$with_lustre_hack = xyes)
 if test x$with_lustre_hack = xyes; then
 	AC_DEFINE(HAVE_LUSTRE_HACK)
 fi
-
-AC_ARG_WITH(tracing,
-  AC_HELP_STRING([--with-tracing],
-    [enable tracing support]),
-  [	case "${withval}" in
-	 yes) TRACING=-DSYSIO_TRACING=${withval} ;;
-	 no) ;;
-	 *) AC_MSG_ERROR(bad value ${withval} for --with-tracing) ;;
-	esac],
-  [TRACING=-DSYSIO_TRACING=1])
-AC_SUBST(TRACING)
 
 AC_ARG_WITH(alternate-symbols,
   AC_HELP_STRING([--with-alternate-symbols@<:@=<qualifier>@:>@],
