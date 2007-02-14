@@ -188,13 +188,13 @@ extern void _sysio_run_trace_q(void *q,
 	do { } while (0)
 #endif
 
-/* accounting for IO stats read and write char count */
+/* Accounting for IO stats; Read and write character count. */
 #if defined(REDSTORM)
 #define _SYSIO_UPDACCT(w, cc) \
 	do { \
 		if ((cc) < 0) \
 			break; \
-		if (!w) \
+		if (w) \
 			_add_iostats(0, (size_t )(cc)); \
 		else \
 			_add_iostats((size_t )(cc), 0); \
