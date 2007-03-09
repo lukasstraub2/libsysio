@@ -546,29 +546,40 @@ _sysio_incore_fsswop_mount(const char *source,
 	 * Source is a specification for the root attributes of this
 	 * new file system in the format:
 	 *
-	 * <permissions>+<owner>+<group>
+	 * <permissions>[+<owner>][-<group>]
 	 */
 	ul = strtoul(source, &cp, 0);
 	mode = (mode_t )ul & 07777;
-	if (*cp != '+' ||
-	    (ul == ULONG_MAX && errno == ERANGE) ||
-	    (unsigned long)mode != ul ||
-	    mode > 07777)
+	uid = getuid();					/* default */
+	gid = getgid();					/* default */
+	while (*cp != '\0') {
+		/*
+		 * Get user and/or group.
+		 */
+		if (*cp == '+') {
+			if ((ul == ULONG_MAX && errno == ERANGE) ||
+			    (unsigned long)mode != ul ||
+			    mode > 07777)
+				return -EINVAL;
+			source = cp;
+			l = strtol(source, &cp, 0);
+			uid = (uid_t )l;
+			if (((l == LONG_MIN || l == LONG_MAX) &&
+			     errno == ERANGE) ||
+			    (long )uid != l)
+				return -EINVAL;
+		}
+		if (*cp == '-') {
+			source = cp;
+			l = strtol(source, &cp, 0);
+			gid = (gid_t )l;
+			if (((l == LONG_MIN || l == LONG_MAX) &&
+			     errno == ERANGE) ||
+			    (long )gid != l)
+				return -EINVAL;
+		}
 		return -EINVAL;
-	source = cp;
-	l = strtol(source, &cp, 0);
-	uid = (uid_t )l;
-	if (*cp != '+' ||
-	    ((l == LONG_MIN || l == LONG_MAX) && errno == ERANGE) ||
-	    (long )uid != l)
-		return -EINVAL;
-	source = cp;
-	l = strtol(source, &cp, 0);
-	gid = (gid_t )l;
-	if (*cp ||
-	    ((l == LONG_MIN || l == LONG_MAX) && errno == ERANGE) ||
-	    (long )gid != l)
-		return -EINVAL;
+	}
 
 	err = 0;
 
