@@ -552,33 +552,33 @@ _sysio_incore_fsswop_mount(const char *source,
 	mode = (mode_t )ul & 07777;
 	uid = getuid();					/* default */
 	gid = getgid();					/* default */
-	while (*cp != '\0') {
+	if (*cp != '\0') {
 		/*
 		 * Get user and/or group.
 		 */
-		if (*cp == '+') {
-			if ((ul == ULONG_MAX && errno == ERANGE) ||
-			    (unsigned long)mode != ul ||
-			    mode > 07777)
-				return -EINVAL;
-			source = cp;
-			l = strtol(source, &cp, 0);
-			uid = (uid_t )l;
-			if (((l == LONG_MIN || l == LONG_MAX) &&
-			     errno == ERANGE) ||
-			    (long )uid != l)
-				return -EINVAL;
-		}
-		if (*cp == '-') {
-			source = cp;
-			l = strtol(source, &cp, 0);
-			gid = (gid_t )l;
-			if (((l == LONG_MIN || l == LONG_MAX) &&
-			     errno == ERANGE) ||
-			    (long )gid != l)
-				return -EINVAL;
-		}
-		return -EINVAL;
+		if (*cp != '+' ||
+		    (ul == ULONG_MAX && errno == ERANGE) ||
+		    (unsigned long)mode != ul ||
+		    mode > 07777)
+			return -EINVAL;
+		source = cp;
+		l = strtol(source, &cp, 0);
+		uid = (uid_t )l;
+		if (((l == LONG_MIN || l == LONG_MAX) &&
+		     errno == ERANGE) ||
+		    (long )uid != l)
+			return -EINVAL;
+		if (*cp != '+')
+			return -EINVAL;
+		source = cp;
+		l = strtol(source, &cp, 0);
+		gid = (gid_t )l;
+		if (((l == LONG_MIN || l == LONG_MAX) &&
+		     errno == ERANGE) ||
+		    (long )gid != l)
+			return -EINVAL;
+		if (*cp != '\0')
+			return -EINVAL;
 	}
 
 	err = 0;
