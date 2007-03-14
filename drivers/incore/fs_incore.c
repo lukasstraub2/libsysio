@@ -778,18 +778,29 @@ incore_directory_probe(void *data,
 
 static struct intnl_dirent *
 incore_directory_match(struct intnl_dirent *de,
-		       size_t reclen __IS_UNUSED,
+		       size_t reclen,
 		       struct lookup_data *ld)
 {
+	size_t	len;
 
 #if defined(BSD) || defined(REDSTORM)
 	if (IFTODT(de->d_type) == DT_WHT)
 		return NULL;
 #endif
-	if (
 #ifdef _DIRENT_HAVE_D_NAMLEN
-	    ld->name->len == de->d_namlen &&
+	len = de->d_namlen;
+#else
+	{
+		const char *cp, *end;
+
+		cp = de->d_name;
+		end = (const char *)de + reclen;
+		while (cp < end && *cp != '\0')
+			cp++;
+		len = cp - de->d_name;
+	}
 #endif
+	if (ld->name->len == len &&
 	    strncmp(de->d_name, ld->name->name, ld->name->len) == 0)
 		return de;
 	ld->de = de;
