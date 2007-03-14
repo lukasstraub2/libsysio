@@ -98,8 +98,9 @@ PREPEND(_, SYSIO_INTERFACE_NAME(getdirentries64))(int fd,
 	SYSIO_INTERFACE_ENTER;
 
 	fil = _sysio_fd_find(fd);
-	if (!(fil && fil->f_ino))
-		return -EBADF;
+	if (!(fil && fil->f_ino)) {
+		SYSIO_INTERFACE_RETURN(-1, -EBADF);
+	}
 
 	cc = filldirents(fil, buf, nbytes, basep);
 	SYSIO_INTERFACE_RETURN(cc < 0 ? -1 : cc, cc < 0 ? (int )cc : 0);
@@ -168,8 +169,9 @@ SYSIO_INTERFACE_NAME(getdirentries)(int fd,
 	SYSIO_INTERFACE_ENTER;
 
 	fil = _sysio_fd_find(fd);
-	if (!(fil && fil->f_ino))
-		return -EBADF;
+	if (!(fil && fil->f_ino)) {
+		SYSIO_INTERFACE_RETURN(-1, -EBADF);
+	}
 
 	count = cc = filldirents(fil, buf, nbytes, &b);
 	d64p = (void *)buf;
