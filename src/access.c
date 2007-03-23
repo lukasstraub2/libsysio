@@ -74,6 +74,7 @@ _sysio_check_permission(struct pnode *pno, struct creds *crp, int amode)
 	struct intnl_stat *stat;
 	gid_t	*gids;
 	int	ngids;
+	int	group_matched;
 
 	/*
 	 * Check amode.
@@ -95,38 +96,43 @@ _sysio_check_permission(struct pnode *pno, struct creds *crp, int amode)
 	ino = pno->p_base->pb_ino;
 	assert(ino);
 
-	err = 0;					/* assume success */
-
-	/*
-	 * Owner?
-	 */
+	err = -EACCES;					/* assume error */
 	stat = &ino->i_stbuf;
-	if (stat->st_uid == crp->creds_uid &&
-	    (stat->st_mode & mask) == mask)
-		goto out;
+	do {
+		/*
+		 * Owner?
+		 */
+		if (stat->st_uid == crp->creds_uid) {
+			if ((stat->st_mode & mask) == mask)
+				err = 0;
+			break;
+		}
 
-	/*
-	 * Group?
-	 */
-	mask >>= 3;
-	gids = crp->creds_gids;
-	ngids = crp->creds_ngids;
-	while (ngids) {
-		ngids--;
-		if (stat->st_gid == *gids++ &&
-		    (stat->st_mode & mask) == mask)
-			goto out;
-	}
+		/*
+		 * Group?
+		 */
+		mask >>= 3;
+		group_matched = 0;
+		gids = crp->creds_gids;
+		ngids = crp->creds_ngids;
+		while (ngids) {
+			ngids--;
+			if (stat->st_gid == *gids++) {
+				group_matched = 1;
+				if ((stat->st_mode & mask) == mask)
+					err = 0;
+			}
+		}
+		if (group_matched)
+			break;
 
-	/*
-	 * Other?
-	 */
-	mask >>= 3;
-	if ((stat->st_mode & mask) == mask)
-		goto out;
-
-	err = -EACCES;					/* fail */
-out:
+		/*
+		 * Other?
+		 */
+		mask >>= 3;
+		if ((stat->st_mode & mask) == mask)
+			err = 0;
+	} while (0);
 	if (err)
 		return err;
 
