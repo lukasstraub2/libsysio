@@ -102,8 +102,8 @@ _sysio_p_chdir(struct pnode *pno)
 	if (!(pno->p_base->pb_ino &&
 	      S_ISDIR(pno->p_base->pb_ino->i_stbuf.st_mode)))
 		return -ENOTDIR;
-	if (!_sysio_permitted(pno, X_OK))
-		return -EACCES;
+	if ((err = _sysio_permitted(pno, X_OK)) != 0)
+		return err;
 
 	/*
 	 * Release old if set.
