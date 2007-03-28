@@ -41,6 +41,11 @@
  * lee@sandia.gov
  */
 
+/* 
+ * Can't provoke a definition of the S_IFMT macros without a little extra work.
+ */
+#define _BSD_SOURCE
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -49,6 +54,7 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
+#include <getopt.h>
 
 #if defined(SYSIO_LABEL_NAMES)
 #include "sysio.h"
