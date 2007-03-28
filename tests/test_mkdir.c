@@ -50,6 +50,7 @@
 #if 0
 #include <dirent.h>
 #endif
+#include <getopt.h>
 
 #if defined(SYSIO_LABEL_NAMES)
 #include "sysio.h"
