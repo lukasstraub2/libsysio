@@ -242,10 +242,7 @@ AC_MSG_CHECKING(if readlink returns ssize_t)
 AC_TRY_COMPILE([
 #include <unistd.h>
 ],[
-static void test_code() {
-	ssize_t rtn;
-	rtn = readlink("old", "new");
-}
+	extern ssize_t readlink(const char *, char *, size_t);
 ],
 	readlink_returns_ssize_t="yes",
 	readlink_returns_ssize_t="no"
