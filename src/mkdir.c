@@ -41,11 +41,11 @@
  * lee@sandia.gov
  */
 
-#include <unistd.h>
 #include <errno.h>
 #include <assert.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <unistd.h>
 #include <sys/queue.h>
 
 #include "sysio.h"
@@ -67,7 +67,6 @@ _sysio_mkdir(struct pnode *pno, mode_t mode)
 	if (err)
 		return err;
 
-	mode |= S_IFDIR;
 	parenti = pno->p_parent->p_base->pb_ino;
 	assert(parenti);
 	return (*parenti->i_ops.inop_mkdir)(pno, mode);
