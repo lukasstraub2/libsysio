@@ -954,20 +954,29 @@ incore_directory_position(struct intnl_dirent *de,
 struct copy_info {
 	void	*data;
 	size_t	nbytes;
+	unsigned count;
 };
 
 /*
  * Eumeration callback.
  *
  * Note:
- * On those systems supporting white-out entries, they are returned. On
- * systems without, they are not.
+ * Whiteout entries are never returned.
  */
 static void *
 incore_directory_enumerate(struct intnl_dirent *de,
 			   size_t reclen,
 			   struct copy_info *cinfo) {
 
+#ifdef DT_WHT
+	if (de->d_type == DT_WHT) {
+		/*
+		 * Keep going  but skip the copy.
+		 */
+		return NULL;
+	}
+#endif
+	cinfo->count++;
 	if (reclen > cinfo->nbytes)
 		return de;
 	(void *)memcpy(cinfo->data, de, reclen);
@@ -1006,6 +1015,7 @@ _sysio_incore_dirop_filldirentries(struct inode *ino,
 
 	copy_info.data = buf;
 	copy_info.nbytes = nbytes;
+	copy_info.count = 0;
 	off = (char *)de - (char *)icino->ici_data;
 	de =
 	    incore_directory_probe(de,
@@ -1014,10 +1024,14 @@ _sysio_incore_dirop_filldirentries(struct inode *ino,
 				   (probe_ty )incore_directory_enumerate,
 				   NULL,
 				   &copy_info);
-	nbytes -= copy_info.nbytes;
 	icino->ici_st.st_atime = time(NULL);
+	if (nbytes == copy_info.nbytes && copy_info.count)
+		return -EINVAL;
+	nbytes -= copy_info.nbytes;
+#if 0
 	if (!nbytes)
 		return -EOVERFLOW;
+#endif
 	*posp += nbytes;
 	return (ssize_t )nbytes;
 }
