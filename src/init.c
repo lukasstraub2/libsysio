@@ -41,13 +41,15 @@
  * lee@sandia.gov
  */
 
+#ifdef __linux__
 #define _BSD_SOURCE
+#endif
 
 #if SYSIO_TRACING
 #include <stdio.h>
 #endif
 #include <stdlib.h>
-#if SYSIO_TRACING
+#ifdef _BSD_SOURCE
 #include <sys/syscall.h>
 #endif
 #include <unistd.h>
