@@ -136,9 +136,10 @@ PREPEND(_, SYSIO_INTERFACE_NAME(ftruncate))(int fd, _SYSIO_OFF_T length)
 		err = -EBADF;
 		goto out;
 	}
-	err = F_CHKRW(fil, 'w');
-	if (err)
+	if (!F_CHKRW(fil, 'w')) {
+		err = -EBADF;
 		goto out;
+	}
 	err = do_truncate(NULL, fil->f_ino, length);
 out:
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
