@@ -41,10 +41,6 @@
  * lee@sandia.gov
  */
 
-#if defined(__linux__)
-#define _BSD_SOURCE
-#endif
-
 #include <unistd.h>
 #include <errno.h>
 #include <assert.h>
@@ -76,8 +72,7 @@ _sysio_mknod(struct pnode *pno, mode_t mode, dev_t dev)
 	 * Support only regular, character-special and fifos right now.
 	 * (mode & S_IFMT) == 0 is the same as S_IFREG.
 	 */
-	if ((mode & S_IFMT) &&
-	    !(S_ISREG(mode) || S_ISCHR(mode) || S_ISFIFO(mode)))
+	if (!(S_ISREG(mode) || S_ISCHR(mode) || S_ISFIFO(mode)))
 		return -EINVAL;
 
 	if (IS_RDONLY(pno))
