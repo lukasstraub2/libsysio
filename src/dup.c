@@ -56,11 +56,11 @@ SYSIO_INTERFACE_NAME(dup2)(int oldfd, int newfd)
 	int	fd;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(dup2, oldfd, newfd);
 	if (newfd < 0)
-		SYSIO_INTERFACE_RETURN(-1, -EBADF);
+		SYSIO_INTERFACE_RETURN(-1, -EBADF, dup2, 0);
 	fd = _sysio_fd_dup(oldfd, newfd, 1);
-	SYSIO_INTERFACE_RETURN(fd < 0 ? -1 : fd, fd < 0 ? fd : 0);
+	SYSIO_INTERFACE_RETURN(fd < 0 ? -1 : fd, fd < 0 ? fd : 0, dup2, 0);
 }
 
 #ifdef REDSTORM
@@ -75,9 +75,9 @@ SYSIO_INTERFACE_NAME(dup)(int oldfd)
 	int	fd;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(dup, oldfd);
 	fd = _sysio_fd_dup(oldfd, -1, 0);
-	SYSIO_INTERFACE_RETURN(fd < 0 ? -1 : fd, fd < 0 ? fd : 0);
+	SYSIO_INTERFACE_RETURN(fd < 0 ? -1 : fd, fd < 0 ? fd : 0, dup, 0);
 }
 
 #ifdef __GLIBC__

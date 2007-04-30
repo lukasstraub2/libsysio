@@ -344,19 +344,13 @@ p_reclaim()
 	t = max_names / 2;
 	do {
 		pno = next;
-		if (pno->p_ref) {
-			next = pno->p_nodes.tqe_next;
-			continue;
-		}
-		pno->p_ref++;
-		assert(pno->p_ref);
-		(void )_sysio_p_prune(pno);
 		next = pno->p_nodes.tqe_next;
-		assert(pno->p_ref);
-		pno->p_ref--;
 		if (pno->p_ref)
 			continue;
+		next->p_ref++;
+		assert(next->p_ref);
 		(void )_sysio_p_prune(pno);
+		next->p_ref--;
 	} while (n_names > t && next);
 
 	if (n_names > t)
@@ -396,12 +390,12 @@ _sysio_pb_new(struct qstr *name, struct pnode_base *parent, struct inode *ino)
 		cp = (char *)pb + sizeof(struct pnode_base);
 		(void )strncpy(cp, name->name, name->len);
 		pb->pb_name.name = cp;
-		assert(name->hashval);
 		pb->pb_name.hashval = name->hashval;
 		LIST_INSERT_HEAD(&names[name->hashval % NAMES_TABLE_LEN],
 				 pb,
 				 pb_names);
 	}
+
 	pb->pb_ino = ino;
 	LIST_INIT(&pb->pb_children);
 	LIST_INIT(&pb->pb_aliases);
@@ -435,12 +429,6 @@ pb_destroy(struct pnode_base *pb)
 	if (pb->pb_parent)
 		LIST_REMOVE(pb, pb_sibs);
 
-#ifndef NDEBUG
-	/*
-	 * This can help us catch pb-nodes that are free'd redundantly.
-	 */
-	pb->pb_name.hashval = 0;
-#endif
 	free(pb);
 }
 
@@ -456,6 +444,30 @@ _sysio_pb_gone(struct pnode_base *pb)
 	pb->pb_ino = NULL;
 
 	pb_destroy(pb);
+}
+
+/*
+ * Clean up the namespace graph after an unlink.
+ */
+static void
+_sysio_pb_disconnect(struct pnode_base *pb)
+{
+	struct pnode *pno;
+
+	/*
+	 * Disconnect all aliases associated with the referenced base node.
+	 */
+	pno = pb->pb_aliases.lh_first;
+	do {
+		pno->p_parent = NULL;
+	} while ((pno = pno->p_links.le_next));
+	/*
+	 * Remove name from the names cache so that it can't
+	 * be found anymore.
+	 */
+	if (pb->pb_name.len)
+		LIST_REMOVE(pb, pb_names);
+	pb->pb_name.len = 0;
 }
 
 /*
@@ -516,8 +528,6 @@ _sysio_p_new_alias(struct pnode *parent,
 {
 	struct pnode *pno;
 
-	assert(!pb->pb_name.name || pb->pb_name.hashval);
-
 	pno = free_pnodes.lh_first;
 	if (!pno) {
 		more_pnodes();
@@ -546,17 +556,11 @@ _sysio_p_new_alias(struct pnode *parent,
 void
 _sysio_p_gone(struct pnode *pno)
 {
-	struct pnode_base *pb;
-
 	assert(!pno->p_ref);
 	assert(!pno->p_cover);
 
 	TAILQ_REMOVE(&_sysio_pnodes, pno, p_nodes);
 	LIST_REMOVE(pno, p_links);
-
-	pb = pno->p_base;
-	if (!(pb->pb_aliases.lh_first || pb->pb_children.lh_first))
-		_sysio_pb_gone(pb);
 
 	LIST_INSERT_HEAD(&free_pnodes, pno, p_links);
 }
@@ -568,36 +572,35 @@ int
 _sysio_p_validate(struct pnode *pno, struct intent *intnt, const char *path)
 {
 	struct inode *ino;
-	struct pnode_base *rootpb;
 	int	err;
 
+	if (!(pno && pno->p_parent))
+		return -ENOENT;
+
 	ino = pno->p_base->pb_ino;
-	/*
-	 * An invalid pnode will not have an associated inode. We'll use
-	 * the FS root inode, then -- It *must* be valid.
-	 */
-	rootpb = pno->p_mount->mnt_root->p_base;
-	assert(rootpb->pb_ino);
-	err =
-	    rootpb->pb_ino->i_ops.inop_lookup(pno,
-					      &ino,
-					      intnt,
-					      path);
-	/*
-	 * If the inode lookup returns a different inode, release the old if
-	 * present and point to the new.
-	 */
-	if (err || pno->p_base->pb_ino != ino) {
-		if (pno->p_base->pb_ino)
-			I_RELE(pno->p_base->pb_ino);
-		pno->p_base->pb_ino = ino;
-	}
+	err = PNOP_LOOKUP(pno, &ino, intnt, path);
+	if (!err) {
+		if (pno->p_base->pb_ino == NULL) {
+			/*
+			 * Make valid.
+			 */
+			pno->p_base->pb_ino = ino;
+		} else if (pno->p_base->pb_ino != ino) {
+			/*
+			 * Path resolves to a different inode, now. The
+			 * currently attached inode, then, is stale.
+			 */
+			err = -ESTALE;
+			I_RELE(ino);
+		}
+	} else if (pno->p_base->pb_ino)
+		_sysio_pb_disconnect(pno->p_base);
 	return err;
 }
 
 /*
  * Find (or create!) an alias for the given parent and name. A misnomer,
- * really -- This is a "get". Returned path node is referenced.
+ * really -- This is a "lookup". Returned path node is referenced.
  */
 int
 _sysio_p_find_alias(struct pnode *parent,
@@ -608,9 +611,13 @@ _sysio_p_find_alias(struct pnode *parent,
 	int	err;
 	struct pnode *pno;
 
+	if (!parent)
+		return -ENOENT;
+
 	/*
 	 * Find the named child.
 	 */
+	pb = NULL;
 	if (name->len) {
 		/*
 		 * Try the names table.
@@ -624,20 +631,6 @@ _sysio_p_find_alias(struct pnode *parent,
 				    name->len) == 0)
 				break;
 			pb = pb->pb_names.le_next;
-		}
-	} else {
-		/*
-		 * Brute force through the parent's list of children.
-		 */
-		pb = parent->p_base->pb_children.lh_first;
-		while (pb) {
-			if (pb->pb_parent == parent->p_base &&
-			    pb->pb_name.len == name->len &&
-			    strncmp(pb->pb_name.name,
-				    name->name,
-				    name->len) == 0)
-				break;
-			pb = pb->pb_sibs.le_next;
 		}
 	}
 	if (!pb) {
@@ -663,8 +656,7 @@ _sysio_p_find_alias(struct pnode *parent,
 	}
 	if (!pno) {
 		/*
-		 * Hmm. No alias. Just create an invalid one, to be
-		 * validated later.
+		 * Hmm. No alias. Create one.
 		 */
 		pno = _sysio_p_new_alias(parent, pb, parent->p_mount);
 		if (!pno)
@@ -675,8 +667,9 @@ _sysio_p_find_alias(struct pnode *parent,
 	return err;
 }
 
+#if 0
 /*
- * Prune idle path base nodes freom the passed sub-tree, including the root.
+ * Prune idle path base nodes from the passed sub-tree, including the root.
  */
 static void
 _sysio_prune(struct pnode_base *rpb)
@@ -698,6 +691,7 @@ _sysio_prune(struct pnode_base *rpb)
 		return;
 	_sysio_pb_gone(rpb);
 }
+#endif
 
 /*
  * Prune idle nodes from the passed sub-tree, including the root.
@@ -717,10 +711,12 @@ _sysio_p_prune(struct pnode *root)
 	while ((pb = nxtpb)) {
 		nxtpb = pb->pb_sibs.le_next;
 		nxtpno = pb->pb_aliases.lh_first;
+#if 0
 		if (!nxtpno) {
 			_sysio_prune(pb);
 			continue;
 		}
+#endif
 		while ((pno = nxtpno)) {
 			nxtpno = pno->p_links.le_next;
 			if (pno->p_mount != root->p_mount) {
@@ -744,8 +740,6 @@ _sysio_p_prune(struct pnode *root)
 				continue;
 			}
 			assert(!pno->p_cover);		/* covered => ref'd! */
-			assert(!pno->p_base->pb_name.name ||
-			       pno->p_base->pb_name.hashval);
 			/*
 			 * Ok to prune.
 			 */
@@ -767,6 +761,9 @@ _sysio_p_prune(struct pnode *root)
 #endif
 			}
 			_sysio_p_gone(pno);
+			if (!(pb->pb_aliases.lh_first ||
+			      pb->pb_children.lh_first))
+				_sysio_pb_gone(pb);
 		}
 	}
 
@@ -774,7 +771,9 @@ _sysio_p_prune(struct pnode *root)
 		/*
 		 * Can't get the root or we disconnect the sub-trees.
 		 */
-		return count + (root->p_ref ? 1 : 0);
+		if (root->p_ref)
+			count++;
+		return count;
 	}
 
 	/*
@@ -788,7 +787,7 @@ _sysio_p_prune(struct pnode *root)
 #else
 		/*
 		 * This is an automount-point. Must
-		 * unmount before relcaim.
+		 * unmount before reclaim.
 		 */
 		P_REF(root);
 		if (_sysio_do_unmount(root->p_mount) != 0) {
@@ -796,8 +795,13 @@ _sysio_p_prune(struct pnode *root)
 			count++;
 		}
 #endif
-	} else
+	} else {
+		pb = root->p_base;
 		_sysio_p_gone(root);
+		if (!(pb->pb_aliases.lh_first ||
+		      pb->pb_children.lh_first))
+			_sysio_pb_gone(pb);
+	}
 
 	return count;
 }
@@ -809,12 +813,12 @@ _sysio_p_prune(struct pnode *root)
  * path (alias) nodes track path relative to our name space -- They cross
  * mount points.
  */
-char *
-_sysio_pb_path(struct pnode_base *pb, const char separator)
+int
+_sysio_pb_pathof(struct pnode_base *pb, const char separator, char **pathp)
 {
-	char	*buf;
 	size_t	len, n;
 	struct pnode_base *tmp;
+	char	*buf;
 	char	*cp;
 
 	/*
@@ -830,6 +834,8 @@ _sysio_pb_path(struct pnode_base *pb, const char separator)
 			len++;
 		tmp = tmp->pb_parent;
 	} while (tmp);
+	if (tmp && !tmp->pb_name.len)
+		return -ENOENT;
 	if (!len)
 		len++;
 	/*
@@ -837,7 +843,7 @@ _sysio_pb_path(struct pnode_base *pb, const char separator)
 	 */
 	buf = malloc(len + 1);
 	if (!buf)
-		return NULL;
+		return -ENOMEM;
 	/*
 	 * Fill in the path buffer -- Backwards, since we're starting
 	 * from the end.
@@ -857,27 +863,41 @@ _sysio_pb_path(struct pnode_base *pb, const char separator)
 		tmp = tmp->pb_parent;
 	} while (tmp);
 
-	return buf;
+	*pathp = buf;
+	return 0;
+}
+
+/*
+ * Return path tracked by the base path node ancestor chain.
+ *
+ * NB: Deprecated.
+ */
+char *
+_sysio_pb_path(struct pnode_base *pb, const char separator)
+{
+	int	err;
+	char	*path;
+
+	err = _sysio_pb_pathof(pb, separator, &path);
+	if (err) {
+		if (err == -ENOMEM)
+			return NULL;
+		path = malloc(1);
+		if (path == NULL)
+			return NULL;
+		*path = '\0';
+	}
+	return path;
 }
 
 /*
  * Common set attributes routine.
  */
 int
-_sysio_setattr(struct pnode *pno,
-	       struct inode *ino,
-	       unsigned mask,
-	       struct intnl_stat *stbuf)
+_sysio_p_setattr(struct pnode *pno,
+		 unsigned mask,
+		 struct intnl_stat *stbuf)
 {
-	/*
-	 * It is possible that pno is null (for ftruncate call).
-	 */
-
-	if (pno)
-		assert(!ino || pno->p_base->pb_ino == ino);
-	if (!ino)
-		ino = pno->p_base->pb_ino;
-	assert(ino);
 
 	if (pno && IS_RDONLY(pno))
 		return -EROFS;
@@ -886,7 +906,132 @@ _sysio_setattr(struct pnode *pno,
 	 * Determining permission to change the attributes is
 	 * difficult, at best. Just try it.
 	 */
-	return (*ino->i_ops.inop_setattr)(pno, ino, mask, stbuf);
+	return PNOP_SETATTR(pno, mask, stbuf);
+}
+
+/*
+ * Perform unlink operation on some pnode.
+ */
+int
+_sysio_p_unlink(struct pnode *pno)
+{
+	int	err;
+
+	if (!pno->p_base->pb_ino)
+		return -ENOENT;					/* huh? */
+	if (S_ISDIR(pno->p_base->pb_ino->i_stbuf.st_mode))
+		return -EISDIR;
+	/*
+	 * Call the FS implementation.
+	 */
+	err = PNOP_UNLINK(pno);
+	if (err)
+		return err;
+	/*
+	 * Clean the namespace graphs to reflect the unlink.
+	 */
+	_sysio_pb_disconnect(pno->p_base);
+	return 0;
+}
+
+/*
+ * Perform unlink operation on some pnode.
+ */
+int
+_sysio_p_rmdir(struct pnode *pno)
+{
+	int	err;
+
+	if (!pno->p_base->pb_ino)
+		return -ENOENT;					/* huh? */
+	if (!S_ISDIR(pno->p_base->pb_ino->i_stbuf.st_mode))
+		return -ENOTDIR;
+	/*
+	 * Don't allow unlink of a root or a mount point.
+	 */
+	if (pno->p_cover || pno->p_mount->mnt_root == pno)
+		return -EBUSY;
+	/*
+	 * Call the FS implementation.
+	 */
+	err = PNOP_RMDIR(pno);
+	if (err)
+		return err;
+	/*
+	 * Clean the namespace graphs to reflect the unlink.
+	 */
+	_sysio_pb_disconnect(pno->p_base);
+	return 0;
+}
+
+int
+_sysio_p_rename(struct pnode *old, struct pnode *new)
+{
+	struct pnode_base *nxtpb, *pb;
+	int	err;
+
+	/*
+	 * Check for rename to self.
+	 */
+	if (old == new)
+		return 0;
+
+	/*
+	 * No xdev renames please.
+	 */
+	if (old->p_mount->mnt_fs != new->p_mount->mnt_fs)
+		return -EXDEV;
+
+	/*
+	 * Don't allow mount points to move.
+	 */
+	if (old->p_mount->mnt_root == old ||
+	    old->p_cover ||
+	    new->p_mount->mnt_root == new)
+		return -EBUSY;
+
+	/*
+	 * Make sure the old pnode can't be found in the ancestor chain
+	 * for the new. If it can, they are trying to move into a subdirectory
+	 * of the old.
+	 */
+	nxtpb = new->p_base;
+	do {
+		pb = nxtpb;
+		nxtpb = pb->pb_parent;
+		if (pb == old->p_base)
+			return -EINVAL;
+	} while (nxtpb);
+
+	if (new->p_base->pb_ino) {
+		/*
+		 * Existing entry. We're replacing the new. Make sure that's
+		 * ok.
+		 */
+		if (S_ISDIR(new->p_base->pb_ino->i_stbuf.st_mode)) {
+			if (!S_ISDIR(old->p_base->pb_ino->i_stbuf.st_mode))
+				return -EISDIR;
+		} else if (S_ISDIR(old->p_base->pb_ino->i_stbuf.st_mode))
+			return -ENOTDIR;
+	}
+
+	/*
+	 * Give the op a try.
+	 */
+	err = PNOP_RENAME(old, new);
+	if (err)
+		return err;
+	/*
+	 * Disconnect the old.
+	 */
+	_sysio_pb_disconnect(old->p_base);
+	/*
+	 * Disconnect the new if positive. We want new lookups
+	 * to find the just renamed entity.
+	 */
+	if (new->p_base->pb_ino)
+		_sysio_pb_disconnect(new->p_base);
+	return 0;
 }
 
 /*

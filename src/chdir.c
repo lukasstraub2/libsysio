@@ -126,15 +126,15 @@ SYSIO_INTERFACE_NAME(chdir)(const char *path)
         struct pnode *pno;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(chdir, path);
         err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
         if (err)
-		SYSIO_INTERFACE_RETURN(-1, err);
+		SYSIO_INTERFACE_RETURN(-1, err, chdir, 0);
 
 	err = _sysio_p_chdir(pno);
 	if (err)
 		P_RELE(pno);
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, chdir, 0);
 }
 
 #ifdef REDSTORM
@@ -175,7 +175,8 @@ _sysio_p_path(struct pnode *pno, char **buf, size_t size)
 		 * the *covered* nodes name, not this one unless we are at
 		 * the root of the name-space.
 		 */
-		while (pno == pno->p_mount->mnt_root && pno != pno->p_parent )
+		while (pno == pno->p_mount->mnt_root &&
+		       pno != pno->p_parent)
 			pno = pno->p_mount->mnt_covers;
 
 		/*
@@ -189,7 +190,9 @@ _sysio_p_path(struct pnode *pno, char **buf, size_t size)
 		n++;
 		assert(n);
 		pno = pno->p_parent;
-	} while (pno != pno->p_parent);
+	} while (pno && pno != pno->p_parent);
+	if (!pno)
+		return -ENOENT;
 
 	if (!*buf)
 		size = len + n + 1;
@@ -216,7 +219,8 @@ _sysio_p_path(struct pnode *pno, char **buf, size_t size)
 		 * the *covered* nodes name, not this one unless we are at
 		 * the root of the name-space.
 		 */
-		while (pno == pno->p_mount->mnt_root && pno != pno->p_parent )
+		while (pno == pno->p_mount->mnt_root &&
+		       pno != pno->p_parent )
 			pno = pno->p_mount->mnt_covers;
 
 		/*
@@ -239,7 +243,7 @@ SYSIO_INTERFACE_NAME(getcwd)(char *buf, size_t size)
 	int	err;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(getcwd, buf, size);
 #if DEFER_INIT_CWD
 	if (!_sysio_cwd) {
 		struct pnode *pno;
@@ -254,7 +258,7 @@ SYSIO_INTERFACE_NAME(getcwd)(char *buf, size_t size)
 	}
 #endif
 	err = _sysio_p_path(_sysio_cwd, &buf, buf ? size : 0);
-	SYSIO_INTERFACE_RETURN(err ? NULL : buf, err);
+	SYSIO_INTERFACE_RETURN(err ? NULL : buf, err, getcwd, buf, size);
 }
 
 #ifdef __GLIBC__

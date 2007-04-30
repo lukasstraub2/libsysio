@@ -143,7 +143,7 @@ static int
 do_mkdir(const char *path)
 {
 
-	if (SYSIO_INTERFACE_NAME(mkdir)(path, 777) != 0) {
+	if (SYSIO_INTERFACE_NAME(mkdir)(path, 0777) != 0) {
 		perror(path);
 		return -1;
 	}

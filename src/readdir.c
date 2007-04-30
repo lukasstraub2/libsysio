@@ -49,9 +49,6 @@ _READDIR(DIR *dir)
 #else
 	int rc;
 #endif
-	SYSIO_INTERFACE_DISPLAY_BLOCK;
-
-	SYSIO_INTERFACE_ENTER;
 
 	/* need to read new data? */
 	rc = 0;
@@ -61,7 +58,8 @@ _READDIR(DIR *dir)
 		if (sizeof(dbase) != sizeof(dir->base) &&
 		    dbase != dir->base) {
 			dir->effective = 0;
-			SYSIO_INTERFACE_RETURN(NULL, -EOVERFLOW);
+			errno = EOVERFLOW;
+			return NULL;
 		}
 		rc = _GETDIRENTRIES(dir->fd, 
 				    dir->buf, 
@@ -79,7 +77,7 @@ _READDIR(DIR *dir)
 			rc = 0;
 		if (rc <= 0) {
 			dir->effective = 0;
-			SYSIO_INTERFACE_RETURN(NULL, rc);
+			return NULL;
 		}
 		dir->effective = rc;
 	}
@@ -96,7 +94,7 @@ _READDIR(DIR *dir)
 	dir->filepos = dir->cur;
 #endif
 
-	SYSIO_INTERFACE_RETURN(dp, 0);
+	return dp;
 }
 
 sysio_sym_weak_alias(_READDIR, PREPEND(__,_READDIR))
@@ -113,12 +111,9 @@ _SCANDIR(const char *dirname,
 		  **s 	  = NULL;
 	int n = 32, i = 0;
 	size_t desize;
-	SYSIO_INTERFACE_DISPLAY_BLOCK;
-
-	SYSIO_INTERFACE_ENTER;
 
 	if ((dir = SYSIO_INTERFACE_NAME(opendir)(dirname)) == NULL)
-		SYSIO_INTERFACE_RETURN(-1, -errno);
+		return -1;
 
 	while ((de = _READDIR(dir)) != NULL) {
 		if ((filter == NULL) || filter(de)) {
@@ -127,12 +122,12 @@ _SCANDIR(const char *dirname,
 			    s = (_DIRENT_T **)realloc(s, 
 			    	(size_t )(n * sizeof(_DIRENT_T *)));
 			    if (!s) 
-				SYSIO_INTERFACE_RETURN(-1, -ENOMEM);
+				return -1;
 			}
 			desize = &de->d_name[_D_ALLOC_NAMLEN(de)] - (char * )de;
 			nextde = (_DIRENT_T *)malloc(desize); 
 			if (!nextde)
-				SYSIO_INTERFACE_RETURN(-1, -ENOMEM);
+				return -1;
 
 			s[i++] = (_DIRENT_T *)memcpy(nextde, de, desize);
 		}
@@ -147,7 +142,7 @@ _SCANDIR(const char *dirname,
 
 	SYSIO_INTERFACE_NAME(closedir)(dir);
 
-	SYSIO_INTERFACE_RETURN(i, 0);
+	return i;
 }
 
 sysio_sym_weak_alias(_SCANDIR, PREPEND(__,_SCANDIR))

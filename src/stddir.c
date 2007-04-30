@@ -51,18 +51,18 @@ SYSIO_INTERFACE_NAME(opendir)(const char *name)
 
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(opendir, name);
 
 	dir = (DIR * )calloc(1, sizeof(DIR));
 	if (!dir)
-		SYSIO_INTERFACE_RETURN(NULL, -ENOMEM);
+		SYSIO_INTERFACE_RETURN(NULL, -ENOMEM, opendir, 0);
 
 	dir->fd = SYSIO_INTERFACE_NAME(open)(name, O_RDONLY);
 	if (dir->fd < 0) {
 		free(dir);
-		SYSIO_INTERFACE_RETURN(NULL, -errno);
+		SYSIO_INTERFACE_RETURN(NULL, -errno, opendir, 0);
 	}
-	return dir;
+	SYSIO_INTERFACE_RETURN(dir, 0, opendir, 0);
 }
 
 sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(opendir),
@@ -74,12 +74,12 @@ SYSIO_INTERFACE_NAME(closedir)(DIR *dir)
 	int rc;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(closedir, dir);
 
 	rc = SYSIO_INTERFACE_NAME(close)(dir->fd);
 	free(dir);
 
-	SYSIO_INTERFACE_RETURN(rc, 0);
+	SYSIO_INTERFACE_RETURN(rc, 0, closedir, 0);
 }
 
 sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(closedir), 

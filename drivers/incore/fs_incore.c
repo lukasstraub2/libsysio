@@ -212,11 +212,10 @@ static struct inode_ops _sysio_incore_dir_ops = {
 	_sysio_incore_inop_gone
 };
 
-#define _sysio_incore_filop_lookup \
-	(int (*)(struct pnode *, \
-		 struct inode **, \
-		 struct intent *, \
-		 const char *))_sysio_do_illop
+static int _sysio_incore_filop_lookup(struct pnode *pno,
+				      struct inode **inop,
+				      struct intent *intnt,
+				      const char *path);
 #define _sysio_incore_filop_filldirentries \
 	(ssize_t (*)(struct inode *, \
 		     _SYSIO_OFF_T *, \
@@ -884,6 +883,26 @@ _sysio_incore_dirop_lookup(struct pnode *pno,
 out:
 #endif
 	*inop = ino;
+	return 0;
+}
+
+static int
+_sysio_incore_filop_lookup(struct pnode *pno __IS_UNUSED,
+			   struct inode **inop,
+			   struct intent *intnt __IS_UNUSED,
+			   const char *path __IS_UNUSED)
+{
+	struct incore_inode *icino;
+
+	/*
+	 * We revalidate only.
+	 */
+	if (!*inop)
+		return -ENOTDIR;
+
+	icino = I2IC(*inop);
+	assert(icino);
+	(*inop)->i_stbuf = icino->ici_st;
 	return 0;
 }
 

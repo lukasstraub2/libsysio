@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2003 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -66,7 +66,7 @@ static size_t _sysio_oftab_size = 0;
  * Create and initialize open file record.
  */
 struct file *
-_sysio_fnew(struct inode *ino, int flags)
+_sysio_fnew(struct pnode *pno, int flags)
 {
 	struct file *fil;
 
@@ -74,9 +74,9 @@ _sysio_fnew(struct inode *ino, int flags)
 	if (!fil)
 		return NULL;
 
-	_SYSIO_FINIT(fil, ino, flags);
+	_SYSIO_FINIT(fil, pno, flags);
 	F_REF(fil);
-	I_REF(fil->f_ino);
+	P_REF(fil->f_pno);
 
 	return fil;
 }
@@ -90,10 +90,10 @@ _sysio_fgone(struct file *fil)
 	int	err;
 
 	assert(!fil->f_ref);
-	assert(fil->f_ino);
-	err = (*fil->f_ino->i_ops.inop_close)(fil->f_ino);
+	assert(fil->f_pno);
+	err = PNOP_CLOSE(fil->f_pno);
 	assert(!err);
-	I_RELE(fil->f_ino);
+	P_RELE(fil->f_pno);
 	free(fil);
 }
 
@@ -108,7 +108,7 @@ _sysio_fcompletio(struct ioctx *ioctx, struct file *fil)
 	if (ioctx->ioctx_cc <= 0)
 		return;
 
-	assert(ioctx->ioctx_ino == fil->f_ino);
+	assert(ioctx->ioctx_ino == fil->f_pno->p_base->pb_ino);
 	off = fil->f_pos + ioctx->ioctx_cc;
 	if (fil->f_pos && off <= fil->f_pos)
 		abort();

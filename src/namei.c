@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2006 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -90,7 +90,13 @@ lookup(struct pnode *parent,
 	int	err;
 	struct pnode *pno;
 
-	if (!parent->p_base->pb_ino)
+	assert(parent != NULL);
+	/*
+	 * The parent must be valid and a directory.
+	 */
+	if (!parent->p_parent)
+		return -ENOENT;
+	if (!S_ISDIR(parent->p_base->pb_ino->i_stbuf.st_mode))
 		return -ENOTDIR;
 
 	/*
@@ -109,8 +115,11 @@ lookup(struct pnode *parent,
 	pno = NULL;
 	if (name->len == 1 && name->name[0] == '.')
 		pno = parent;
-	else if (name->len == 2 && name->name[0] == '.' && name->name[1] == '.')
+	else if (name->len == 2 &&
+		 name->name[0] == '.' &&
+		 name->name[1] == '.') {
 		pno = parent->p_parent;
+	}
 	if (pno)
 		P_REF(pno);
 	else {
@@ -139,11 +148,7 @@ lookup(struct pnode *parent,
 	/*
 	 * (Re)validate the pnode.
 	 */
-	err = _sysio_p_validate(pno, intnt, path);
-	if (err)
-		return err;
-
-	return 0;
+	return _sysio_p_validate(pno, intnt, path);
 }
 
 /*
@@ -252,10 +257,7 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 				err = -ENOMEM;
 				break;
 			}
-			cc =
-			    ino->i_ops.inop_readlink(nd->nd_pno,
-						     lpath,
-						     MAXPATHLEN);
+			cc = PNOP_READLINK(nd->nd_pno, lpath, MAXPATHLEN);
 			if (cc < 0) {
 				free(lpath);
 				err = (int )cc;

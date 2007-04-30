@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2003 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -41,6 +41,7 @@
  * lee@sandia.gov
  */
 
+#include <string.h>
 #include <errno.h>
 #include <assert.h>
 #include <sys/types.h>
@@ -54,6 +55,141 @@
 
 #include "sysio-symbols.h"
 
+#if !defined(_STAT_VER)
+#define _STAT_VER		0
+#endif
+
+static int
+_sysio_fxstat(int ver, int fildes, struct intnl_stat *stat_buf)
+{
+	struct file *fil;
+	int	err;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
+
+	SYSIO_INTERFACE_ENTER(fxstat, ver, fildes);
+	if (ver != _STAT_VER) {
+		err = -ENOSYS;
+		goto out;
+	}
+
+	err = 0;
+	fil = _sysio_fd_find(fildes);
+	if (!fil) {
+		err = -EBADF;
+		goto out;
+	}
+	/*
+	 * Never use the attributes cached in the inode record. We
+	 * want fresh ones.
+	 */
+	err = PNOP_GETATTR(fil->f_pno, stat_buf);
+out:
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fxstat, stat_buf);
+}
+
+static int
+_sysio_xstatnd(int ver,
+	       const char *filename,
+	       struct intnl_stat *stat_buf,
+	       unsigned ndflags)
+{
+	struct intent intent;
+	int     err;
+	struct pnode *pno;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
+
+	SYSIO_INTERFACE_ENTER(xstatnd, ver, filename, ndflags);
+	if (ver != _STAT_VER) {
+		err = -ENOSYS;
+		goto out;
+	}
+
+	INTENT_INIT(&intent, INT_GETATTR, NULL, NULL);
+	err = _sysio_namei(_sysio_cwd, filename, ndflags, &intent, &pno);
+	if (err)
+		goto out;
+	/*
+	 * Leverage the INT_GETATTR intent above. We are counting
+	 * on the FS driver to either make sure the attributes cached in
+	 * the inode are always correct or refresh them in the lookup, above.
+	 */
+	(void )memcpy(stat_buf,
+		      &pno->p_base->pb_ino->i_stbuf,
+		      sizeof(struct intnl_stat));
+	P_RELE(pno);
+out:
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, xstatnd, stat_buf);
+}
+
+#if _LARGEFILE64_SOURCE
+
+#ifndef REDSTORM
+#undef fstat64
+#undef stat64
+#undef lstat64
+#endif
+
+#undef __fxstat64
+#undef __xstat64
+#undef __lxstat64
+
+int
+PREPEND(__, SYSIO_INTERFACE_NAME(fxstat64))(int __ver,
+					    int __fildes,
+					    struct stat64 *__stat_buf)
+{
+
+	return _sysio_fxstat(__ver, __fildes, __stat_buf);
+}
+
+#ifndef REDSTORM
+int
+SYSIO_INTERFACE_NAME(fstat64)(int fd, struct stat64 *buf)
+{
+
+	return PREPEND(__, SYSIO_INTERFACE_NAME(fxstat64))(_STAT_VER, fd, buf);
+}
+#endif
+
+int
+PREPEND(__, SYSIO_INTERFACE_NAME(xstat64))(int __ver,
+					   const char *__filename,
+					   struct stat64 *__stat_buf)
+{
+	return _sysio_xstatnd(__ver, __filename, __stat_buf, 0);
+}
+
+#ifndef REDSTORM
+int
+SYSIO_INTERFACE_NAME(stat64)(const char *filename, struct stat64 *buf)
+{
+
+	return PREPEND(__, SYSIO_INTERFACE_NAME(xstat64))(_STAT_VER,
+							  filename,
+							  buf);
+}
+#endif
+
+int
+PREPEND(__, SYSIO_INTERFACE_NAME(lxstat64))(int __ver,
+					    const char *__filename,
+					    struct stat64 *__stat_buf)
+{
+	return _sysio_xstatnd(__ver, __filename, __stat_buf, ND_NOFOLLOW);
+}
+
+#ifndef REDSTORM
+int
+SYSIO_INTERFACE_NAME(lstat64)(const char *filename, struct stat64 *buf)
+{
+
+	return PREPEND(__, SYSIO_INTERFACE_NAME(lxstat64))(_STAT_VER,
+							   filename,
+							   buf);
+}
+#endif
+#endif /* !_LARGEFILE64_SOURCE */
+
 #ifndef REDSTORM
 #undef fstat
 #undef stat
@@ -63,10 +199,6 @@
 #undef __fxstat
 #undef __xstat
 #undef __lxstat
-
-#if !defined(_STAT_VER)
-#define _STAT_VER		0
-#endif
 
 #if _LARGEFILE64_SOURCE
 static void
@@ -94,43 +226,23 @@ PREPEND(__, SYSIO_INTERFACE_NAME(fxstat))(int __ver,
 					  int __fildes, 
 					  struct stat *__stat_buf)
 {
-	struct file *fil;
-	int	err;
 	struct intnl_stat *buf;
+	int	err;
 #if _LARGEFILE64_SOURCE
 	struct stat64 st64;
 #endif
-	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
-	if (__ver != _STAT_VER) {
-		err = -ENOSYS;
-		goto out;
-	}
-
-	err = 0;
-	fil = _sysio_fd_find(__fildes);
-	if (!fil) {
-		err = -EBADF;
-		goto out;
-	}
 #if _LARGEFILE64_SOURCE
 	buf = &st64;
 #else
 	buf = __stat_buf;
 #endif
-	/*
-	 * Never use the attributes cached in the inode record. Give the
-	 * driver a chance to refresh them.
-	 */
-	err =
-	    fil->f_ino->i_ops.inop_getattr(NULL, fil->f_ino, buf);
+	err = _sysio_fxstat(__ver, __fildes, buf);
 #if _LARGEFILE64_SOURCE
 	if (!err)
 		convstat(buf, __stat_buf);
 #endif
-out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
+	return err;
 }
 
 #ifdef REDSTORM
@@ -164,36 +276,23 @@ PREPEND(__, SYSIO_INTERFACE_NAME(xstat))(int __ver,
 					 const char *__filename, 
 					 struct stat *__stat_buf)
 {
-	struct intent intent;
-	int     err;
-	struct pnode *pno;
-	struct inode *ino;
-	SYSIO_INTERFACE_DISPLAY_BLOCK;
-
-	SYSIO_INTERFACE_ENTER;
-	if (__ver != _STAT_VER) {
-		err = -ENOSYS;
-		goto out;
-	}
-
-	INTENT_INIT(&intent, INT_GETATTR, NULL, NULL);
-	err = _sysio_namei(_sysio_cwd, __filename, 0, &intent, &pno);
-	if (err)
-		goto out;
-	/*
-	 * Leverage the INT_GETATTR intent above. We are counting
-	 * on the FS driver to either make sure the attributes cached in
-	 * the inode are always correct or refresh them in the lookup, above.
-	 */
-	ino = pno->p_base->pb_ino;
+	struct intnl_stat *buf;
+	int	err;
 #if _LARGEFILE64_SOURCE
-	convstat(&ino->i_stbuf, __stat_buf);
-#else
-	(void )memcpy(__stat_buf, &ino->i_stbuf, sizeof(struct intnl_stat));
+	struct stat64 st64;
 #endif
-	P_RELE(pno);
-out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
+
+#if _LARGEFILE64_SOURCE
+	buf = &st64;
+#else
+	buf = __stat_buf;
+#endif
+	err = _sysio_xstatnd(__ver, __filename, buf, 0);
+#if _LARGEFILE64_SOURCE
+	if (!err)
+		convstat(buf, __stat_buf);
+#endif
+	return err;
 }
 
 #ifdef REDSTORM
@@ -228,36 +327,23 @@ PREPEND(__, SYSIO_INTERFACE_NAME(lxstat))(int __ver,
 					  const char *__filename, 
 					  struct stat *__stat_buf)
 {
-	struct intent intent;
-	int     err;
-	struct pnode *pno;
-	struct inode *ino;
-	SYSIO_INTERFACE_DISPLAY_BLOCK;
-
-	SYSIO_INTERFACE_ENTER;
-	if (__ver != _STAT_VER) {
-		err = -ENOSYS;
-		goto out;
-	}
-
-	INTENT_INIT(&intent, INT_GETATTR, NULL, NULL);
-	err = _sysio_namei(_sysio_cwd, __filename, ND_NOFOLLOW, &intent, &pno);
-	if (err)
-		goto out;
-	/*
-	 * Leverage the INT_GETATTR intent above. We are counting
-	 * on the FS driver to either make sure the attributes cached in
-	 * the inode are always correct or refresh them in the lookup, above.
-	 */
-	ino = pno->p_base->pb_ino;
+	struct intnl_stat *buf;
+	int	err;
 #if _LARGEFILE64_SOURCE
-	convstat(&ino->i_stbuf, __stat_buf);
-#else
-	(void )memcpy(__stat_buf, &ino->i_stbuf, sizeof(struct intnl_stat));
+	struct stat64 st64;
 #endif
-	P_RELE(pno);
-out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
+
+#if _LARGEFILE64_SOURCE
+	buf = &st64;
+#else
+	buf = __stat_buf;
+#endif
+	err = _sysio_xstatnd(__ver, __filename, buf, ND_NOFOLLOW);
+#if _LARGEFILE64_SOURCE
+	if (!err)
+		convstat(buf, __stat_buf);
+#endif
+	return err;
 }
 
 #ifdef REDSTORM

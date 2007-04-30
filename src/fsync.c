@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2003 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -58,12 +58,12 @@ SYSIO_INTERFACE_NAME(fsync)(int fd)
 	int	err;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(fsync, fd);
 	fil = _sysio_fd_find(fd);
-	if (!(fil && fil->f_ino))
-		SYSIO_INTERFACE_RETURN(-1, -EBADF);
-	err = (*fil->f_ino->i_ops.inop_sync)(fil->f_ino);
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
+	if (!(fil && fil->f_pno))
+		SYSIO_INTERFACE_RETURN(-1, -EBADF, fsync, 0);
+	err = PNOP_SYNC(fil->f_pno);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fsync, 0);
 }
 
 int
@@ -73,10 +73,10 @@ SYSIO_INTERFACE_NAME(fdatasync)(int fd)
 	int	err;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(fdatasync, fd);
 	fil = _sysio_fd_find(fd);
-	if (!(fil && fil->f_ino))
-		SYSIO_INTERFACE_RETURN(-1, -EBADF);
-	err = (*fil->f_ino->i_ops.inop_datasync)(fil->f_ino);
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
+	if (!(fil && fil->f_pno))
+		SYSIO_INTERFACE_RETURN(-1, -EBADF, fdatasync, 0);
+	err = PNOP_DATASYNC(fil->f_pno);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fdatasync, 0);
 }

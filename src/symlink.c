@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2006 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -62,7 +62,7 @@ SYSIO_INTERFACE_NAME(symlink)(const char *oldpath, const char *newpath)
 	struct pnode *pno;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(symlink, oldpath, newpath);
 	INTENT_INIT(&intent, INT_CREAT, NULL, NULL);
 	err =
 	    _sysio_namei(_sysio_cwd,
@@ -80,17 +80,11 @@ SYSIO_INTERFACE_NAME(symlink)(const char *oldpath, const char *newpath)
 	if (err)
 		goto error;
 
-	/*
-	 * Use the parent node operations to request the task in case the
-	 * driver is implemented using differentiated inode operations based
-	 * on file type, such as incore does.
-	 */
-	err =
-	    (*pno->p_parent->p_base->pb_ino->i_ops.inop_symlink)(pno, oldpath);
+	err = PNOP_SYMLINK(pno, oldpath);
 error:
 	P_RELE(pno);
 out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, symlink, 0);
 }
 
 #ifdef REDSTORM

@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2004 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -166,13 +166,8 @@ _sysio_do_mount(struct filesys *fs,
 		goto error;
 	}
 	/*
-	 * It may have been a while since the root inode was validated;
-	 * better validate again.  And it better be a directory!
+	 * It better be a directory!
 	 */
-	err = _sysio_p_validate(mnt->mnt_root, NULL, NULL);
-	if (err)
-		goto error;
-
 	if (!S_ISDIR(mnt->mnt_root->p_base->pb_ino->i_stbuf.st_mode)) {
 		err = -ENOTDIR;
 		goto error;
@@ -198,7 +193,7 @@ _sysio_do_mount(struct filesys *fs,
 error:
 	if (mnt->mnt_root) {
 		P_RELE(mnt->mnt_root);
-		_sysio_p_prune(mnt->mnt_root);
+		_sysio_p_gone(mnt->mnt_root);
 	}
 	free(mnt);
 	return err;
@@ -211,6 +206,7 @@ int
 _sysio_do_unmount(struct mount *mnt)
 {
 	struct pnode *root;
+	struct pnode_base *rootpb;
 	struct filesys *fs;
 
 	root = mnt->mnt_root;
@@ -241,7 +237,10 @@ _sysio_do_unmount(struct mount *mnt)
 	 */
 	P_RELE(root);
 	root->p_cover = NULL;
+	rootpb = root->p_base;
 	_sysio_p_gone(root);
+	if (!(rootpb->pb_aliases.lh_first || rootpb->pb_children.lh_first))
+		_sysio_pb_gone(rootpb);
 	/*
 	 * Release mount record resource.
 	 */
@@ -351,7 +350,10 @@ SYSIO_INTERFACE_NAME(mount)(const char *source,
 	int	err;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(mount,
+			      source, target,
+			      filesystemtype,
+			      mountflags);
 	err =
 	    _sysio_mount(_sysio_cwd,
 			 source,
@@ -359,7 +361,7 @@ SYSIO_INTERFACE_NAME(mount)(const char *source,
 			 filesystemtype,
 			 mountflags,
 			 data);
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, mount, 0);
 }
 
 int
@@ -367,16 +369,22 @@ SYSIO_INTERFACE_NAME(umount)(const char *target)
 {
 	int	err;
 	struct pnode *pno;
+	struct mount *mnt;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(umount, target);
 	/*
 	 * Look up the target path node.
 	 */
 	err = _sysio_namei(_sysio_cwd, target, 0, NULL, &pno);
 	if (err)
 		goto out;
+	mnt = pno->p_mount;
+	if (!err && mnt->mnt_root != pno)
+		err = -EINVAL;
 	P_RELE(pno);				/* was ref'd */
+	if (err)
+		goto out;
 
 	/*
 	 * Do the deed.
@@ -387,11 +395,10 @@ SYSIO_INTERFACE_NAME(umount)(const char *target)
 		goto error;
 	}
 #endif
-	assert(pno->p_mount);
-	err = _sysio_do_unmount(pno->p_mount);
+	err = _sysio_do_unmount(mnt);
 
 out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, umount, 0);
 }
 
 /*
@@ -416,23 +423,9 @@ _sysio_unmount_all()
 		 */
 		if (!_sysio_p_prune(pno))
 			continue;
-#ifdef notdef
-		/*
-		 * Need a ref but only if this is not the root of a
-		 * disconnected graph. If it is, then it is covered by itself
-		 * and, so, already referenced.
-		 */
-		if (pno->p_cover != pno)
-			P_REF(pno);
-#endif
 		err = _sysio_do_unmount(mnt);
-		if (err) {
-#ifdef notdef
-			if (pno->p_cover != pno)
-				P_RELE(pno);
-#endif
+		if (err)
 			break;
-		}
 		if (pno == _sysio_root)
 			_sysio_root = NULL;
 	}
@@ -642,9 +635,8 @@ _sysio_automount(struct pnode *mntpno)
 {
 	int	err;
 	struct inode *ino;
-	struct iovec iovec;
-	struct ioctx iocontext;
-	struct intnl_xtvec xtvec;
+	char	*buf;
+	struct ioctx *ioctx;
 	ssize_t	cc;
 	char	*fstype, *source, *opts;
 	unsigned flags;
@@ -668,42 +660,27 @@ _sysio_automount(struct pnode *mntpno)
 		 */
 		return -EINVAL;
 	}
-	iovec.iov_base = malloc(ino->i_stbuf.st_size + 1);
-	if (!iovec.iov_base)
+	buf = malloc(ino->i_stbuf.st_size + 1);
+	if (!buf)
 		return -ENOMEM;
-	iovec.iov_len = ino->i_stbuf.st_size;
 	err = _sysio_open(mntpno, O_RDONLY, 0);
 	if (err)
 		goto out;
-	xtvec.xtv_off = 0;
-	xtvec.xtv_len = ino->i_stbuf.st_size;
-	IOCTX_INIT(&iocontext,
-		   1,
-		   0,
-		   ino,
-		   &iovec, 1,
-		   &xtvec, 1);
-	_sysio_ioctx_enter(&iocontext);
-	err = (*ino->i_ops.inop_read)(ino, &iocontext);
-	if (err) {
-		_sysio_ioctx_complete(&iocontext);
-		(void )(*ino->i_ops.inop_close)(ino);
-		goto out;
+	err = _sysio_p_aread(mntpno, 0, buf, ino->i_stbuf.st_size, &ioctx);
+	if (!err) {
+		cc = _sysio_ioctx_wait(ioctx);
+		if (cc < 0)
+			err = (int )cc;
 	}
-	cc = _sysio_ioctx_wait(&iocontext);
-	err = (*ino->i_ops.inop_close)(ino);
+	(void )PNOP_CLOSE(mntpno);
 	if (err)
 		goto out;
-	if (cc < 0) {
-		err = (int )cc;
-		goto out;
-	}
-	((char *)iovec.iov_base)[cc] = '\0';
+	buf[cc] = '\0';					/* NUL terminate */
 
 	/*
 	 * Parse.
 	 */
-	err = parse_automount_spec(iovec.iov_base, &fstype, &source, &opts);
+	err = parse_automount_spec(buf, &fstype, &source, &opts);
 	if (err)
 		goto out;
 	flags = 0;
@@ -733,8 +710,8 @@ _sysio_automount(struct pnode *mntpno)
 		P_RELE(mntpno->p_parent);
 
 out:
-	if (iovec.iov_base)
-		free(iovec.iov_base);
+	if (buf)
+		free(buf);
 	return err;
 }
 #endif

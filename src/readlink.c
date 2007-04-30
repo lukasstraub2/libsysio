@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2004 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -62,24 +62,23 @@ SYSIO_INTERFACE_NAME(readlink)(const char *path, char *buf, size_t bufsiz)
 	struct intent intent;
 	int	err;
 	struct pnode *pno;
-	struct inode *ino;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(readlink, path, bufsiz);
 	INTENT_INIT(&intent, INT_GETATTR, NULL, NULL);
 	err = _sysio_namei(_sysio_cwd, path, ND_NOFOLLOW, &intent, &pno);
 	if (err)
 		goto out;
-	ino = pno->p_base->pb_ino;
-	if (!S_ISLNK(ino->i_stbuf.st_mode)) {
+	if (!S_ISLNK(pno->p_base->pb_ino->i_stbuf.st_mode)) {
 		err = -EINVAL;
 		goto error;
 	}
-	err = (*ino->i_ops.inop_readlink)(pno, buf, bufsiz);
+	err = PNOP_READLINK(pno, buf, bufsiz);
 error:
 	P_RELE(pno);
 out:
-	SYSIO_INTERFACE_RETURN(err < 0 ? -1 : err, err >= 0 ? 0 : err);
+	SYSIO_INTERFACE_RETURN(err < 0 ? -1 : err, err >= 0 ? 0 : err,
+			       readlink, buf);
 }
 
 #ifdef REDSTORM

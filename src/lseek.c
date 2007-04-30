@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2005 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -82,10 +82,7 @@ _sysio_lseek_prepare(struct file *fil,
 			 * in the inode record for this. Give the
 			 * driver a chance to refresh them.
 			 */
-			err =
-			    (*fil->f_ino->i_ops.inop_getattr)(NULL,
-							      fil->f_ino,
-							      &stbuf);
+			err = PNOP_GETATTR(fil->f_pno, &stbuf);
 			if (err)
 				return err;
 	
@@ -114,7 +111,7 @@ _sysio_lseek(struct file *fil,
 	pos = _sysio_lseek_prepare(fil, offset, whence, max);
 	if (pos < 0)
 		return pos;
-	pos = (fil->f_ino->i_ops.inop_pos)(fil->f_ino, pos);
+	pos = PNOP_POS(fil->f_pno, pos);
 	if (pos < 0)
 		return pos;
 	fil->f_pos = pos;
@@ -131,13 +128,14 @@ SYSIO_INTERFACE_NAME(lseek64)(int fd, off64_t offset, int whence)
 	off64_t	off;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(lseek64, fd, offset, whence);
 	fil = _sysio_fd_find(fd);
 	if (!fil)
-		SYSIO_INTERFACE_RETURN((off64_t )-1, -EBADF);
+		SYSIO_INTERFACE_RETURN((off64_t )-1, -EBADF, lseek64, 0);
 	off = _sysio_lseek(fil, offset, whence, _SEEK_MAX(fil));
 	SYSIO_INTERFACE_RETURN(off < 0 ? (off64_t )-1 : off,
-			       off < 0 ? (int )off : 0);
+			       off < 0 ? (int )off : 0,
+			       lseek64, 0);
 
 }
 #ifdef __GLIBC__
@@ -162,16 +160,16 @@ SYSIO_INTERFACE_NAME(lseek)(int fd, off_t offset, int whence)
 	off_t	rtn;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(lseek, fd, offset, whence);
 	fil = _sysio_fd_find(fd);
 	if (!fil)
-		SYSIO_INTERFACE_RETURN((off_t )-1, -EBADF);
+		SYSIO_INTERFACE_RETURN((off_t )-1, -EBADF, lseek, 0);
 	off = _sysio_lseek(fil, offset, whence, LONG_MAX);
 	if (off < 0)
-		SYSIO_INTERFACE_RETURN((off_t )-1, (int )off);
+		SYSIO_INTERFACE_RETURN((off_t )-1, (int )off, lseek, 0);
 	rtn = (off_t )off;
 	assert(rtn == off);
-	SYSIO_INTERFACE_RETURN(rtn, 0);
+	SYSIO_INTERFACE_RETURN(rtn, 0, lseek, 0);
 }
 
 #ifdef __GLIBC__
@@ -184,10 +182,10 @@ sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(lseek),
 #undef llseek
 int
 SYSIO_INTERFACE_NAME(llseek)(unsigned int fd __IS_UNUSED,
-       unsigned long offset_high __IS_UNUSED,
-       unsigned long offset_low __IS_UNUSED,
-       loff_t *result __IS_UNUSED,
-       unsigned int whence __IS_UNUSED)
+			     unsigned long offset_high __IS_UNUSED,
+			     unsigned long offset_low __IS_UNUSED,
+			     loff_t *result __IS_UNUSED,
+			     unsigned int whence __IS_UNUSED)
 {
 	struct file *fil;
 	loff_t	off;
@@ -196,17 +194,21 @@ SYSIO_INTERFACE_NAME(llseek)(unsigned int fd __IS_UNUSED,
 	/*
 	 * This is just plain goofy.
 	 */
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(llseek,
+			      fd,
+			      offset_high, offset_low,
+			      result,
+			      whence);
 	fil = _sysio_fd_find(fd);
 	if (!fil)
-		SYSIO_INTERFACE_RETURN(-1, -EBADF);
+		SYSIO_INTERFACE_RETURN(-1, -EBADF, llseek, NULL);
 #if !_LARGEFILE64_SOURCE
 	if (offset_high) {
 		/*
 		 * We are using 32-bit internals. This just isn't
 		 * going to work.
 		 */
-		SYSIO_INTERFACE_RETURN(-1, -EOVERFLOW);
+		SYSIO_INTERFACE_RETURN(-1, -EOVERFLOW, llseek, NULL);
 	}
 #else
 	off = offset_high;
@@ -215,9 +217,9 @@ SYSIO_INTERFACE_NAME(llseek)(unsigned int fd __IS_UNUSED,
 #endif
 	off = _sysio_lseek(fil, off, whence, _SEEK_MAX(fil));
 	if (off < 0)
-		SYSIO_INTERFACE_RETURN((off_t )-1, (int )off);
+		SYSIO_INTERFACE_RETURN((off_t )-1, (int )off, llseek, NULL);
 	*result = off;
-	SYSIO_INTERFACE_RETURN(0, 0);
+	SYSIO_INTERFACE_RETURN(0, 0, llseek, result);
 }
 
 #undef __llseek

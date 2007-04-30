@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2003 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -36,7 +36,7 @@
  * Lee Ward
  * Sandia National Laboratories, New Mexico
  * P.O. Box 5800
- * Albuquerque, NM 87185-1110
+ * Albuquerque, NM 87185-1319
  *
  * lee@sandia.gov
  */
@@ -55,7 +55,7 @@
 #include "sysio-symbols.h"
 
 static int
-_do_chown(struct pnode *pno, struct inode *ino, uid_t owner, gid_t group)
+_do_chown(struct pnode *pno, uid_t owner, gid_t group)
 {
 	int	err;
 	struct intnl_stat stbuf;
@@ -71,7 +71,7 @@ _do_chown(struct pnode *pno, struct inode *ino, uid_t owner, gid_t group)
 		stbuf.st_gid = group;
 		mask |= SETATTR_GID;
 	}
-	err = _sysio_setattr(pno, ino, mask, &stbuf);
+	err = _sysio_p_setattr(pno, mask, &stbuf);
 	return err;
 }
 
@@ -82,15 +82,15 @@ SYSIO_INTERFACE_NAME(chown)(const char *path, uid_t owner, gid_t group)
 	struct pnode *pno;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(chown, path, owner, group);
 	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
 	if (err)
 		goto out;
 
-	err = _do_chown(pno, pno->p_base->pb_ino, owner, group);
+	err = _do_chown(pno, owner, group);
 	P_RELE(pno);
 out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, chown, 0);
 }
 
 #ifdef REDSTORM
@@ -106,7 +106,7 @@ SYSIO_INTERFACE_NAME(fchown)(int fd, uid_t owner, gid_t group)
 	struct file *fil;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(fchown, fd, owner, group);
 	err = 0;
 	fil = _sysio_fd_find(fd);
 	if (!fil) {
@@ -114,9 +114,9 @@ SYSIO_INTERFACE_NAME(fchown)(int fd, uid_t owner, gid_t group)
 		goto out;
 	}
 
-	err = _do_chown(NULL, fil->f_ino, owner, group);
+	err = _do_chown(fil->f_pno, owner, group);
 out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fchown, 0);
 }
 
 #ifdef REDSTORM

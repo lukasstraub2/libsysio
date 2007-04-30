@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2004 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -70,14 +70,14 @@ filldirents(struct file *fil,
 	_SYSIO_OFF_T opos;
 	ssize_t	cc;
 
-	if (!S_ISDIR(fil->f_ino->i_stbuf.st_mode))
+	if (!(fil && fil->f_pno->p_base->pb_ino))
+		return -EBADF;
+	if (!S_ISDIR(fil->f_pno->p_base->pb_ino->i_stbuf.st_mode))
 		return -ENOTDIR;
 
 	opos = fil->f_pos;
 	cc =
-	    (*fil->f_ino->i_ops.inop_filldirentries)(fil->f_ino,
-						     &fil->f_pos,
-						     buf, nbytes);
+	    PNOP_FILLDIRENTRIES(fil->f_pno, &fil->f_pos, buf, nbytes);
 	if (cc < 0)
 		return cc;
 	*basep = opos;
@@ -95,15 +95,13 @@ PREPEND(_, SYSIO_INTERFACE_NAME(getdirentries64))(int fd,
 	ssize_t	cc;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(getdirentries64, fd, buf, nbytes, basep);
 
 	fil = _sysio_fd_find(fd);
-	if (!(fil && fil->f_ino)) {
-		SYSIO_INTERFACE_RETURN(-1, -EBADF);
-	}
-
 	cc = filldirents(fil, buf, nbytes, basep);
-	SYSIO_INTERFACE_RETURN(cc < 0 ? -1 : cc, cc < 0 ? (int )cc : 0);
+	SYSIO_INTERFACE_RETURN(cc < 0 ? -1 : cc,
+			       cc < 0 ? (int )cc : 0,
+			       getdirentries64, buf, basep);
 }
 
 #if _LARGEFILE64_SOURCE
@@ -166,13 +164,9 @@ SYSIO_INTERFACE_NAME(getdirentries)(int fd,
 	char	*cp;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(getdirentries, fd, buf, nbytes, basep);
 
 	fil = _sysio_fd_find(fd);
-	if (!(fil && fil->f_ino)) {
-		SYSIO_INTERFACE_RETURN(-1, -EBADF);
-	}
-
 	count = cc = filldirents(fil, buf, nbytes, &b);
 	d64p = (void *)buf;
 	dp = (void *)buf;
@@ -230,10 +224,10 @@ SYSIO_INTERFACE_NAME(getdirentries)(int fd,
 	}
 
 	if (cc < 0)
-		SYSIO_INTERFACE_RETURN(-1, cc);
+		SYSIO_INTERFACE_RETURN(-1, cc, getdirentries, buf, basep);
 	cc = (char *)dp - buf;
 	*basep = b;
-	SYSIO_INTERFACE_RETURN(cc, 0);
+	SYSIO_INTERFACE_RETURN(cc, 0, getdirentries, buf, basep);
 }
 #else /* !defined(DIRENT64_IS_NATURAL) */
 sysio_sym_strong_alias(PREPEND(_, SYSIO_INTERFACE_NAME(getdirentries64),

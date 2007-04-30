@@ -63,13 +63,13 @@ SYSIO_INTERFACE_NAME(iodone)(void *ioid)
 	int rc;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(iodone, ioid);
 	ioctx = _sysio_ioctx_find(ioid);
 	if (!ioctx)
-		SYSIO_INTERFACE_RETURN(-1, -EINVAL);
+		SYSIO_INTERFACE_RETURN(-1, -EINVAL, iodone, 0);
 
 	rc = _sysio_ioctx_done(ioctx);
-	SYSIO_INTERFACE_RETURN(rc < 0 ? -1 : rc, rc < 0 ? rc : 0);
+	SYSIO_INTERFACE_RETURN(rc < 0 ? -1 : rc, rc < 0 ? rc : 0, iodone, 0);
 }
 
 /*
@@ -85,11 +85,12 @@ SYSIO_INTERFACE_NAME(iowait)(void *ioid)
 	ssize_t	cc;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(iowait, ioid);
 	ioctx = _sysio_ioctx_find(ioid);
 	if (!ioctx)
-		SYSIO_INTERFACE_RETURN(-1, -EINVAL);
+		SYSIO_INTERFACE_RETURN(-1, -EINVAL, iowait, 0);
 
 	cc = _sysio_ioctx_wait(ioctx);
-	SYSIO_INTERFACE_RETURN(cc < 0 ? -1 : cc, cc < 0 ? (int )cc : 0);
+	SYSIO_INTERFACE_RETURN(cc < 0 ? -1 : cc, cc < 0 ? (int )cc : 0,
+			       iowait, 0);
 }

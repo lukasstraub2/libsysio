@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2006 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -36,7 +36,7 @@
  * Lee Ward
  * Sandia National Laboratories, New Mexico
  * P.O. Box 5800
- * Albuquerque, NM 87185-1110
+ * Albuquerque, NM 87185-1319
  *
  * lee@sandia.gov
  */
@@ -91,7 +91,9 @@ struct trace_callback {
 	void	(*f)(const char *file,			/* callback function */
 		     const char *func,
 		     int line,
-		     void *data);
+		     void *data,
+		     int tag,
+		     va_list ap);
 	void	*data;					/* callback data */
 	void	(*destructor)(void *data);		/* data destructor */
 };
@@ -323,7 +325,9 @@ _sysio_register_trace(void *q,
 		      void (*f)(const char *file,
 				const char *func,
 				int line,
-				void *data),
+				void *data,
+				int tag,
+				va_list ap),
 		      void *data,
 		      void (*destructor)(void *data))
 {
@@ -360,35 +364,46 @@ void
 _sysio_run_trace_q(void *q,
 		   const char *file,
 		   const char *func,
-		   int line)
+		   int line,
+		   int tag,
+		   ...)
 {
+	va_list ap, aq;
 	struct trace_callback *tcb;
 
+	va_start(ap, tag);
 	tcb = ((struct trace_q *)q)->tqh_first;
 	while (tcb) {
-		(*tcb->f)(file, func, line, tcb->data);
+		va_copy(aq, ap);
+		(*tcb->f)(file, func, line, tcb->data, tag, ap);
+		va_end(aq);
 		tcb = tcb->links.tqe_next;
 	}
+	va_end(ap);
 }
 
 static void
 _sysio_trace_entry(const char *file __IS_UNUSED,
 		   const char *func,
 		   int line __IS_UNUSED,
-		   void *data __IS_UNUSED)
+		   void *data __IS_UNUSED,
+		   tracing_tag tag,
+		   va_list ap __IS_UNUSED)
 {
 
-	_sysio_cprintf("+ENTER+ %s\n", func);
+	_sysio_cprintf("+ENTER+ %s (%d)\n", func, tag);
 }
 
 static void
 _sysio_trace_exit(const char *file __IS_UNUSED,
 		  const char *func,
 		  int line __IS_UNUSED,
-		  void *data __IS_UNUSED)
+		  void *data __IS_UNUSED,
+		  tracing_tag tag,
+		  va_list ap __IS_UNUSED)
 {
 
-	_sysio_cprintf("+EXIT+ %s\n", func);
+	_sysio_cprintf("+EXIT+ %s (%d)\n", func, tag);
 }
 #endif /* defined(SYSIO_TRACING) */
 
@@ -549,7 +564,6 @@ do_creat(char *args)
 		CREATE_FILE	= 4
 	} op;
 	int	intent_mode;
-	struct inode *ino;
 	int	i;
   
 	len = strlen(args);
@@ -641,41 +655,31 @@ do_creat(char *args)
 		err = _sysio_open(pno, O_CREAT|O_EXCL, mode);
 		if (err)
 			break;
-		ino = pno->p_base->pb_ino;
 		if (v[6].ovi_value) {
-			struct iovec iovec;
-			struct intnl_xtvec xtvec;
-			struct ioctx io_context;
+			size_t	count;
+			struct ioctx *ioctx;
 
 			/*
 			 * Deposit optional file content.
 			 */
-			iovec.iov_base = v[6].ovi_value;
-			iovec.iov_len = strlen(v[6].ovi_value);
-			xtvec.xtv_off = 0;
-			xtvec.xtv_len = iovec.iov_len;
-			IOCTX_INIT(&io_context,
-				   1,
-				   1,
-				   ino,
-				   &iovec, 1,
-				   &xtvec, 1);
-			_sysio_ioctx_enter(&io_context);
+			count = strlen(v[6].ovi_value);
 			err =
-			    (*ino->i_ops.inop_write)(pno->p_base->pb_ino,
-						     &io_context);
+			    _sysio_p_awrite(pno,
+					    0,
+					    v[6].ovi_value,
+					    count,
+					    &ioctx);
 			if (!err) {
 				ssize_t	cc;
 
-				cc = _sysio_ioctx_wait(&io_context);
+				cc = _sysio_ioctx_wait(ioctx);
 				if (cc < 0)
 					err = cc;
-				else if ((size_t )cc != iovec.iov_len)
+				else if ((size_t )cc != count)
 					err = -EIO;		/* huh? */
-			} else
-				_sysio_ioctx_complete(&io_context);
+			}
 		}
-		i = (*ino->i_ops.inop_close)(ino);
+		i = PNOP_CLOSE(pno);
 		if (!err)
 			err = i;
 		break;
@@ -823,7 +827,7 @@ do_chmd(char *args)
 	err = _sysio_namei(dir, v[0].ovi_value, ND_NOPERMCHECK, NULL, &pno);
 	if (err)
 		return err;
-	err = _sysio_setattr(pno, pno->p_base->pb_ino, SETATTR_MODE, &stbuf);
+	err = _sysio_p_setattr(pno, SETATTR_MODE, &stbuf);
 	P_RELE(pno);
 
 	return err;
@@ -875,7 +879,7 @@ do_open(char *args)
 		err = _sysio_open(pno, m, 0);
 		if (err)
 			break;
-		fil = _sysio_fnew(pno->p_base->pb_ino, m);
+		fil = _sysio_fnew(pno, m);
 		if (!fil) {
 			err = -ENOMEM;
 			break;

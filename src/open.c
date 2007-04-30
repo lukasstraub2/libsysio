@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2006 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -77,7 +77,6 @@ _sysio_open(struct pnode *pno, int flags, mode_t mode)
 	int	ro;
 	int	w;
 	int	err;
-	struct inode *ino;
 
 	ro = IS_RDONLY(pno);
 	w = flags & (O_WRONLY|O_RDWR);
@@ -89,35 +88,29 @@ _sysio_open(struct pnode *pno, int flags, mode_t mode)
 	}
 	if (w && ro)
 		return -EROFS;
-	ino = pno->p_base->pb_ino;
-	if ((flags & O_CREAT) && !ino) {
-		struct pnode *parent;
-
+	if ((flags & O_CREAT) && !pno->p_base->pb_ino) {
 		/*
 		 * Must create it.
 		 */
 		if (ro)
 			return -EROFS;
-		parent = pno->p_parent;
-		err = _sysio_p_validate(parent, NULL, NULL);
-		if (!err) {
-			ino = parent->p_base->pb_ino;
-			assert(ino);
-			err = (*ino->i_ops.inop_open)(pno, flags, mode);
-		}
+		err = _sysio_p_validate(pno->p_parent, NULL, NULL);
+		if (!err)
+			err = PNOP_OPEN(pno, flags, mode);
 	} else if ((flags & (O_CREAT|O_EXCL)) == (O_CREAT|O_EXCL))
 		err = -EEXIST;
-	else if (!ino)
+	else if (!pno->p_base->pb_ino)
 		err = _sysio_p_validate(pno, NULL, NULL);
 #ifdef O_NOFOLLOW
-	else if (flags & O_NOFOLLOW && S_ISLNK(ino->i_stbuf.st_mode))
+	else if (flags & O_NOFOLLOW &&
+		 S_ISLNK(pno->p_base->pb_ino->i_stbuf.st_mode))
 		err = -ELOOP;
 #endif
 	else {
 		/*
 		 * Simple open of pre-existing file.
 		 */
-		err = (*ino->i_ops.inop_open)(pno, flags, mode);
+		err = PNOP_OPEN(pno, flags, mode);
 	}
 
 	return err;
@@ -136,7 +129,6 @@ SYSIO_INTERFACE_NAME(open)(const char *path, int flags, ...)
 	struct file *fil;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
 	/*
 	 * Get mode argument and determine parameters for namei
 	 */
@@ -169,6 +161,7 @@ SYSIO_INTERFACE_NAME(open)(const char *path, int flags, ...)
 	if (flags & O_NOFOLLOW)
 		ndflags |= ND_NOFOLLOW;
 #endif
+	SYSIO_INTERFACE_ENTER(open, path, flags, mode);
 
 	/*
 	 * Find the file.
@@ -188,7 +181,7 @@ SYSIO_INTERFACE_NAME(open)(const char *path, int flags, ...)
 	/*
 	 * Get a file descriptor.
 	 */
-	fil = _sysio_fnew(pno->p_base->pb_ino, flags);
+	fil = _sysio_fnew(pno, flags);
 	if (!fil) {
 		rtn = -ENOMEM;
 		goto error;
@@ -199,14 +192,14 @@ SYSIO_INTERFACE_NAME(open)(const char *path, int flags, ...)
 
 	P_RELE(pno);
 
-	SYSIO_INTERFACE_RETURN(rtn, 0);
+	SYSIO_INTERFACE_RETURN(rtn, 0, open, 0);
 
 error:
 	if (fil)
 		F_RELE(fil);
 	if (pno)
 		P_RELE(pno);
-	SYSIO_INTERFACE_RETURN(-1, rtn);
+	SYSIO_INTERFACE_RETURN(-1, rtn, open, 0);
 }
 
 #ifdef __GLIBC__
@@ -238,9 +231,9 @@ SYSIO_INTERFACE_NAME(close)(int fd)
 	int	err;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(close, fd);
 	err = _sysio_fd_close(fd);
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, close, 0);
 }
 
 #ifdef __GLIBC__

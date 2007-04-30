@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2003 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -61,7 +61,7 @@ SYSIO_INTERFACE_NAME(ioctl)(int fd, unsigned long request, ...)
 	va_list	ap;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(ioctl, fd, request);
 	err = 0;
 	fil = _sysio_fd_find(fd);
 	if (!fil) {
@@ -70,11 +70,11 @@ SYSIO_INTERFACE_NAME(ioctl)(int fd, unsigned long request, ...)
 	}
 
 	va_start(ap, request);
-	err = fil->f_ino->i_ops.inop_ioctl(fil->f_ino, request, ap);
+	err = PNOP_IOCTL(fil->f_pno, request, ap);
 	va_end(ap);
 
 out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, ioctl, request);
 }
 
 

@@ -62,7 +62,7 @@
  * Truncate file, given path (alias) or index node.
  */
 static int
-do_truncate(struct pnode *pno, struct inode *ino, _SYSIO_OFF_T length)
+do_truncate(struct pnode *pno, _SYSIO_OFF_T length)
 {
 	struct intnl_stat stbuf;
 	unsigned mask;
@@ -70,19 +70,17 @@ do_truncate(struct pnode *pno, struct inode *ino, _SYSIO_OFF_T length)
 	if (length < 0)
 		return -EINVAL;
 
-	if (!ino && pno->p_base->pb_ino)
-		ino = pno->p_base->pb_ino;
-	if (!ino)
-		return -EBADF;
-	if (S_ISDIR(ino->i_stbuf.st_mode))		/* for others too? */
+	if (S_ISDIR(pno->p_base->pb_ino->i_stbuf.st_mode)) {
+		/* for others too? */
 		return -EISDIR;
-	if (!S_ISREG(ino->i_stbuf.st_mode))
+	}
+	if (!S_ISREG(pno->p_base->pb_ino->i_stbuf.st_mode))
 		return -EINVAL;
 
 	(void )memset(&stbuf, 0, sizeof(stbuf));
 	stbuf.st_size = length;
 	mask = SETATTR_LEN;
-	return _sysio_setattr(pno, ino, mask, &stbuf);
+	return _sysio_p_setattr(pno, mask, &stbuf);
 }
 
 static int
@@ -93,15 +91,15 @@ PREPEND(_, SYSIO_INTERFACE_NAME(truncate))(const char *path,
 	struct pnode *pno;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(truncate, path, length);
 	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
 	if (err)
 		goto out;
-	err = do_truncate(pno, pno->p_base->pb_ino, length);
+	err = do_truncate(pno, length);
 	P_RELE(pno);
 
 out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, truncate, 0);
 }
 
 #if _LARGEFILE64_SOURCE
@@ -129,20 +127,16 @@ PREPEND(_, SYSIO_INTERFACE_NAME(ftruncate))(int fd, _SYSIO_OFF_T length)
 	struct file *fil;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(ftruncate, fd, length);
 	err = 0;
 	fil = _sysio_fd_find(fd);
-	if (!fil) {
+	if (!(fil && F_CHKRW(fil, 'w'))) {
 		err = -EBADF;
 		goto out;
 	}
-	if (!F_CHKRW(fil, 'w')) {
-		err = -EBADF;
-		goto out;
-	}
-	err = do_truncate(NULL, fil->f_ino, length);
+	err = do_truncate(fil->f_pno, length);
 out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, ftruncate, 0);
 }
 
 #if _LARGEFILE64_SOURCE

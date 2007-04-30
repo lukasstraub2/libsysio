@@ -161,7 +161,7 @@ AC_ARG_WITH(sockets,
   AC_HELP_STRING([--with-sockets],
     [build sockets interface driver (EXPERIMENTAL)]),
   [	case "${withval}" in
-	 yes) ;;
+	 yes) AC_MSG_ERROR(the sockets driver is broken right now);;
 	 no) ;;
 	 *) AC_MSG_ERROR(bad value ${withval} for --with-sockets) ;;
 	esac],

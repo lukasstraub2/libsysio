@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2003 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -61,15 +61,15 @@ SYSIO_INTERFACE_NAME(statvfs64)(const char *path, struct statvfs64 *buf)
 	struct pnode *pno;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(statvfs64, path);
 	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
 	if (err)
 		goto out;
 
-	err = pno->p_base->pb_ino->i_ops.inop_statvfs(pno, NULL, buf);
+	err = PNOP_STATVFS(pno, buf);
 	P_RELE(pno);
 out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, statvfs64, buf);
 }
 
 #ifdef REDSTORM
@@ -85,7 +85,7 @@ SYSIO_INTERFACE_NAME(fstatvfs64)(int fd, struct statvfs64 *buf)
 	struct file *filp;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(fstatvfs64, fd, buf);
 	err = 0;
 	filp = _sysio_fd_find(fd);
 	if (!filp) {
@@ -93,9 +93,9 @@ SYSIO_INTERFACE_NAME(fstatvfs64)(int fd, struct statvfs64 *buf)
 		goto out;
 	}
 
-	err = filp->f_ino->i_ops.inop_statvfs(NULL, filp->f_ino, buf);
+	err = PNOP_STATVFS(filp->f_pno, buf);
 out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fstatvfs64, buf);
 }
 
 #ifdef REDSTORM

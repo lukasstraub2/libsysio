@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2004 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -101,7 +101,7 @@ _sysio_ioctx_enter(struct ioctx *ioctx)
  * Allocate and initialize a new IO context.
  */
 struct ioctx *
-_sysio_ioctx_new(struct inode *ino,
+_sysio_ioctx_new(struct pnode *pno,
 		 int wr,
 		 const struct iovec *iov,
 		 size_t iovlen,
@@ -114,12 +114,12 @@ _sysio_ioctx_new(struct inode *ino,
 	if (!ioctx)
 		return NULL;
 
-	I_REF(ino);
+	P_REF(pno);
 
 	IOCTX_INIT(ioctx,
 		   0,
 		   wr,
-		   ino,
+		   pno,
 		   iov, iovlen,
 		   xtv, xtvlen);
 
@@ -184,7 +184,7 @@ _sysio_ioctx_done(struct ioctx *ioctx)
 
 	if (ioctx->ioctx_done)
 		return 1;
-	if (!(*ioctx->ioctx_ino->i_ops.inop_iodone)(ioctx))
+	if (!PNOP_IODONE(ioctx->ioctx_pno, ioctx))
 		return 0;
 	ioctx->ioctx_done = 1;
 	return 1;
@@ -264,8 +264,6 @@ _sysio_ioctx_complete(struct ioctx *ioctx)
 
 	if (ioctx->ioctx_fast)
 		return;
-
-	I_RELE(ioctx->ioctx_ino);
-
+	P_RELE(ioctx->ioctx_pno);
 	free(ioctx);
 }

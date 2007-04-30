@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2003 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -77,9 +77,7 @@ _sysio_mknod(struct pnode *pno, mode_t mode, dev_t dev)
 
 	if (IS_RDONLY(pno))
 		return -EROFS;
-	return (*pno->p_parent->p_base->pb_ino->i_ops.inop_mknod)(pno,
-								  mode,
-								  dev);
+	return PNOP_MKNOD(pno, mode, dev);
 }
 
 int
@@ -93,7 +91,7 @@ PREPEND(__, SYSIO_INTERFACE_NAME(xmknod))(int __ver,
 	struct pnode *pno;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(xmknod, __ver, path, mode, dev);
 	if (__ver != _MKNOD_VER) {
 		err = -ENOSYS;
 		goto out;
@@ -113,7 +111,7 @@ PREPEND(__, SYSIO_INTERFACE_NAME(xmknod))(int __ver,
 error:
 	P_RELE(pno);
 out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, xmknod, 0);
 }
 
 #ifdef REDSTORM

@@ -76,6 +76,8 @@ _sysio_check_permission(struct pnode *pno, struct creds *crp, int amode)
 	int	ngids;
 	int	group_matched;
 
+	assert(pno);
+
 	/*
 	 * Check amode.
 	 */
@@ -256,12 +258,12 @@ SYSIO_INTERFACE_NAME(access)(const char *path, int amode)
 
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(access, path, amode);
 
 	INTENT_INIT(&intent, INT_GETATTR, NULL, NULL);
 	err = _sysio_namei(_sysio_cwd, path, 0, &intent, &pno);
 	if (err)
-		SYSIO_INTERFACE_RETURN(-1, err);
+		SYSIO_INTERFACE_RETURN(-1, err, access, 0);
 	err = _sysio_ldcreds(geteuid(), getegid(), &cr);
 	if (err < 0)
 		goto out;
@@ -269,7 +271,7 @@ SYSIO_INTERFACE_NAME(access)(const char *path, int amode)
 	    _sysio_check_permission(pno, &cr, amode);
 out:
 	P_RELE(pno);
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, access, 0);
 }
 
 #ifdef REDSTORM

@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2003 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -36,7 +36,7 @@
  * Lee Ward
  * Sandia National Laboratories, New Mexico
  * P.O. Box 5800
- * Albuquerque, NM 87185-1110
+ * Albuquerque, NM 87185-1319
  *
  * lee@sandia.gov
  */
@@ -55,7 +55,7 @@
 #include "sysio-symbols.h"
 
 static int
-do_chmod(struct pnode *pno, struct inode *ino, mode_t mode)
+do_chmod(struct pnode *pno, mode_t mode)
 {
 	int	err;
 	struct intnl_stat stbuf;
@@ -64,7 +64,7 @@ do_chmod(struct pnode *pno, struct inode *ino, mode_t mode)
 	(void )memset(&stbuf, 0, sizeof(struct intnl_stat));
 	stbuf.st_mode = mode & 07777;
 	mask = SETATTR_MODE;
-	err = _sysio_setattr(pno, ino, mask, &stbuf);
+	err = _sysio_p_setattr(pno, mask, &stbuf);
 	return err;
 }
 
@@ -75,14 +75,14 @@ SYSIO_INTERFACE_NAME(chmod)(const char *path, mode_t mode)
 	struct pnode *pno;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(chmod, path, mode);
 	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
 	if (err)
 		goto out;
-	err = do_chmod(pno, pno->p_base->pb_ino, mode);
+	err = do_chmod(pno, mode);
 	P_RELE(pno);
 out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, chmod, 0);
 }
 
 #ifdef REDSTORM
@@ -98,7 +98,7 @@ SYSIO_INTERFACE_NAME(fchmod)(int fd, mode_t mode)
 	struct file *fil;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(fchmod, fd, mode);
 	err = 0;
 	fil = _sysio_fd_find(fd);
 	if (!fil) {
@@ -106,9 +106,9 @@ SYSIO_INTERFACE_NAME(fchmod)(int fd, mode_t mode)
 		goto out;
 	}
 
-	err = do_chmod(NULL, fil->f_ino, mode);
+	err = do_chmod(fil->f_pno, mode);
 out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fchmod, 0);
 }
 
 #ifdef REDSTORM

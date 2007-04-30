@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2005 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -74,13 +74,13 @@ _sysio_lustre_fcntl(int fd, int cmd, va_list ap, int *rtn)
 #endif
 
 static int
-_sysio_fcntl_raw_call(struct inode *ino, int *r, int cmd, ...)
+_sysio_fcntl_raw_call(struct pnode *pno, int *r, int cmd, ...)
 {
 	va_list	ap;
 	int	err;
 
 	va_start(ap, cmd);
-	err = ino->i_ops.inop_fcntl(ino, cmd, ap, r);
+	err = PNOP_FCNTL(pno, cmd, ap, r);
 	va_end(ap);
 	return err;
 }
@@ -126,7 +126,7 @@ _sysio_fcntl_lock(struct file *fil, int cmd, struct _SYSIO_FLOCK *fl)
 		return -EINVAL;
 	}
 	err =
-	    _sysio_fcntl_raw_call(fil->f_ino, &rtn, cmd, &flock);
+	    _sysio_fcntl_raw_call(fil->f_pno, &rtn, cmd, &flock);
 	if (err)
 		return err;
 	/*
@@ -142,7 +142,7 @@ _sysio_fcntl_lock(struct file *fil, int cmd, struct _SYSIO_FLOCK *fl)
 	case SEEK_END:
 		fl->l_start = flock.l_start;
 		fl->l_start -=
-		    fil->f_ino->i_stbuf.st_size;
+		    fil->f_pno->p_base->pb_ino->i_stbuf.st_size;
 		break;
 	default:
 		abort();
@@ -161,7 +161,7 @@ _sysio_vfcntl(int fd, int cmd, va_list ap)
 	struct file *fil;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER;
+	SYSIO_INTERFACE_ENTER(vfcntl, fd, cmd);
 	err = 0;
 	fil = _sysio_fd_find(fd);
 	if (!fil) {
@@ -209,9 +209,7 @@ _sysio_vfcntl(int fd, int cmd, va_list ap)
 			 * Refresh the cached attributes.
 			 */
 			err =
-			    fil->f_ino->i_ops.inop_getattr(NULL,
-							   fil->f_ino,
-							   &buf);
+			    PNOP_GETATTR(fil->f_pno, &buf);
 			if (err) {
 				rtn = -1;
 				break;
@@ -265,12 +263,12 @@ _sysio_vfcntl(int fd, int cmd, va_list ap)
 		break;
 #endif
 	    default:
-		err = fil->f_ino->i_ops.inop_fcntl(fil->f_ino, cmd, ap, &rtn);
+		err = PNOP_FCNTL(fil->f_pno, cmd, ap, &rtn);
 		break;
 	}
 
 out:
-	SYSIO_INTERFACE_RETURN(rtn, err);
+	SYSIO_INTERFACE_RETURN(rtn, err, vfcntl, 0);
 }
 
 int

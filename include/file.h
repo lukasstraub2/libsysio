@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2006 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -73,7 +73,7 @@
  * operations that may be performed.
  */
 struct file {
-	struct inode *f_ino;				/* path node */
+	struct pnode *f_pno;				/* path node */
 	_SYSIO_OFF_T f_pos;				/* current stream pos */
 	unsigned f_ref;					/* ref count */
 	int	f_flags;				/* open/fcntl flags */
@@ -102,11 +102,11 @@ struct file {
 /*
  * Init file record.
  *
- * NB: Don't forget to take a reference to the inode too!
+ * NB: Don't forget to take a reference to the pnode too!
  */
-#define _SYSIO_FINIT(fil, ino, flags) \
+#define _SYSIO_FINIT(fil, pno, flags) \
 	do { \
-		(fil)->f_ino = (ino); \
+		(fil)->f_pno = (pno); \
 		(fil)->f_pos = 0; \
 		(fil)->f_ref = 0; \
 		(fil)->f_flags = (flags); \
@@ -129,7 +129,7 @@ struct file {
 
 struct ioctx;
 
-extern struct file *_sysio_fnew(struct inode *ino, int flags);
+extern struct file *_sysio_fnew(struct pnode *pno, int flags);
 extern void _sysio_fgone(struct file *fil);
 extern void _sysio_fcompletio(struct ioctx *ioctx, struct file *fil);
 extern int _sysio_fd_close(int fd);
