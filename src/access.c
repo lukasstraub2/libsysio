@@ -210,12 +210,14 @@ _sysio_ldcreds(uid_t uid, gid_t gid, struct creds *crp)
 	return 0;
 }
 
+#if 0
 static int
 _sysio_getcreds(struct creds *crp)
 {
 
 	return _sysio_ldcreds(getuid(), getgid(), crp);
 }
+#endif
 
 /*
  * Determine if a given access is permitted to a given file.
