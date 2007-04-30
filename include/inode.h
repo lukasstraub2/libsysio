@@ -63,9 +63,7 @@ struct inode;
 struct intent;
 struct intnl_dirent;
 struct intnl_stat;
-#ifdef _HAVE_STATVFS
 struct intnl_statvfs;
-#endif
 struct io_arguments;
 struct ioctx;
 
@@ -108,11 +106,9 @@ struct inode_ops {
     int (*inop_datasync)(struct inode *ino);
     int (*inop_ioctl)(struct inode *ino, unsigned long int request, va_list ap);
     int (*inop_mknod)(struct pnode *pno, mode_t mode, dev_t dev);
-#ifdef _HAVE_STATVFS
     int (*inop_statvfs)(struct pnode *pno,
                         struct inode *ino,
                         struct intnl_statvfs *buf);
-#endif
     void    (*inop_gone)(struct inode *ino);
 };
 
@@ -343,10 +339,8 @@ struct pnode {
 	_PNOP_CALL((_pno), ioctl, (_pno)->p_base->pb_ino, (_request), (_ap))
 #define PNOP_MKNOD(_pno, _mode, _dev) \
 	_PNOP_MKCALL((_pno), mknod, (_pno), (_mode), (_dev))
-#ifdef _HAVE_STATVFS
 #define PNOP_STATVFS(_pno, _buf) \
 	_PNOP_CALL((_pno), statvfs, (_pno), (_pno)->p_base->pb_ino, (_buf))
-#endif
 #define PNOP_GONE(_pno) \
 	_PNOP_CALL((_pno), gone, (_pno)->p_base->pb_ino)
 

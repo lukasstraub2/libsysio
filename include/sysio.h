@@ -96,20 +96,17 @@ struct dirent;
 #endif
 struct stat;
 
-#ifdef _HAVE_STATVFS
 #if _LARGEFILE64_SOURCE
 #define intnl_statvfs statvfs64
 #else
 #define intnl_statvfs statvfs
-#define INTNL_STATVFS_IS_NATURAL	1
 #endif
 struct statvfs;
-struct intnl_statvfs;
-#endif
 
 struct utimbuf;
 
 struct intnl_stat;
+struct intnl_statvfs;
 
 struct pnode;
 
@@ -231,7 +228,6 @@ extern ssize_t SYSIO_INTERFACE_NAME(pwrite)(int fd,
 extern ssize_t SYSIO_INTERFACE_NAME(writev)(int fd,
 					    const struct iovec *iov,
 					    int count);
-#ifdef _HAVE_STATVFS
 extern int SYSIO_INTERFACE_NAME(statvfs)(const char *path, struct statvfs *buf);
 #if _LARGEFILE64_SOURCE
 extern int SYSIO_INTERFACE_NAME(statvfs64)(const char *path, 
@@ -240,7 +236,6 @@ extern int SYSIO_INTERFACE_NAME(statvfs64)(const char *path,
 extern int SYSIO_INTERFACE_NAME(fstatvfs)(int fd, struct statvfs *buf);
 #if _LARGEFILE64_SOURCE
 extern int SYSIO_INTERFACE_NAME(fstatvfs64)(int fd, struct statvfs64 *buf);
-#endif
 #endif
 extern int SYSIO_INTERFACE_NAME(truncate)(const char *path, off_t length);
 #if _LARGEFILE64_SOURCE

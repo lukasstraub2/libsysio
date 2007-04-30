@@ -41,24 +41,91 @@
  * lee@sandia.gov
  */
 
-#ifndef BSD
-
 #include <unistd.h>
 #include <errno.h>
 #include <assert.h>
-#include <sys/statvfs.h>
+#include <sys/vfs.h>
 #include <sys/types.h>
+#include <sys/stat.h>
+#include <sys/statvfs.h>
 #include <sys/queue.h>
 
 #include "sysio.h"
 #include "inode.h"
 #include "file.h"
+
 #include "sysio-symbols.h"
+
+static int
+_sysio_statvfs(const char *path, struct intnl_statvfs *buf)
+{
+	int	err;
+	struct pnode *pno;
+
+	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
+	if (err)
+		return err;
+
+	err = PNOP_STATVFS(pno, buf);
+	P_RELE(pno);
+	return err;
+}
+
+static int
+_sysio_fstatvfs(int fd, struct intnl_statvfs *buf)
+{
+	int	err;
+	struct file *filp;
+
+	err = 0;
+	filp = _sysio_fd_find(fd);
+	if (!filp)
+		return -EBADF;
+
+	err = PNOP_STATVFS(filp->f_pno, buf);
+	return err;
+}
+
+#if defined(_LARGEFILE64_SOURCE)
+int
+SYSIO_INTERFACE_NAME(statvfs64)(const char *path, struct statvfs64 *buf)
+{
+	int	err;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
+
+	SYSIO_INTERFACE_ENTER(statvfs64, path);
+	err = _sysio_statvfs(path, buf);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, statvfs64, buf);
+}
+
+#ifdef REDSTORM
+#undef __statvfs64
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(statvfs64),
+		     PREPEND(__, SYSIO_INTERFACE_NAME(statvfs64)))
+#endif
+
+int
+SYSIO_INTERFACE_NAME(fstatvfs64)(int fd, struct statvfs64 *buf)
+{
+	int	err;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
+
+	SYSIO_INTERFACE_ENTER(fstatvfs64, fd, buf);
+	err = _sysio_fstatvfs(fd, buf);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fstatvfs64, buf);
+}
+
+#ifdef REDSTORM
+#undef __fstatvfs64
+sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(fstatvfs64),
+		     PREPEND(__, SYSIO_INTERFACE_NAME(fstatvfs64)))
+#endif
+#endif /* defined(_LARGEFILE64_SOURCE) */
 
 #undef statvfs
 #undef fstatvfs
 
-#ifndef INTNL_STATVFS_IS_NATURAL
+#if defined(_LARGEFILE64_SOURCE)
 static void
 convstatvfs(struct statvfs *stvfsbuf, struct intnl_statvfs *istvfsbuf)
 {
@@ -74,36 +141,27 @@ convstatvfs(struct statvfs *stvfsbuf, struct intnl_statvfs *istvfsbuf)
 	stvfsbuf->f_flag = istvfsbuf->f_flag;
 	stvfsbuf->f_namemax = istvfsbuf->f_namemax;
 }
-#endif
+#endif /* defined(_LARGEFILE64_SOURCE) */
 
 int
 SYSIO_INTERFACE_NAME(statvfs)(const char *path, struct statvfs *buf)
 {
 	int	err;
-	struct pnode *pno;
-#ifdef INTNL_STATVFS_IS_NATURAL
-#define _call_buf buf
-#else
+#if defined(_LARGEFILE64_SOURCE)
 	struct intnl_statvfs _call_buffer;
 	struct intnl_statvfs *_call_buf = &_call_buffer;
-#endif
+#else
+#define _call_buf buf
+#endif /* defined(_LARGEFILE64_SOURCE) */
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER(statvfs, path);
-	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
-	if (err)
-		goto out;
-
-	err = PNOP_STATVFS(pno, _call_buf);
-	P_RELE(pno);
-	if (err)
-		goto err;
-#ifndef INTNL_STATVFS_IS_NATURAL
-	convstatvfs(buf, _call_buf);
-#endif
-	goto out;
-err:
-out:
+	err = _sysio_statvfs(path, _call_buf);
+#if defined(_LARGEFILE64_SOURCE)
+	if (!err)
+		convstatvfs(buf, _call_buf);
+#undef _call_buf
+#endif /* defined(_LARGEFILE64_SOURCE) */
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, statvfs, buf);
 }
 
@@ -117,32 +175,21 @@ int
 SYSIO_INTERFACE_NAME(fstatvfs)(int fd, struct statvfs *buf)
 {
 	int	err;
-	struct file *filp;
-#ifdef INTNL_STATVFS_IS_NATURAL
-#define _call_buf buf
-#else
+#if defined(_LARGEFILE64_SOURCE)
 	struct intnl_statvfs _call_buffer;
 	struct intnl_statvfs *_call_buf = &_call_buffer;
-#endif
+#else
+#define _call_buf buf
+#endif /* defined(_LARGEFILE64_SOURCE) */
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER(fstatvfs, fd);
-	err = 0;
-	filp = _sysio_fd_find(fd);
-	if (!filp) {
-		err = -EBADF;
-		goto out;
-	}
-
-	err = PNOP_STATVFS(filp->f_pno, _call_buf);
-	if (err)
-		goto err;
+	err = _sysio_fstatvfs(fd, _call_buf);
 #ifndef INTNL_STATVFS_IS_NATURAL
-	convstatvfs(buf, _call_buf);
+	if (!err)
+		convstatvfs(buf, _call_buf);
+#undef _call_buf
 #endif
-	goto out;
-err:
-out:
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fstatvfs, buf);
 }
 
@@ -151,5 +198,3 @@ out:
 sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(fstatvfs),
 		     PREPEND(__, SYSIO_INTERFACE_NAME(fstatvfs)))
 #endif
-
-#endif /* ifndef BSD */

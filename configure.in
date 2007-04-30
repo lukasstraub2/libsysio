@@ -343,6 +343,12 @@ if test x$have_st_gen = xyes; then
 	AC_DEFINE(HAVE_GENERATION)
 fi
 
+#
+# Backward compatibility. The core no longer needs it. We used to check for
+# this. Now we assume it and, so, want to provoke support from the drivers.
+#
+AC_DEFINE(_HAVE_STATVFS)
+
 AC_MSG_CHECKING(whether .text pseudo-op must be used)
 AC_CACHE_VAL(sysio_asm_dot_text, [dnl
 cat > conftest.s <<EOF

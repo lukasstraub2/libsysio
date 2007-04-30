@@ -1,8 +1,3 @@
-#
-# Note; Remove statvfs{,64}.c until we decide what to do with them.
-# Lee; Tue Feb 24 09:37:32 EST 2004
-#
-
 if WITH_LUSTRE_HACK
 FILE_SUPPORT = src/file_hack.c
 else
@@ -23,7 +18,7 @@ SRCDIR_SRCS = src/access.c src/chdir.c src/chmod.c \
 	src/link.c src/lseek.c src/mkdir.c \
 	src/mknod.c src/mount.c src/namei.c \
 	src/open.c src/rw.c src/reconcile.c src/rename.c \
-	src/rmdir.c src/stat.c \
+	src/rmdir.c src/stat.c src/statvfs.c \
 	src/stddir.c src/readdir.c src/readdir64.c \
 	src/symlink.c src/readlink.c \
 	src/truncate.c src/unlink.c src/utime.c \

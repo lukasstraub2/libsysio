@@ -117,7 +117,7 @@ struct filesys {
 	void	*fs_private;				/* driver data */
 	struct itable_entry fs_itbl[FS_ITBLSIZ];	/* inodes hash */
 	unsigned long fs_id;				/* ID */
-	size_t	fs_bsize;				/* block size */
+	size_t	fs_bsize;				/* DEPRECATED */
 };
 
 #define FS_F_RO			0x01			/* read-only */

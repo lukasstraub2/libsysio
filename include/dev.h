@@ -136,12 +136,10 @@ extern const struct inode_ops _sysio_nodev_ops;
 	(int (*)(struct pnode *, \
 		 mode_t, \
 		 dev_t))_sysio_do_illop
-#ifdef _HAVE_STATVFS
 #define _sysio_nodev_inop_statvfs \
 	(int (*)(struct pnode *, \
 		 struct inode *, \
 		 struct intnl_statvfs *))_sysio_do_illop
-#endif
 #define _sysio_nodev_inop_gone \
 	(void (*)(struct inode *ino))_sysio_do_noop
 

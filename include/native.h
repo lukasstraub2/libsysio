@@ -220,6 +220,13 @@ do {                                            \
 #if defined(SYS_utime)
 #define SYSIO_SYS_utime		SYS_utime
 #endif
+#if _LARGEFILE64_SOURCE && defined(SYS_statfs64)
+#define SYSIO_SYS_statfs	SYS_statfs64
+#define SYSIO_SYS_fstatfs	SYS_fstatfs64
+#elif defined(SYS_statfs)
+#define SYSIO_SYS_statfs	SYS_statfs
+#define SYSIO_SYS_fstatfs	SYS_fstatfs
+#endif
 #if defined(SYS_socketcall)
 #define SYSIO_SYS_socketcall	SYS_socketcall
 #endif

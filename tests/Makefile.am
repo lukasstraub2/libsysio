@@ -1,7 +1,7 @@
 noinst_PROGRAMS = test_copy test_stats test_path test_list \
 	test_getcwd test_link test_unlink test_symlink test_rename \
 	test_regions test_stddir test_fcntl_lock test_mknod test_mkdir \
-	test_chown
+	test_chown test_statvfs
 
 CLEANFILES=drv_data.c
 
@@ -101,6 +101,10 @@ test_mkdir_DEPENDENCIES=$(LIBS)
 test_chown_SOURCES=test_chown.c $(CMNSRC)
 test_chown_CFLAGS=$(CFL)
 test_chown_DEPENDENCIES=$(LIBS)
+
+test_statvfs_SOURCES=test_statvfs.c $(CMNSRC)
+test_statvfs_CFLAGS=$(CFL)
+test_statvfs_DEPENDENCIES=$(LIBS)
 
 drv_data.c: $(CONFIG_DEPENDENCIES) $(top_srcdir)/tests/gendrvdata.sh
 	test -z "drv_data.c" && rm -f drv_data.c; \
