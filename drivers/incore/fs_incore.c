@@ -535,7 +535,7 @@ _sysio_incore_fsswop_mount(const char *source,
 	 * Source is a specification for the root attributes of this
 	 * new file system in the format:
 	 *
-	 * <permissions>[+<owner>][-<group>]
+	 * <permissions>[+<owner>][+<group>]
 	 */
 	ul = strtoul(source, &cp, 0);
 	mode = (mode_t )ul & 07777;
