@@ -104,7 +104,7 @@ PREPEND(_, SYSIO_INTERFACE_NAME(getdirentries64))(int fd,
 			       getdirentries64, buf, basep);
 }
 
-#if _LARGEFILE64_SOURCE
+#ifdef _LARGEFILE64_SOURCE
 #undef getdirentries64
 sysio_sym_strong_alias(PREPEND(_, SYSIO_INTERFACE_NAME(getdirentries64)),
 		       SYSIO_INTERFACE_NAME(getdirentries64))

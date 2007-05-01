@@ -68,7 +68,7 @@
  * Destination will not be overwritten if it already exist.
  */
 
-#if defined(_LARGEFILE64_SOURCE) && _LARGEFILE64_SOURCE
+#if defined(_LARGEFILE64_SOURCE)
 #define	GO64
 #else
 #warning Cannot prompt the 64-bit interface

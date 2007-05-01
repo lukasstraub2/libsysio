@@ -121,7 +121,7 @@ out:
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, xstatnd, stat_buf);
 }
 
-#if _LARGEFILE64_SOURCE
+#ifdef _LARGEFILE64_SOURCE
 
 #ifndef REDSTORM
 #undef fstat64
@@ -200,7 +200,7 @@ SYSIO_INTERFACE_NAME(lstat64)(const char *filename, struct stat64 *buf)
 #undef __xstat
 #undef __lxstat
 
-#if _LARGEFILE64_SOURCE
+#ifdef _LARGEFILE64_SOURCE
 static void
 convstat(struct stat64 *st64_buf, struct stat *st_buf)
 {
@@ -228,17 +228,17 @@ PREPEND(__, SYSIO_INTERFACE_NAME(fxstat))(int __ver,
 {
 	struct intnl_stat *buf;
 	int	err;
-#if _LARGEFILE64_SOURCE
+#ifdef _LARGEFILE64_SOURCE
 	struct stat64 st64;
 #endif
 
-#if _LARGEFILE64_SOURCE
+#ifdef _LARGEFILE64_SOURCE
 	buf = &st64;
 #else
 	buf = __stat_buf;
 #endif
 	err = _sysio_fxstat(__ver, __fildes, buf);
-#if _LARGEFILE64_SOURCE
+#ifdef _LARGEFILE64_SOURCE
 	if (!err)
 		convstat(buf, __stat_buf);
 #endif
@@ -278,17 +278,17 @@ PREPEND(__, SYSIO_INTERFACE_NAME(xstat))(int __ver,
 {
 	struct intnl_stat *buf;
 	int	err;
-#if _LARGEFILE64_SOURCE
+#ifdef _LARGEFILE64_SOURCE
 	struct stat64 st64;
 #endif
 
-#if _LARGEFILE64_SOURCE
+#ifdef _LARGEFILE64_SOURCE
 	buf = &st64;
 #else
 	buf = __stat_buf;
 #endif
 	err = _sysio_xstatnd(__ver, __filename, buf, 0);
-#if _LARGEFILE64_SOURCE
+#ifdef _LARGEFILE64_SOURCE
 	if (!err)
 		convstat(buf, __stat_buf);
 #endif
@@ -329,17 +329,17 @@ PREPEND(__, SYSIO_INTERFACE_NAME(lxstat))(int __ver,
 {
 	struct intnl_stat *buf;
 	int	err;
-#if _LARGEFILE64_SOURCE
+#ifdef _LARGEFILE64_SOURCE
 	struct stat64 st64;
 #endif
 
-#if _LARGEFILE64_SOURCE
+#ifdef _LARGEFILE64_SOURCE
 	buf = &st64;
 #else
 	buf = __stat_buf;
 #endif
 	err = _sysio_xstatnd(__ver, __filename, buf, ND_NOFOLLOW);
-#if _LARGEFILE64_SOURCE
+#ifdef _LARGEFILE64_SOURCE
 	if (!err)
 		convstat(buf, __stat_buf);
 #endif

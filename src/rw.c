@@ -240,7 +240,7 @@ _sysio_iiox(int writing,
 		 */
 		cc =
 		    _sysio_validx(xtv, xtv_count, iov, iov_count,
-#if _LARGEFILE64_SOURCE && defined(O_LARGEFILE)
+#if defined(_LARGEFILE64_SOURCE) && defined(O_LARGEFILE)
 				  (fil->f_flags & O_LARGEFILE)
 				    ? LONG_MAX
 				    :
@@ -396,13 +396,13 @@ _do_iiox(int fd,
 	 const struct iovec *iov, size_t iov_count,
 	 const struct xtvec *xtv, size_t xtv_count)
 {
-#if _LARGEFILE64_SOURCE
+#ifdef _LARGEFILE64_SOURCE
 	struct intnl_xtvec *myixtv, *ixtv;
 	size_t	n;
 #endif
 	ioid_t	ioid;
 
-#if _LARGEFILE64_SOURCE
+#ifdef _LARGEFILE64_SOURCE
 	myixtv = malloc(xtv_count * sizeof(struct intnl_xtvec));
 	if (myixtv == NULL)
 		return IOID_FAIL;
@@ -416,7 +416,7 @@ _do_iiox(int fd,
 		 iov, iov_count, NULL,
 		 myixtv, xtv_count, free_arg,
 		 NULL);
-#if _LARGEFILE64_SOURCE
+#ifdef _LARGEFILE64_SOURCE
 	if (ioid == IOID_FAIL)
 		free(myixtv);
 #endif
@@ -441,7 +441,7 @@ SYSIO_INTERFACE_NAME(iwritex)(int fd,
 	return _do_iiox(fd, _do_iwritex, iov, iov_count, xtv, xtv_count);
 }
 
-#if _LARGEFILE64_SOURCE
+#ifdef _LARGEFILE64_SOURCE
 /*
  * Perform 64-bit extended IO.
  */
@@ -592,7 +592,7 @@ _do_ipiov(int fd,
 	return ioid;
 }
 
-#if _LARGEFILE64_SOURCE
+#ifdef _LARGEFILE64_SOURCE
 ioid_t
 SYSIO_INTERFACE_NAME(ipread64v)(int fd,
 				const struct iovec *iov, size_t count,
@@ -652,7 +652,7 @@ _do_piov(int fd,
 	return SYSIO_INTERFACE_NAME(iowait)(ioid);
 }
 
-#if _LARGEFILE64_SOURCE
+#ifdef _LARGEFILE64_SOURCE
 ssize_t
 SYSIO_INTERFACE_NAME(pread64v)(int fd,
 			       const struct iovec *iov, size_t count,
@@ -718,7 +718,7 @@ _do_ipio(int fd,
 	return ioid;
 }
 
-#if _LARGEFILE64_SOURCE
+#ifdef _LARGEFILE64_SOURCE
 ioid_t
 SYSIO_INTERFACE_NAME(ipread64)(int fd,
 			       void *buf, size_t count,
@@ -778,7 +778,7 @@ _do_pio(int fd,
 	return SYSIO_INTERFACE_NAME(iowait)(ioid);
 }
 
-#if _LARGEFILE64_SOURCE
+#ifdef _LARGEFILE64_SOURCE
 ssize_t
 SYSIO_INTERFACE_NAME(pread64)(int fd, void *buf, size_t count, off64_t offset)
 {

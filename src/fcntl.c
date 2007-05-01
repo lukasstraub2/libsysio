@@ -194,7 +194,8 @@ _sysio_vfcntl(int fd, int cmd, va_list ap)
 			}
 		}
 		break;
-#if !(defined(_LARGEFILE64_SOURCE) && F_GETLK64 == F_GETLK)
+#if !(defined(_LARGEFILE64_SOURCE) && defined(F_GETLK64) && \
+      F_GETLK64 == F_GETLK)
 	    case F_GETLK:
 	    case F_SETLK:
 	    case F_SETLKW:

@@ -80,13 +80,12 @@
 #include <sys/uio.h>
 #endif
 
+#undef DIR_CVT_64
 #if defined(SYSIO_SYS_getdirentries)
-#define DIR_CVT_64 0
 #elif defined(SYSIO_SYS_getdents64)
-#define DIR_CVT_64 0
 #elif defined(SYSIO_SYS_getdents)
 #if defined(_LARGEFILE64_SOURCE)
-#define DIR_CVT_64 1
+#define DIR_CVT_64
 /*
  * Kernel version of directory entry.
  */
@@ -97,8 +96,6 @@ struct linux_dirent {
 	char	ld_name[1];
 };
 #include <dirent.h>
-#else /* !defined(_LARGEFILE64_SOURCE) */
-#define DIR_CVT_64 0
 #endif /* defined(_LARGEFILE64_SOURCE) */
 #else /* catch-none */
 #error No usable directory fill entries interface available
@@ -917,7 +914,7 @@ native_pos(int fd, _SYSIO_OFF_T *offset, int whence)
 	assert(*offset >= 0);
 
 	off = *offset;
-#if _LARGEFILE64_SOURCE && defined(SYSIO_SYS__llseek)
+#if defined(_LARGEFILE64_SOURCE) && defined(SYSIO_SYS__llseek)
 	{
 		int	err;
 		err =
@@ -1011,7 +1008,7 @@ native_filldirentries(struct inode *ino,
 		      size_t nbytes)
 {
 	struct native_inode *nino = I2NI(ino);
-#if DIR_CVT_64
+#ifdef DIR_CVT_64
 	char	*bp;
 	size_t	count;
 	struct linux_dirent *ldp;
@@ -1026,7 +1023,7 @@ native_filldirentries(struct inode *ino,
 
 	assert(nino->ni_fd >= 0);
 
-#if DIR_CVT_64
+#ifdef DIR_CVT_64
 	count = nbytes;
 	while (!(bp = malloc(count))) {
 		count /= 2;
@@ -1036,12 +1033,12 @@ native_filldirentries(struct inode *ino,
 #endif
 	cc = native_ifilldirentries(nino, posp, bp, count);
 	if (cc < 0) {
-#if DIR_CVT_64
+#ifdef DIR_CVT_64
 		free(bp);
 #endif
 		return cc;
 	}
-#if DIR_CVT_64
+#ifdef DIR_CVT_64
 	ldp = (struct linux_dirent *)bp;
 	d64p = (struct dirent64 *)buf;
 	while (cc) {
