@@ -348,7 +348,13 @@ _sysio_native_init()
 	 * zero. All permission bits to open/creat/setattr are absolute --
 	 * They've already had a umask applied, when appropriate.
 	 */
+#ifndef REDSTORM
+	/*
+	 * This is done is cstart on Red Storm. Saves a syscall from
+	 * every node...
+	 */
 	_sysio_umask = syscall(SYSIO_SYS_umask, 0);
+#endif
 
 	return _sysio_fssw_register("native", &native_fssw_ops);
 }
