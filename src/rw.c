@@ -222,8 +222,7 @@ _sysio_iiox(int writing,
 		/*
 		 * Opened for proper access?
 		 */
-		if ((writing && !(fil->f_flags & (O_WRONLY | O_RDWR))) ||
-		    (!writing && fil->f_flags & O_WRONLY)) {
+		if (!F_CHKRW(fil, writing ? 'w' : 'r')) {
 			err = -EBADF;
 			break;
 		}
