@@ -227,6 +227,7 @@ _sysio_shutdown()
 			_sysio_remove_trace(&_sysio_exit_trace_head, tcb);
 	}
 #endif
+#endif
 }
 
 #ifdef SYSIO_TRACING
