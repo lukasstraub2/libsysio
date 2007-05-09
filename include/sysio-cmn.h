@@ -191,10 +191,12 @@ typedef enum {
 	_SYSIO_TTAG(rmdir),
 	_SYSIO_TTAG(xstatnd),
 	_SYSIO_TTAG(fxstat),
+#ifdef _HAVE_STATVFS
 	_SYSIO_TTAG(statvfs64),
 	_SYSIO_TTAG(fstatvfs64),
 	_SYSIO_TTAG(statvfs),
 	_SYSIO_TTAG(fstatvfs),
+#endif
 	_SYSIO_TTAG(opendir),
 	_SYSIO_TTAG(closedir),
 	_SYSIO_TTAG(symlink),

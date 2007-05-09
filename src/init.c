@@ -205,7 +205,6 @@ out:
 void
 _sysio_shutdown()
 {
-
 	if (!(_sysio_fd_close_all() == 0 &&
 	      _sysio_unmount_all() == 0))
 			abort();
@@ -227,7 +226,6 @@ _sysio_shutdown()
 		while ((tcb = _sysio_exit_trace_head.tqh_first) != NULL)
 			_sysio_remove_trace(&_sysio_exit_trace_head, tcb);
 	}
-#endif
 #endif
 }
 
@@ -326,7 +324,7 @@ _sysio_register_trace(void *q,
 				const char *func,
 				int line,
 				void *data,
-				int tag,
+				tracing_tag tag,
 				va_list ap),
 		      void *data,
 		      void (*destructor)(void *data))

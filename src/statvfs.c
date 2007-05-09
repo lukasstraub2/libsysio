@@ -56,6 +56,7 @@
 
 #include "sysio-symbols.h"
 
+#ifdef _HAVE_STATVFS
 static int
 _sysio_statvfs(const char *path, struct intnl_statvfs *buf)
 {
@@ -197,4 +198,5 @@ SYSIO_INTERFACE_NAME(fstatvfs)(int fd, struct statvfs *buf)
 #undef __fstatvfs
 sysio_sym_weak_alias(SYSIO_INTERFACE_NAME(fstatvfs),
 		     PREPEND(__, SYSIO_INTERFACE_NAME(fstatvfs)))
+#endif
 #endif
