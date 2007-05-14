@@ -192,7 +192,7 @@ _sysio_ioctx_done(struct ioctx *ioctx)
 	if (!PNOP_IODONE(ioctx->ioctx_pno, ioctx))
 		return 0;
 #else
-	if ((*ioctx->ioctx_ino->i_ops.inop_iodone)(ioctx))
+	if (!(*ioctx->ioctx_ino->i_ops.inop_iodone)(ioctx))
 		return 0;
 #endif
 	ioctx->ioctx_done = 1;
