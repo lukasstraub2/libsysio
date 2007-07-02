@@ -10,6 +10,12 @@ else
 LUSTRE_SRCDIR_SRCS =
 endif
 
+if WITH_STATVFS
+STATVFS_SRCS = src/statvfs.c
+else
+STATVFS_SRCS =
+endif
+
 SRCDIR_SRCS = src/access.c src/chdir.c src/chmod.c \
 	src/chown.c src/dev.c src/dup.c src/fcntl.c \
 	src/fs.c src/fsync.c \
@@ -18,10 +24,11 @@ SRCDIR_SRCS = src/access.c src/chdir.c src/chmod.c \
 	src/link.c src/lseek.c src/mkdir.c \
 	src/mknod.c src/mount.c src/namei.c \
 	src/open.c src/rw.c src/reconcile.c src/rename.c \
-	src/rmdir.c src/stat.c src/statvfs.c \
+	src/rmdir.c src/stat.c $(STATVFS_SRCS) \
 	src/stddir.c src/readdir.c src/readdir64.c \
 	src/symlink.c src/readlink.c \
 	src/truncate.c src/unlink.c src/utime.c \
-	$(FILE_SUPPORT) $(LUSTRE_SRCDIR_SRCS)
+	$(FILE_SUPPORT) $(LUSTRE_SRCDIR_SRCS) \
+	src/tracing.c
 
 SRCDIR_EXTRA = src/module.mk

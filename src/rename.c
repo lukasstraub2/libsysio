@@ -62,13 +62,13 @@ SYSIO_INTERFACE_NAME(rename)(const char *oldpath, const char *newpath)
 	struct pnode *old, *new;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(rename, oldpath, newpath);
+	SYSIO_INTERFACE_ENTER(rename, "%s%s", oldpath, newpath);
 
 	/*
 	 * Neither old nor new may be the empty string.
 	 */
 	if (*oldpath == '\0' || *newpath == '\0')
-		SYSIO_INTERFACE_RETURN(-1, -ENOENT, rename, 0);
+		SYSIO_INTERFACE_RETURN(-1, -ENOENT, rename, "%d", 0);
 
 	old = new = NULL;
 	do {
@@ -108,5 +108,5 @@ SYSIO_INTERFACE_NAME(rename)(const char *oldpath, const char *newpath)
 		P_RELE(new);
 	if (old)
 		P_RELE(old);
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, rename, 0);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, rename, "%d", 0);
 }

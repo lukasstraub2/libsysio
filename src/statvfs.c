@@ -94,9 +94,12 @@ SYSIO_INTERFACE_NAME(statvfs64)(const char *path, struct statvfs64 *buf)
 	int	err;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(statvfs64, path);
+	SYSIO_INTERFACE_ENTER(statvfs64, "%s", path);
 	err = _sysio_statvfs(path, buf);
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, statvfs64, buf);
+	/*
+	 * Note: Pass the statvfs buffer to the tracing routines some day.
+	 */
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, statvfs64, "%d", 0);
 }
 
 #ifdef REDSTORM
@@ -111,9 +114,12 @@ SYSIO_INTERFACE_NAME(fstatvfs64)(int fd, struct statvfs64 *buf)
 	int	err;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(fstatvfs64, fd, buf);
+	SYSIO_INTERFACE_ENTER(fstatvfs64, "%d", fd);
 	err = _sysio_fstatvfs(fd, buf);
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fstatvfs64, buf);
+	/*
+	 * Note: Pass the statvfs buffer to the tracing routines some day.
+	 */
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fstatvfs64, "%d", 0);
 }
 
 #ifdef REDSTORM
@@ -156,14 +162,17 @@ SYSIO_INTERFACE_NAME(statvfs)(const char *path, struct statvfs *buf)
 #endif /* defined(_LARGEFILE64_SOURCE) */
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(statvfs, path);
+	SYSIO_INTERFACE_ENTER(statvfs, "%s", path);
 	err = _sysio_statvfs(path, _call_buf);
 #if defined(_LARGEFILE64_SOURCE)
 	if (!err)
 		convstatvfs(buf, _call_buf);
 #undef _call_buf
 #endif /* defined(_LARGEFILE64_SOURCE) */
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, statvfs, buf);
+	/*
+	 * Note: Pass the statvfs buffer to the tracing routines some day.
+	 */
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, statvfs, "%d", 0);
 }
 
 #ifdef REDSTORM
@@ -184,14 +193,17 @@ SYSIO_INTERFACE_NAME(fstatvfs)(int fd, struct statvfs *buf)
 #endif /* defined(_LARGEFILE64_SOURCE) */
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(fstatvfs, fd);
+	SYSIO_INTERFACE_ENTER(fstatvfs, "%d", fd);
 	err = _sysio_fstatvfs(fd, _call_buf);
 #ifndef INTNL_STATVFS_IS_NATURAL
 	if (!err)
 		convstatvfs(buf, _call_buf);
 #undef _call_buf
 #endif
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fstatvfs, buf);
+	/*
+	 * Note: Pass the statvfs buffer to the tracing routines some day.
+	 */
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fstatvfs, "%d", 0);
 }
 
 #ifdef REDSTORM

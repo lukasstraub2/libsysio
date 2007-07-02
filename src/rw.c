@@ -306,12 +306,16 @@ _do_ireadx(int fd,
 	struct ioctx *ioctx;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(ireadx, fd, iov, iov_count, xtv, xtv_count);
+	SYSIO_INTERFACE_ENTER(ireadx,
+			      "%d%*iY%*xZ",
+			      fd,
+			      iov_count, iov,
+			      xtv_count, xtv);
 	fil = _sysio_fd_find(fd);
 	if (fil == NULL)
-		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF, ireadx, iov);
+		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF, ireadx, "%p", 0);
 	if (fil->f_pno->p_base->pb_ino == NULL)
-		SYSIO_INTERFACE_RETURN(IOID_FAIL, -ESTALE, ireadx, iov);
+		SYSIO_INTERFACE_RETURN(IOID_FAIL, -ESTALE, ireadx, "%p", 0);
 	err =
 	    _sysio_iiox(READ,
 			fil,
@@ -319,7 +323,7 @@ _do_ireadx(int fd,
 			xtv, xtv_count, release_xtvec,
 			completio,
 			&ioctx);
-	SYSIO_INTERFACE_RETURN(err ? IOID_FAIL : ioctx, err, ireadx, iov);
+	SYSIO_INTERFACE_RETURN(err ? IOID_FAIL : ioctx, err, ireadx, "%p", 0);
 }
 
 #ifdef _LARGEFILE64_SOURCE
@@ -352,12 +356,16 @@ _do_iwritex(int fd,
 	struct ioctx *ioctx;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(iwritex, fd, iov, iov_count, xtv, xtv_count);
+	SYSIO_INTERFACE_ENTER(iwritex,
+			      "%d%*iY%*xZ",
+			      fd,
+			      iov_count, iov,
+			      xtv_count, xtv);
 	fil = _sysio_fd_find(fd);
 	if (fil == NULL)
-		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF, iwritex, iov);
+		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF, iwritex, "%p", 0);
 	if (fil->f_pno->p_base->pb_ino == NULL)
-		SYSIO_INTERFACE_RETURN(IOID_FAIL, -ESTALE, iwritex, iov);
+		SYSIO_INTERFACE_RETURN(IOID_FAIL, -ESTALE, iwritex, "%p", 0);
 	err =
 	    _sysio_iiox(WRITE,
 			fil,
@@ -365,7 +373,7 @@ _do_iwritex(int fd,
 			xtv, xtv_count, release_xtvec,
 			completio,
 			&ioctx);
-	SYSIO_INTERFACE_RETURN(err ? IOID_FAIL : ioctx, err, iwritex, iov);
+	SYSIO_INTERFACE_RETURN(err ? IOID_FAIL : ioctx, err, iwritex, "%p", 0);
 }
 
 #ifdef _LARGEFILE64_SOURCE
@@ -869,9 +877,9 @@ _do_iiov(direction dir,
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	if (dir == READ)
-		SYSIO_INTERFACE_ENTER(ireadv, fd, iov, count);
+		SYSIO_INTERFACE_ENTER(ireadv, "%d%*iY", fd, count, iov);
 	else
-		SYSIO_INTERFACE_ENTER(iwritev, fd, iov, count);
+		SYSIO_INTERFACE_ENTER(iwritev, "%d%*iY", fd, count, iov);
 	xtv = NULL;
 	err = 0;
 	do {
@@ -909,10 +917,10 @@ _do_iiov(direction dir,
 		free(xtv);
 	if (dir == READ)
 		SYSIO_INTERFACE_RETURN(err ? IOID_FAIL : ioctx, err,
-				       ireadx, iov);
+				       ireadx, "%p", 0);
 	else
 		SYSIO_INTERFACE_RETURN(err ? IOID_FAIL : ioctx, err,
-				       iwritex, iov);
+				       iwritex, "%p", 0);
 	/* Not reached. */
 }
 

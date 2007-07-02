@@ -71,16 +71,6 @@ AC_ARG_WITH(tests,
   [with_tests=yes])
 AM_CONDITIONAL(WITH_TESTS, test x$with_tests = xyes)
 
-AC_ARG_WITH(statvfs,
-  AC_HELP_STRING([--with-statvfs],[include statvfs code]),
-  [	case "${withval}" in
-	 yes) ;;
-	 no) ;;
-	 *) AC_MSG_ERROR(bad value ${withval} for --with-statvfs) ;;
-	esac],
-  [with_statvfs=no])
-AM_CONDITIONAL(_HAVE_STATVFS, test x$with_statvfs = xyes)
-
 AC_ARG_WITH(automount,
   AC_HELP_STRING([--with-automount@<:@=<automount-file-name>@:>@],
     [with automounts @<:@<automount-file-name>=.mount@:>@]),
@@ -123,6 +113,18 @@ AC_ARG_WITH(defer-init-cwd,
 	esac],
   [with_defer_init_cwd=no])
 AC_SUBST(DEFER_INIT_CWD)
+
+AC_ARG_WITH(with-statvfs,
+  AC_HELP_STRING([--with-statvfs],
+    [enable support for statvfs]),
+  [	case "${withval}" in
+	 yes) _HAVE_STATVFS=-D_HAVE_STATVFS=1 ;;
+	 no) ;;
+	 *) AC_MSG_ERROR(bad value ${withval} for --with-statvfs) ;;
+	esac],
+  [with_statvfs=no])
+AM_CONDITIONAL(WITH_STATVFS, test x$with_statvfs = xyes)
+AC_SUBST(_HAVE_STATVFS)
 
 AC_ARG_WITH(tracing,
   AC_HELP_STRING([--with-tracing],
@@ -353,10 +355,6 @@ if test x$have_st_gen = xyes; then
 	AC_DEFINE(HAVE_GENERATION)
 fi
 
-#
-# Backward compatibility. The core no longer needs it. We used to check for
-# this. Now we assume it and, so, want to provoke support from the drivers.
-#
 AC_MSG_CHECKING(whether .text pseudo-op must be used)
 AC_CACHE_VAL(sysio_asm_dot_text, [dnl
 cat > conftest.s <<EOF

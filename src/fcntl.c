@@ -161,7 +161,7 @@ _sysio_vfcntl(int fd, int cmd, va_list ap)
 	struct file *fil;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(vfcntl, fd, cmd);
+	SYSIO_INTERFACE_ENTER(vfcntl, "%d%d", fd, cmd);
 	err = 0;
 	fil = _sysio_fd_find(fd);
 	if (!fil) {
@@ -269,7 +269,7 @@ _sysio_vfcntl(int fd, int cmd, va_list ap)
 	}
 
 out:
-	SYSIO_INTERFACE_RETURN(rtn, err, vfcntl, 0);
+	SYSIO_INTERFACE_RETURN(rtn, err, vfcntl, "%d", 0);
 }
 
 int

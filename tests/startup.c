@@ -21,15 +21,6 @@ _test_sysio_startup()
 	err = drv_init_all();
 	if (err)
 		return err;
-#ifdef SYSIO_TRACING
-	/*
-	 * tracing
-	 */
-	arg = getenv("SYSIO_TRACING");
-	err = _sysio_boot("trace", arg);
-	if (err)
-		return err;
-#endif
 	/*
 	 * namespace
 	 */
@@ -51,6 +42,15 @@ _test_sysio_startup()
 	if (!arg)
 		arg = "/";
 	err = _sysio_boot("cwd", arg);
+	if (err)
+		return err;
+#endif
+#ifdef SYSIO_TRACING
+	/*
+	 * tracing
+	 */
+	arg = getenv("SYSIO_TRACING");
+	err = _sysio_boot("trace", arg);
 	if (err)
 		return err;
 #endif

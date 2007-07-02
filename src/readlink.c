@@ -64,7 +64,7 @@ SYSIO_INTERFACE_NAME(readlink)(const char *path, char *buf, size_t bufsiz)
 	struct pnode *pno;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(readlink, path, bufsiz);
+	SYSIO_INTERFACE_ENTER(readlink, "%s%zd", path, bufsiz);
 	INTENT_INIT(&intent, INT_GETATTR, NULL, NULL);
 	err = _sysio_namei(_sysio_cwd, path, ND_NOFOLLOW, &intent, &pno);
 	if (err)
@@ -77,8 +77,14 @@ SYSIO_INTERFACE_NAME(readlink)(const char *path, char *buf, size_t bufsiz)
 error:
 	P_RELE(pno);
 out:
+#ifdef HAVE_POSIX_1003_READLINK
+#define _rtnfmt	"%zd"
+#else
+#define _rtnfmt	"%d"
+#endif
 	SYSIO_INTERFACE_RETURN(err < 0 ? -1 : err, err >= 0 ? 0 : err,
-			       readlink, buf);
+			       readlink, _rtnfmt "%*s", err, buf);
+#undef _rtnfmt
 }
 
 #ifdef REDSTORM

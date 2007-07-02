@@ -126,15 +126,15 @@ SYSIO_INTERFACE_NAME(chdir)(const char *path)
         struct pnode *pno;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(chdir, path);
+	SYSIO_INTERFACE_ENTER(chdir, "%s", path);
         err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
         if (err)
-		SYSIO_INTERFACE_RETURN(-1, err, chdir, 0);
+		SYSIO_INTERFACE_RETURN(-1, err, chdir, "%d", 0);
 
 	err = _sysio_p_chdir(pno);
 	if (err)
 		P_RELE(pno);
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, chdir, 0);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, chdir, "%d", 0);
 }
 
 #ifdef REDSTORM
@@ -243,7 +243,7 @@ SYSIO_INTERFACE_NAME(getcwd)(char *buf, size_t size)
 	int	err;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(getcwd, buf, size);
+	SYSIO_INTERFACE_ENTER(getcwd, "%zu", size);
 #ifdef DEFER_INIT_CWD
 	if (!_sysio_cwd) {
 		struct pnode *pno;
@@ -258,7 +258,7 @@ SYSIO_INTERFACE_NAME(getcwd)(char *buf, size_t size)
 	}
 #endif
 	err = _sysio_p_path(_sysio_cwd, &buf, buf ? size : 0);
-	SYSIO_INTERFACE_RETURN(err ? NULL : buf, err, getcwd, buf, size);
+	SYSIO_INTERFACE_RETURN(err ? NULL : buf, err, getcwd, "%s", 0);
 }
 
 #ifdef __GLIBC__

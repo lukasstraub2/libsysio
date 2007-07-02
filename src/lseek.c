@@ -36,7 +36,7 @@
  * Lee Ward
  * Sandia National Laboratories, New Mexico
  * P.O. Box 5800
- * Albuquerque, NM 87185-1110
+ * Albuquerque, NM 87185-1319
  *
  * lee@sandia.gov
  */
@@ -128,14 +128,16 @@ SYSIO_INTERFACE_NAME(lseek64)(int fd, off64_t offset, int whence)
 	off64_t	off;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(lseek64, fd, offset, whence);
+	SYSIO_INTERFACE_ENTER(lseek64, "%d%loY%d", fd, offset, whence);
 	fil = _sysio_fd_find(fd);
 	if (!fil)
-		SYSIO_INTERFACE_RETURN((off64_t )-1, -EBADF, lseek64, 0);
+		SYSIO_INTERFACE_RETURN((off64_t )-1,
+				       -EBADF,
+				       lseek64, "%loY", 0);
 	off = _sysio_lseek(fil, offset, whence, _SEEK_MAX(fil));
 	SYSIO_INTERFACE_RETURN(off < 0 ? (off64_t )-1 : off,
 			       off < 0 ? (int )off : 0,
-			       lseek64, 0);
+			       lseek64, "%loY", 0);
 
 }
 #ifdef __GLIBC__
@@ -160,16 +162,16 @@ SYSIO_INTERFACE_NAME(lseek)(int fd, off_t offset, int whence)
 	off_t	rtn;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(lseek, fd, offset, whence);
+	SYSIO_INTERFACE_ENTER(lseek, "%d%oY%d", fd, offset, whence);
 	fil = _sysio_fd_find(fd);
 	if (!fil)
-		SYSIO_INTERFACE_RETURN((off_t )-1, -EBADF, lseek, 0);
+		SYSIO_INTERFACE_RETURN((off_t )-1, -EBADF, lseek, "%oY", 0);
 	off = _sysio_lseek(fil, offset, whence, LONG_MAX);
 	if (off < 0)
-		SYSIO_INTERFACE_RETURN((off_t )-1, (int )off, lseek, 0);
+		SYSIO_INTERFACE_RETURN((off_t )-1, (int )off, lseek, "%oY", 0);
 	rtn = (off_t )off;
 	assert(rtn == off);
-	SYSIO_INTERFACE_RETURN(rtn, 0, lseek, 0);
+	SYSIO_INTERFACE_RETURN(rtn, 0, lseek, "%oY", 0);
 }
 
 #ifdef __GLIBC__
@@ -195,20 +197,20 @@ SYSIO_INTERFACE_NAME(llseek)(unsigned int fd __IS_UNUSED,
 	 * This is just plain goofy.
 	 */
 	SYSIO_INTERFACE_ENTER(llseek,
+			      "%d%lu%lu%u",
 			      fd,
 			      offset_high, offset_low,
-			      result,
 			      whence);
 	fil = _sysio_fd_find(fd);
 	if (!fil)
-		SYSIO_INTERFACE_RETURN(-1, -EBADF, llseek, NULL);
+		SYSIO_INTERFACE_RETURN(-1, -EBADF, llseek, "%d", NULL);
 #ifndef _LARGEFILE64_SOURCE
 	if (offset_high) {
 		/*
 		 * We are using 32-bit internals. This just isn't
 		 * going to work.
 		 */
-		SYSIO_INTERFACE_RETURN(-1, -EOVERFLOW, llseek, NULL);
+		SYSIO_INTERFACE_RETURN(-1, -EOVERFLOW, llseek, "%d", NULL);
 	}
 #else
 	off = offset_high;
@@ -217,9 +219,12 @@ SYSIO_INTERFACE_NAME(llseek)(unsigned int fd __IS_UNUSED,
 #endif
 	off = _sysio_lseek(fil, off, whence, _SEEK_MAX(fil));
 	if (off < 0)
-		SYSIO_INTERFACE_RETURN((off_t )-1, (int )off, llseek, NULL);
+		SYSIO_INTERFACE_RETURN(-1, (int )off, llseek, "%d", NULL);
 	*result = off;
-	SYSIO_INTERFACE_RETURN(0, 0, llseek, result);
+	/*
+	 * Note: Need to add the result to the tracing info some day :(
+	 */
+	SYSIO_INTERFACE_RETURN(0, 0, llseek, "%d", 0);
 }
 
 #undef __llseek

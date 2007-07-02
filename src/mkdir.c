@@ -78,7 +78,7 @@ SYSIO_INTERFACE_NAME(mkdir)(const char *path, mode_t mode)
 	struct pnode *pno;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(mkdir, path, mode);
+	SYSIO_INTERFACE_ENTER(mkdir, "%s%mY", path, mode);
 	INTENT_INIT(&intent, INT_CREAT, &mode, NULL);
 	err = _sysio_namei(_sysio_cwd, path, ND_NEGOK, &intent, &pno);
 	if (err)
@@ -88,7 +88,7 @@ SYSIO_INTERFACE_NAME(mkdir)(const char *path, mode_t mode)
 	err = _sysio_mkdir(pno, mode);
 	P_RELE(pno);
 out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, mkdir, 0);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, mkdir, "%d", 0);
 }
 
 #ifdef REDSTORM

@@ -161,7 +161,7 @@ SYSIO_INTERFACE_NAME(open)(const char *path, int flags, ...)
 	if (flags & O_NOFOLLOW)
 		ndflags |= ND_NOFOLLOW;
 #endif
-	SYSIO_INTERFACE_ENTER(open, path, flags, mode);
+	SYSIO_INTERFACE_ENTER(open, "%s%d%mY", path, flags, mode);
 
 	/*
 	 * Find the file.
@@ -192,14 +192,14 @@ SYSIO_INTERFACE_NAME(open)(const char *path, int flags, ...)
 
 	P_RELE(pno);
 
-	SYSIO_INTERFACE_RETURN(rtn, 0, open, 0);
+	SYSIO_INTERFACE_RETURN(rtn, 0, open, "%d", 0);
 
 error:
 	if (fil)
 		F_RELE(fil);
 	if (pno)
 		P_RELE(pno);
-	SYSIO_INTERFACE_RETURN(-1, rtn, open, 0);
+	SYSIO_INTERFACE_RETURN(-1, rtn, open, "%d", 0);
 }
 
 #ifdef __GLIBC__
@@ -231,9 +231,9 @@ SYSIO_INTERFACE_NAME(close)(int fd)
 	int	err;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(close, fd);
+	SYSIO_INTERFACE_ENTER(close, "%d", fd);
 	err = _sysio_fd_close(fd);
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, close, 0);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, close, "%d", 0);
 }
 
 #ifdef __GLIBC__

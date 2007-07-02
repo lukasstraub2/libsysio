@@ -66,7 +66,7 @@ _sysio_fxstat(int ver, int fildes, struct intnl_stat *stat_buf)
 	int	err;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(fxstat, ver, fildes);
+	SYSIO_INTERFACE_ENTER(fxstat, "%d%d", ver, fildes);
 	if (ver != _STAT_VER) {
 		err = -ENOSYS;
 		goto out;
@@ -84,7 +84,10 @@ _sysio_fxstat(int ver, int fildes, struct intnl_stat *stat_buf)
 	 */
 	err = PNOP_GETATTR(fil->f_pno, stat_buf);
 out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fxstat, stat_buf);
+	/*
+	 * Note: Pass the stat buffer to the tracing routines some day.
+	 */
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fxstat, "%d", 0);
 }
 
 static int
@@ -98,7 +101,7 @@ _sysio_xstatnd(int ver,
 	struct pnode *pno;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(xstatnd, ver, filename, ndflags);
+	SYSIO_INTERFACE_ENTER(xstatnd, "%d%s%u", ver, filename, ndflags);
 	if (ver != _STAT_VER) {
 		err = -ENOSYS;
 		goto out;
@@ -118,7 +121,10 @@ _sysio_xstatnd(int ver,
 		      sizeof(struct intnl_stat));
 	P_RELE(pno);
 out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, xstatnd, stat_buf);
+	/*
+	 * Note: Pass the stat buffer to the tracing routines some day.
+	 */
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, xstatnd, "%d", 0);
 }
 
 #ifdef _LARGEFILE64_SOURCE

@@ -62,7 +62,7 @@ SYSIO_INTERFACE_NAME(link)(const char *oldpath, const char *newpath)
 	struct pnode *old, *new;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(link, oldpath, newpath);
+	SYSIO_INTERFACE_ENTER(link, "%s%s", oldpath, newpath);
 	INTENT_INIT(&intent, 0, NULL, NULL);
 	err = _sysio_namei(_sysio_cwd, oldpath, 0, &intent, &old);
 	if (err)
@@ -104,7 +104,7 @@ error2:
 error1:
 	P_RELE(old);
 out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, link, 0);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, link, "%d", 0);
 }
 
 #ifdef REDSTORM

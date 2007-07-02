@@ -62,7 +62,7 @@ SYSIO_INTERFACE_NAME(symlink)(const char *oldpath, const char *newpath)
 	struct pnode *pno;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(symlink, oldpath, newpath);
+	SYSIO_INTERFACE_ENTER(symlink, "%s%s", oldpath, newpath);
 	INTENT_INIT(&intent, INT_CREAT, NULL, NULL);
 	err =
 	    _sysio_namei(_sysio_cwd,
@@ -84,7 +84,7 @@ SYSIO_INTERFACE_NAME(symlink)(const char *oldpath, const char *newpath)
 error:
 	P_RELE(pno);
 out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, symlink, 0);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, symlink, "%d", 0);
 }
 
 #ifdef REDSTORM

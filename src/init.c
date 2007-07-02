@@ -93,6 +93,7 @@ struct trace_callback {
 		     int line,
 		     void *data,
 		     int tag,
+		     const char *fmt,
 		     va_list ap);
 	void	*data;					/* callback data */
 	void	(*destructor)(void *data);		/* data destructor */
@@ -205,16 +206,9 @@ out:
 void
 _sysio_shutdown()
 {
-	if (!(_sysio_fd_close_all() == 0 &&
-	      _sysio_unmount_all() == 0))
-			abort();
 
-#ifdef ZERO_SUM_MEMORY
-	_sysio_fd_shutdown();
-	_sysio_i_shutdown();
-	_sysio_fssw_shutdown();
-	_sysio_access_shutdown();
 #ifdef SYSIO_TRACING
+	_sysio_trace_dump_stop();
 	{
 		struct trace_callback *tcb;
 
@@ -227,6 +221,15 @@ _sysio_shutdown()
 			_sysio_remove_trace(&_sysio_exit_trace_head, tcb);
 	}
 #endif
+	if (!(_sysio_fd_close_all() == 0 &&
+	      _sysio_unmount_all() == 0))
+			abort();
+
+#ifdef ZERO_SUM_MEMORY
+	_sysio_fd_shutdown();
+	_sysio_i_shutdown();
+	_sysio_fssw_shutdown();
+	_sysio_access_shutdown();
 #endif
 }
 
@@ -325,7 +328,8 @@ _sysio_register_trace(void *q,
 				const char *func,
 				int line,
 				void *data,
-				tracing_tag tag,
+				int tag,
+				const char *fmt,
 				va_list ap),
 		      void *data,
 		      void (*destructor)(void *data))
@@ -365,16 +369,17 @@ _sysio_run_trace_q(void *q,
 		   const char *func,
 		   int line,
 		   int tag,
+		   const char *fmt,
 		   ...)
 {
 	va_list ap, aq;
 	struct trace_callback *tcb;
 
-	va_start(ap, tag);
+	va_start(ap, fmt);
 	tcb = ((struct trace_q *)q)->tqh_first;
 	while (tcb) {
 		va_copy(aq, ap);
-		(*tcb->f)(file, func, line, tcb->data, tag, ap);
+		(*tcb->f)(file, func, line, tcb->data, tag, fmt, ap);
 		va_end(aq);
 		tcb = tcb->links.tqe_next;
 	}
@@ -387,6 +392,7 @@ _sysio_trace_entry(const char *file __IS_UNUSED,
 		   int line __IS_UNUSED,
 		   void *data __IS_UNUSED,
 		   tracing_tag tag,
+		   const char *fmt __IS_UNUSED,
 		   va_list ap __IS_UNUSED)
 {
 
@@ -399,6 +405,7 @@ _sysio_trace_exit(const char *file __IS_UNUSED,
 		  int line __IS_UNUSED,
 		  void *data __IS_UNUSED,
 		  tracing_tag tag,
+		   const char *fmt __IS_UNUSED,
 		  va_list ap __IS_UNUSED)
 {
 
@@ -933,44 +940,102 @@ do_command(char *buf)
 static int
 _sysio_boot_tracing(const char *arg)
 {
+	int	err;
+	const char *dirpath;
 	long	l;
 	char	*cp;
-	static struct trace_callback
-		*entcb = NULL,
-		*exitcb = NULL;
+	int	stop;
+	struct hook {
+		struct trace_q *q;
+		void (*f)(const char *file,
+			  const char *func,
+			  int line,
+			  void *data,
+			  int tag,
+			  const char *fmt,
+			  va_list ap);
+		void *data;
+		void (*destructor)(void *data);
+		struct trace_callback *cb;
+	};
+	static struct hook hooks[] = {
+		{
+			&_sysio_entry_trace_head,
+			_sysio_trace_entry,
+			NULL,
+			NULL,
+			NULL
+		},
+		{
+			&_sysio_exit_trace_head,
+			_sysio_trace_exit,
+			NULL,
+			NULL,
+			NULL
+		},
+		{
+			NULL,
+			NULL,
+			NULL,
+			NULL,
+			NULL
+		}
+	};
+	struct hook *h;
 
-	l = 0;
-	if (arg) {
-		l = strtol(arg, (char **)&cp, 0);
-		if (*cp || !(l == 0 || l == 1))
-			return -EINVAL;
-	}
-	if (l) {
-		if (entcb == NULL)
-			entcb =
-			    _sysio_register_trace(_sysio_entry_trace_q,
-						  _sysio_trace_entry,
-						  NULL,
-						  NULL);
-		if (entcb == NULL)
-			return -errno;
-		if (exitcb == NULL)
-			exitcb =
-			    _sysio_register_trace(_sysio_exit_trace_q,
-						  _sysio_trace_exit,
-						  NULL,
-						  NULL);
-		if (exitcb == NULL)
-			return -errno;
+	err = 0;
+	dirpath = NULL;
+	l = strtol(arg, (char **)&cp, 0);
+	if (*arg != '\0' && *cp != '\0')
+		dirpath = arg;
+	stop = 0;
+	if (dirpath)
+		err = _sysio_trace_dump_start(dirpath);
+	else if (l) {
+		/*
+		 * Start console tracing.
+		 */
+		do {
+			if (l != 1) {
+				err = -EINVAL;
+				break;
+			}
+			for (h = hooks; h->f != NULL; h++) {
+				if (h->cb)
+					continue;
+				h->cb =
+				    _sysio_register_trace(h->q,
+							  h->f,
+							  h->data,
+							  h->destructor);
+				if (!h->cb) {
+					err = -ENOMEM;
+					break;
+				}
+			}
+		} while (0);
 	} else {
-		if (entcb != NULL)
-			_sysio_remove_trace(_sysio_entry_trace_q, entcb);
-		entcb = NULL;
-		if (exitcb != NULL)
-			_sysio_remove_trace(_sysio_exit_trace_q, exitcb);
-		exitcb = NULL;
+		/*
+		 * Trace dump stop.
+		 */
+		stop = 1;
 	}
-	return 0;
+	if (!(dirpath || l) || err) {
+		/*
+		 * Trace dump stop.
+		 */
+		_sysio_trace_dump_stop();
+		/*
+		 * Stop console tracing.
+		 */
+		for (h = hooks; h->f != NULL; h++) {
+			if (!h->cb)
+				continue;
+			_sysio_remove_trace(h->q, h->cb);
+			h->cb = NULL;
+		}
+	}
+	return err;
 }
 #endif
 

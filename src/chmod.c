@@ -75,14 +75,14 @@ SYSIO_INTERFACE_NAME(chmod)(const char *path, mode_t mode)
 	struct pnode *pno;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(chmod, path, mode);
+	SYSIO_INTERFACE_ENTER(chmod, "%s%mY", path, mode);
 	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
 	if (err)
 		goto out;
 	err = do_chmod(pno, mode);
 	P_RELE(pno);
 out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, chmod, 0);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, chmod, "%d", 0);
 }
 
 #ifdef REDSTORM
@@ -98,7 +98,7 @@ SYSIO_INTERFACE_NAME(fchmod)(int fd, mode_t mode)
 	struct file *fil;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(fchmod, fd, mode);
+	SYSIO_INTERFACE_ENTER(fchmod, "%d%mY", fd, mode);
 	err = 0;
 	fil = _sysio_fd_find(fd);
 	if (!fil) {
@@ -108,7 +108,7 @@ SYSIO_INTERFACE_NAME(fchmod)(int fd, mode_t mode)
 
 	err = do_chmod(fil->f_pno, mode);
 out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fchmod, 0);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fchmod, "%d", 0);
 }
 
 #ifdef REDSTORM

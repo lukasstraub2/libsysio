@@ -82,7 +82,7 @@ SYSIO_INTERFACE_NAME(chown)(const char *path, uid_t owner, gid_t group)
 	struct pnode *pno;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(chown, path, owner, group);
+	SYSIO_INTERFACE_ENTER(chown, "%s%uY%gY", path, owner, group);
 	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
 	if (err)
 		goto out;
@@ -90,7 +90,7 @@ SYSIO_INTERFACE_NAME(chown)(const char *path, uid_t owner, gid_t group)
 	err = _do_chown(pno, owner, group);
 	P_RELE(pno);
 out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, chown, 0);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, chown, "%d", 0);
 }
 
 #ifdef REDSTORM
@@ -106,7 +106,7 @@ SYSIO_INTERFACE_NAME(fchown)(int fd, uid_t owner, gid_t group)
 	struct file *fil;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(fchown, fd, owner, group);
+	SYSIO_INTERFACE_ENTER(fchown, "%d%uY%gY", fd, owner, group);
 	err = 0;
 	fil = _sysio_fd_find(fd);
 	if (!fil) {
@@ -116,7 +116,7 @@ SYSIO_INTERFACE_NAME(fchown)(int fd, uid_t owner, gid_t group)
 
 	err = _do_chown(fil->f_pno, owner, group);
 out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fchown, 0);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fchown, "%d", 0);
 }
 
 #ifdef REDSTORM

@@ -62,7 +62,7 @@ SYSIO_INTERFACE_NAME(rmdir)(const char *path)
 	struct pnode *pno;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(rmdir, path);
+	SYSIO_INTERFACE_ENTER(rmdir, "%s", path);
 	do {
 		INTENT_INIT(&intent, INT_UPDPARENT, NULL, NULL);
 		err = _sysio_namei(_sysio_cwd, path, 0, &intent, &pno);
@@ -79,7 +79,7 @@ SYSIO_INTERFACE_NAME(rmdir)(const char *path)
 	} while (0);
 	if (pno)
 		P_RELE(pno);
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, rmdir, 0);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, rmdir, "%d", 0);
 }
 
 #ifdef REDSTORM

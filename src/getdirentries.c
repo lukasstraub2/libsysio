@@ -84,6 +84,7 @@ filldirents(struct file *fil,
 	return cc;
 }
 
+#ifdef _LARGEFILE64_SOURCE
 static ssize_t
 PREPEND(_, SYSIO_INTERFACE_NAME(getdirentries64))(int fd,
 						  char *buf,
@@ -95,16 +96,16 @@ PREPEND(_, SYSIO_INTERFACE_NAME(getdirentries64))(int fd,
 	ssize_t	cc;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(getdirentries64, fd, buf, nbytes, basep);
+	SYSIO_INTERFACE_ENTER(getdirentries64,
+			      "%d%zu%oZ", fd, nbytes, basep);
 
 	fil = _sysio_fd_find(fd);
 	cc = filldirents(fil, buf, nbytes, basep);
 	SYSIO_INTERFACE_RETURN(cc < 0 ? -1 : cc,
 			       cc < 0 ? (int )cc : 0,
-			       getdirentries64, buf, basep);
+			       getdirentries64, "%zd%oZ", basep);
 }
 
-#ifdef _LARGEFILE64_SOURCE
 #undef getdirentries64
 sysio_sym_strong_alias(PREPEND(_, SYSIO_INTERFACE_NAME(getdirentries64)),
 		       SYSIO_INTERFACE_NAME(getdirentries64))
@@ -164,7 +165,7 @@ SYSIO_INTERFACE_NAME(getdirentries)(int fd,
 	char	*cp;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(getdirentries, fd, buf, nbytes, basep);
+	SYSIO_INTERFACE_ENTER(getdirentries, "%d%zu%d", fd, nbytes, *basep);
 
 	fil = _sysio_fd_find(fd);
 	count = cc = filldirents(fil, buf, nbytes, &b);
@@ -223,11 +224,26 @@ SYSIO_INTERFACE_NAME(getdirentries)(int fd,
 		d64p = (struct dirent64 *)((char *)d64p + d64.d_reclen);
 	}
 
-	if (cc < 0)
-		SYSIO_INTERFACE_RETURN(-1, cc, getdirentries, buf, basep);
+	if (cc < 0) {
+#ifndef BSD
+#define _basefmt	"%oY"
+#else
+#define _basefmt	"%ld"
+#endif
+		SYSIO_INTERFACE_RETURN(-1,
+				       cc,
+				       getdirentries, "%zd" _basefmt, *basep);
+#undef _basefmt
+	}
 	cc = (char *)dp - buf;
 	*basep = b;
-	SYSIO_INTERFACE_RETURN(cc, 0, getdirentries, buf, basep);
+#ifndef BSD
+#define _basefmt	"%oY"
+#else
+#define _basefmt	"%ld"
+#endif
+	SYSIO_INTERFACE_RETURN(cc, 0, getdirentries, "%zd" _basefmt, *basep);
+#undef _basefmt
 }
 #else /* !defined(DIRENT64_IS_NATURAL) */
 sysio_sym_strong_alias(PREPEND(_, SYSIO_INTERFACE_NAME(getdirentries64),

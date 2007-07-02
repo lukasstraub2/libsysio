@@ -61,7 +61,7 @@ SYSIO_INTERFACE_NAME(ioctl)(int fd, unsigned long request, ...)
 	va_list	ap;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(ioctl, fd, request);
+	SYSIO_INTERFACE_ENTER(ioctl, "%d%lu", fd, request);
 	err = 0;
 	fil = _sysio_fd_find(fd);
 	if (!fil) {
@@ -74,7 +74,7 @@ SYSIO_INTERFACE_NAME(ioctl)(int fd, unsigned long request, ...)
 	va_end(ap);
 
 out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, ioctl, request);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, ioctl, "%d%lu", request);
 }
 
 

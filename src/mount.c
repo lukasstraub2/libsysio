@@ -342,15 +342,16 @@ _sysio_mount(struct pnode *cwd,
 
 int
 SYSIO_INTERFACE_NAME(mount)(const char *source,
-      const char *target,
-      const char *filesystemtype,
-      unsigned long mountflags,
-      const void *data)
+			    const char *target,
+			    const char *filesystemtype,
+			    unsigned long mountflags,
+			    const void *data)
 {
 	int	err;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER(mount,
+			      "%s%s%s%lu",
 			      source, target,
 			      filesystemtype,
 			      mountflags);
@@ -361,7 +362,7 @@ SYSIO_INTERFACE_NAME(mount)(const char *source,
 			 filesystemtype,
 			 mountflags,
 			 data);
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, mount, 0);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, mount, "%d", 0);
 }
 
 int
@@ -372,7 +373,7 @@ SYSIO_INTERFACE_NAME(umount)(const char *target)
 	struct mount *mnt;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(umount, target);
+	SYSIO_INTERFACE_ENTER(umount, "%s", target);
 	/*
 	 * Look up the target path node.
 	 */
@@ -398,7 +399,7 @@ SYSIO_INTERFACE_NAME(umount)(const char *target)
 	err = _sysio_do_unmount(mnt);
 
 out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, umount, 0);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, umount, "%d", 0);
 }
 
 /*

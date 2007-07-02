@@ -76,7 +76,7 @@ SYSIO_INTERFACE_NAME(utime)(const char *path, const struct utimbuf *buf)
 	struct intnl_stat stbuf;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(utime, path);
+	SYSIO_INTERFACE_ENTER(utime, "%s", path);
 	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
 	if (err)
 		goto out;
@@ -91,5 +91,8 @@ SYSIO_INTERFACE_NAME(utime)(const char *path, const struct utimbuf *buf)
 	    _sysio_p_setattr(pno, SETATTR_ATIME | SETATTR_MTIME, &stbuf);
 	P_RELE(pno);
 out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, utime, buf);
+	/*
+	 * Note: Pass the utimbuf buffer to the tracing routines some day.
+	 */
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, utime, "%d", 0);
 }

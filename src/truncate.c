@@ -91,7 +91,7 @@ PREPEND(_, SYSIO_INTERFACE_NAME(truncate))(const char *path,
 	struct pnode *pno;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(truncate, path, length);
+	SYSIO_INTERFACE_ENTER(truncate, "%s%oZ", path, length);
 	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
 	if (err)
 		goto out;
@@ -99,7 +99,7 @@ PREPEND(_, SYSIO_INTERFACE_NAME(truncate))(const char *path,
 	P_RELE(pno);
 
 out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, truncate, 0);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, truncate, "%d", 0);
 }
 
 #ifdef _LARGEFILE64_SOURCE
@@ -127,7 +127,7 @@ PREPEND(_, SYSIO_INTERFACE_NAME(ftruncate))(int fd, _SYSIO_OFF_T length)
 	struct file *fil;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(ftruncate, fd, length);
+	SYSIO_INTERFACE_ENTER(ftruncate, "%d%oZ", fd, length);
 	err = 0;
 	fil = _sysio_fd_find(fd);
 	if (!(fil && F_CHKRW(fil, 'w'))) {
@@ -136,7 +136,7 @@ PREPEND(_, SYSIO_INTERFACE_NAME(ftruncate))(int fd, _SYSIO_OFF_T length)
 	}
 	err = do_truncate(fil->f_pno, length);
 out:
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, ftruncate, 0);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, ftruncate, "%d", 0);
 }
 
 #ifdef _LARGEFILE64_SOURCE

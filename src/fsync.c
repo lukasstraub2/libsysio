@@ -58,12 +58,12 @@ SYSIO_INTERFACE_NAME(fsync)(int fd)
 	int	err;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(fsync, fd);
+	SYSIO_INTERFACE_ENTER(fsync, "%d", fd);
 	fil = _sysio_fd_find(fd);
 	if (!(fil && fil->f_pno))
-		SYSIO_INTERFACE_RETURN(-1, -EBADF, fsync, 0);
+		SYSIO_INTERFACE_RETURN(-1, -EBADF, fsync, "%d", 0);
 	err = PNOP_SYNC(fil->f_pno);
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fsync, 0);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fsync, "%d", 0);
 }
 
 int
@@ -73,10 +73,10 @@ SYSIO_INTERFACE_NAME(fdatasync)(int fd)
 	int	err;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(fdatasync, fd);
+	SYSIO_INTERFACE_ENTER(fdatasync, "%d", fd);
 	fil = _sysio_fd_find(fd);
 	if (!(fil && fil->f_pno))
-		SYSIO_INTERFACE_RETURN(-1, -EBADF, fdatasync, 0);
+		SYSIO_INTERFACE_RETURN(-1, -EBADF, fdatasync, "%d", 0);
 	err = PNOP_DATASYNC(fil->f_pno);
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fdatasync, 0);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fdatasync, "%d", 0);
 }
