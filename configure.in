@@ -114,7 +114,7 @@ AC_ARG_WITH(defer-init-cwd,
   [with_defer_init_cwd=no])
 AC_SUBST(DEFER_INIT_CWD)
 
-AC_ARG_WITH(with-statvfs,
+AC_ARG_WITH(statvfs,
   AC_HELP_STRING([--with-statvfs],
     [enable support for statvfs]),
   [	case "${withval}" in
