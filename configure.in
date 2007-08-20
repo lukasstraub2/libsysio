@@ -127,14 +127,14 @@ AM_CONDITIONAL(WITH_STATVFS, test x$with_statvfs = xyes)
 AC_SUBST(_HAVE_STATVFS)
 
 AC_ARG_WITH(tracing,
-  AC_HELP_STRING([--with-tracing],
-    [enable tracing support]),
+  AC_HELP_STRING([--with-tracing], [enable tracing support]),
   [	case "${withval}" in
 	 yes) TRACING=-DSYSIO_TRACING=1 ;;
 	 no) ;;
 	 *) AC_MSG_ERROR(bad value ${withval} for --with-tracing) ;;
 	esac],
-  [TRACING=-DSYSIO_TRACING=1])
+  [with_tracing=no])
+AM_CONDITIONAL(WITH_TRACING, test x$with_tracing = xyes)
 AC_SUBST(TRACING)
 
 AC_ARG_WITH(cplant_yod,

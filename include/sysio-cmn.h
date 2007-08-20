@@ -210,8 +210,12 @@ typedef enum {
 	SYSIO_TTAG(utime),
 } tracing_tag;
 
+extern void *_sysio_initializer_trace_q;
 extern void *_sysio_entry_trace_q;
 extern void *_sysio_exit_trace_q;
+
+extern int _sysio_trace_init(void);
+extern void _sysio_trace_shutdown(void);
 
 extern void *_sysio_register_trace(void *q,
 				   void (*)(const char *file,
@@ -251,8 +255,6 @@ extern void _sysio_run_trace_q(void *q,
 				   __VA_ARGS__);			\
 	} while (0)
 
-extern int _sysio_trace_dump_start(const char *dirpath);
-extern void _sysio_trace_dump_stop(void);
 #else /* !defined(SYSIO_TRACING) */
 #define SYSIO_ENTER(tag, fmt, ...)					\
 	do { } while (0)

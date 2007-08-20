@@ -41,23 +41,9 @@
  * lee@sandia.gov
  */
 
-#ifdef __linux__
-#define _BSD_SOURCE
-#endif
-
-#ifdef SYSIO_TRACING
-#include <stdio.h>
-#endif
 #include <stdlib.h>
-#ifdef _BSD_SOURCE
-#include <sys/syscall.h>
-#endif
-#include <unistd.h>
 #include <string.h>
 #include <errno.h>
-#ifdef SYSIO_TRACING
-#include <stdarg.h>
-#endif
 #include <limits.h>
 #include <assert.h>
 #include <sys/types.h>
@@ -67,10 +53,6 @@
 #include <sys/queue.h>
 
 #include "sysio.h"
-#include "xtio.h"
-#ifdef SYSIO_TRACING
-#include "native.h"
-#endif
 #include "inode.h"
 #include "fs.h"
 #include "mount.h"
@@ -79,48 +61,6 @@
 
 #ifdef STDFD_DEV
 #include "stdfd.h"
-#endif
-
-#ifdef SYSIO_TRACING
-
-/*
- * Tracing callback record.
- */
-struct trace_callback {
-	TAILQ_ENTRY(trace_callback) links;		/* trace list links */
-	void	(*f)(const char *file,			/* callback function */
-		     const char *func,
-		     int line,
-		     void *data,
-		     int tag,
-		     const char *fmt,
-		     va_list ap);
-	void	*data;					/* callback data */
-	void	(*destructor)(void *data);		/* data destructor */
-};
-
-/*
- * Initialize a tracing callback record.
- */
-#define TCB_INIT(__tcb, __f, __d, __destroy) \
-	do { \
-		(__tcb)->f = (__f); \
-		(__tcb)->data = (__d); \
-		(__tcb)->destructor = (__destroy); \
-	} while (0);
-
-/*
- * Trace queue head record.
- */
-TAILQ_HEAD(trace_q, trace_callback);
-
-/*
- * The entry and exit queue heads, and queue pointers.
- */
-static struct trace_q _sysio_entry_trace_head;
-void	*_sysio_entry_trace_q = &_sysio_entry_trace_head;
-static struct trace_q _sysio_exit_trace_head;
-void	*_sysio_exit_trace_q = &_sysio_exit_trace_head;
 #endif
 
 /*
@@ -145,6 +85,100 @@ void	*_sysio_exit_trace_q = &_sysio_exit_trace_head;
  */
 #define COMMENT_INTRO          '#'
 
+#ifdef SYSIO_TRACING
+static void *entry_tcb = NULL;				/* entry callback */
+static void *exit_tcb = NULL;				/* exit callback */
+#endif /* defined(SYSIO_TRACING) */
+
+#ifdef SYSIO_TRACING
+static void
+trace_entry(const char *file __IS_UNUSED,
+	    const char *func,
+	    int line __IS_UNUSED,
+	    void *data __IS_UNUSED,
+	    tracing_tag tag,
+	    const char *fmt __IS_UNUSED,
+	    va_list ap __IS_UNUSED)
+{
+
+	_sysio_cprintf("+ENTER+ %s (%d)\n", func, tag);
+}
+
+static void
+trace_exit(const char *file __IS_UNUSED,
+	   const char *func,
+	   int line __IS_UNUSED,
+	   void *data __IS_UNUSED,
+	   tracing_tag tag,
+	   const char *fmt __IS_UNUSED,
+	   va_list ap __IS_UNUSED)
+{
+
+	_sysio_cprintf("+EXIT+ %s (%d)\n", func, tag);
+}
+
+/*
+ * Start/Stop our simple tracer.
+ *
+ * Normally, these things would remove themselves from the trace
+ * initializers queue when called. For backward compatibility, this one
+ * must stick around so it can be turned on and off. Ugh! It all does get
+ * cleaned up at exit, though.
+ */
+static void
+trace_initializer(const char *file __IS_UNUSED,
+		  const char *func,
+		  int line __IS_UNUSED,
+		  void *data __IS_UNUSED,
+		  tracing_tag tag __IS_UNUSED,
+		  const char *fmt __IS_UNUSED,
+		  va_list ap __IS_UNUSED)
+{
+	long	l;
+	char	*cp;
+
+	/*
+	 * Func is overloaded, for initializers. It contains the initializer
+	 * argument string.
+	 *
+	 * We are looking for an integer value. If non-zero, turn our
+	 * little tracer on. Otherwise, off.
+	 */
+	l = strtol(func, (char **)&cp, 0);
+	if (*func != '\0' && *cp != '\0') {
+		/*
+		 * Not for us. Must be some other.
+		 */
+		return;
+	}
+	if (l) {
+		if (!entry_tcb)
+			entry_tcb =
+			    _sysio_register_trace(_sysio_entry_trace_q,
+						  &trace_entry,
+						  NULL,
+						  NULL);
+		if (!exit_tcb)
+			exit_tcb =
+			    _sysio_register_trace(_sysio_exit_trace_q,
+						  &trace_exit,
+						  NULL,
+						  NULL);
+	} else {
+		if (entry_tcb) {
+			_sysio_remove_trace(_sysio_entry_trace_q,
+					    entry_tcb);
+			entry_tcb = NULL;
+		}
+		if (exit_tcb) {
+			_sysio_remove_trace(_sysio_exit_trace_q,
+					    exit_tcb);
+			exit_tcb = NULL;
+		}
+	}
+}
+#endif /* defined(SYSIO_TRACING) */
+
 /*
  * Sysio library initialization. Must be called before anything else in the
  * library.
@@ -158,13 +192,19 @@ _sysio_init()
 #endif
 
 #ifdef SYSIO_TRACING
-	/*
-	 * Initialize tracing callback queues.
-	 */
-	TAILQ_INIT(&_sysio_entry_trace_head);
-	TAILQ_INIT(&_sysio_exit_trace_head);
+	err = _sysio_trace_init();
+	if (err)
+		goto error;
+	err =
+	    _sysio_register_trace(_sysio_initializer_trace_q,
+				  &trace_initializer,
+				  NULL,
+				  NULL)
+	  ? 0
+	  : -ENOMEM;
+	if (err)
+		goto error;
 #endif
-
 	err = _sysio_ioctx_init();
 	if (err)
 		goto error;
@@ -174,7 +214,6 @@ _sysio_init()
 	err = _sysio_mount_init();
 	if (err)
 		goto error;
-
 	err = _sysio_dev_init();
 	if (err)
 		goto error;
@@ -208,23 +247,11 @@ _sysio_shutdown()
 {
 
 #ifdef SYSIO_TRACING
-	_sysio_trace_dump_stop();
-	{
-		struct trace_callback *tcb;
-
-		/*
-		 * Empty the trace queues and free the entries.
-		 */
-		while ((tcb = _sysio_entry_trace_head.tqh_first) != NULL)
-			_sysio_remove_trace(&_sysio_entry_trace_head, tcb);
-		while ((tcb = _sysio_exit_trace_head.tqh_first) != NULL)
-			_sysio_remove_trace(&_sysio_exit_trace_head, tcb);
-	}
+	_sysio_trace_shutdown();
 #endif
 	if (!(_sysio_fd_close_all() == 0 &&
 	      _sysio_unmount_all() == 0))
 			abort();
-
 #ifdef ZERO_SUM_MEMORY
 	_sysio_fd_shutdown();
 	_sysio_i_shutdown();
@@ -232,103 +259,6 @@ _sysio_shutdown()
 	_sysio_access_shutdown();
 #endif
 }
-
-#ifdef SYSIO_TRACING
-/*
- * Register a trace callback.
- *
- * The pointer to the trace record is returned.
- */
-void *
-_sysio_register_trace(void *q,
-		      void (*f)(const char *file,
-				const char *func,
-				int line,
-				void *data,
-				int tag,
-				const char *fmt,
-				va_list ap),
-		      void *data,
-		      void (*destructor)(void *data))
-{
-	struct trace_callback *tcb;
-
-	tcb = malloc(sizeof(struct trace_callback));
-	if (!tcb)
-		return NULL;
-	TCB_INIT(tcb, f, data, destructor);
-	TAILQ_INSERT_TAIL((struct trace_q *)q, tcb, links);
-	return tcb;
-}
-
-/*
- * Remove a registered trace callback.
- */
-void
-_sysio_remove_trace(void *q, void *p)
-{
-	struct trace_callback *tcb;
-
-	tcb = (struct trace_callback *)p;
-
-	if (tcb->destructor)
-		(*tcb->destructor)(tcb->data);
-	TAILQ_REMOVE((struct trace_q *)q, tcb, links);
-	free(tcb);
-}
-
-void
-/*
- * Run a trace queue, making all the callbacks.
- */
-_sysio_run_trace_q(void *q,
-		   const char *file,
-		   const char *func,
-		   int line,
-		   int tag,
-		   const char *fmt,
-		   ...)
-{
-	va_list ap, aq;
-	struct trace_callback *tcb;
-
-	va_start(ap, fmt);
-	tcb = ((struct trace_q *)q)->tqh_first;
-	while (tcb) {
-		va_copy(aq, ap);
-		(*tcb->f)(file, func, line, tcb->data, tag, fmt, ap);
-		va_end(aq);
-		tcb = tcb->links.tqe_next;
-	}
-	va_end(ap);
-}
-
-static void
-_sysio_trace_entry(const char *file __IS_UNUSED,
-		   const char *func,
-		   int line __IS_UNUSED,
-		   void *data __IS_UNUSED,
-		   tracing_tag tag,
-		   const char *fmt __IS_UNUSED,
-		   va_list ap __IS_UNUSED)
-{
-
-	_sysio_cprintf("+ENTER+ %s (%d)\n", func, tag);
-}
-
-static void
-_sysio_trace_exit(const char *file __IS_UNUSED,
-		  const char *func,
-		  int line __IS_UNUSED,
-		  void *data __IS_UNUSED,
-		  tracing_tag tag,
-		   const char *fmt __IS_UNUSED,
-		  va_list ap __IS_UNUSED)
-{
-
-	_sysio_cprintf("+EXIT+ %s (%d)\n", func, tag);
-}
-#endif /* defined(SYSIO_TRACING) */
 
 /* 
  * (kind of)Duplicates strtok function.
@@ -857,102 +787,23 @@ do_command(char *buf)
 static int
 _sysio_boot_tracing(const char *arg)
 {
-	int	err;
-	const char *dirpath;
-	long	l;
-	char	*cp;
-	int	stop;
-	struct hook {
-		struct trace_q *q;
-		void (*f)(const char *file,
-			  const char *func,
-			  int line,
-			  void *data,
-			  int tag,
-			  const char *fmt,
-			  va_list ap);
-		void *data;
-		void (*destructor)(void *data);
-		struct trace_callback *cb;
-	};
-	static struct hook hooks[] = {
-		{
-			&_sysio_entry_trace_head,
-			_sysio_trace_entry,
-			NULL,
-			NULL,
-			NULL
-		},
-		{
-			&_sysio_exit_trace_head,
-			_sysio_trace_exit,
-			NULL,
-			NULL,
-			NULL
-		},
-		{
-			NULL,
-			NULL,
-			NULL,
-			NULL,
-			NULL
-		}
-	};
-	struct hook *h;
 
-	err = 0;
-	dirpath = NULL;
-	l = strtol(arg, (char **)&cp, 0);
-	if (*arg != '\0' && *cp != '\0')
-		dirpath = arg;
-	stop = 0;
-	if (dirpath)
-		err = _sysio_trace_dump_start(dirpath);
-	else if (l) {
+	if (!arg) {
 		/*
-		 * Start console tracing.
+		 * NULL arg means not set at all. We really shouldn't
+		 * have even been called. However, sometimes we are.
+		 * It's not an error, then. Just a no-op.
 		 */
-		do {
-			if (l != 1) {
-				err = -EINVAL;
-				break;
-			}
-			for (h = hooks; h->f != NULL; h++) {
-				if (h->cb)
-					continue;
-				h->cb =
-				    _sysio_register_trace(h->q,
-							  h->f,
-							  h->data,
-							  h->destructor);
-				if (!h->cb) {
-					err = -ENOMEM;
-					break;
-				}
-			}
-		} while (0);
-	} else {
-		/*
-		 * Trace dump stop.
-		 */
-		stop = 1;
+		return 0;
 	}
-	if (!(dirpath || l) || err) {
-		/*
-		 * Trace dump stop.
-		 */
-		_sysio_trace_dump_stop();
-		/*
-		 * Stop console tracing.
-		 */
-		for (h = hooks; h->f != NULL; h++) {
-			if (!h->cb)
-				continue;
-			_sysio_remove_trace(h->q, h->cb);
-			h->cb = NULL;
-		}
-	}
-	return err;
+
+	_sysio_run_trace_q(_sysio_initializer_trace_q,
+			   NULL,
+			   arg,
+			   -1,
+			   -1,
+			   NULL);
+	return 0;
 }
 #endif
 
