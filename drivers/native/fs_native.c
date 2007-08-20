@@ -983,6 +983,9 @@ native_ifilldirentries(struct native_inode *nino,
 		nino->ni_resetfpos = 0;
 	}
 
+#if defined(SYSIO_SYS_getdirentries)
+	waste = *posp;
+#endif
 	cc =
 #if defined(SYSIO_SYS_getdirentries)
 	    syscall(SYSIO_SYS_getdirentries,
