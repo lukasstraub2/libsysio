@@ -283,7 +283,7 @@ if test x$symlink_support = xyes; then
 		readlink_returns_int="no"
 	)
 	AC_MSG_RESULT($readlink_returns_int)
-	if test x$readlink_returns_int = no; then
+	if test x$readlink_returns_int = xno; then
 		AC_DEFINE(HAVE_POSIX_1003_READLINK,
 			  1,
 			  [readlink returns ssize_t])
