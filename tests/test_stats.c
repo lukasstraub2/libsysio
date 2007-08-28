@@ -43,6 +43,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 #include <errno.h>
 #include <sys/types.h>
@@ -95,8 +96,27 @@ main(int argc, char * const argv[])
 
 	(void )SYSIO_INTERFACE_NAME(umask)(022);
 
-	while (optind < argc)
-		do_stats(argv[optind++]);
+	if (optind < argc) {
+		while (optind < argc)
+			do_stats(argv[optind++]);
+	} else {
+		int     doflush;
+		static char buf[4096];
+		size_t  len;
+		char    *cp;
+		char    c;
+
+		doflush = 0;
+		while (fgets(buf, sizeof(buf), stdin) != NULL) {
+			len = strlen(buf);
+			cp = buf + len - 1;
+			c = *cp;
+			*cp = '\0';
+			if (!doflush)
+				do_stats(buf);
+			doflush = c == '\n' ? 0 : 1;
+		}
+	}
 
 	/*
 	 * Clean up.
