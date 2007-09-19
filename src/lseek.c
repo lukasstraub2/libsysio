@@ -128,16 +128,16 @@ SYSIO_INTERFACE_NAME(lseek64)(int fd, off64_t offset, int whence)
 	off64_t	off;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(lseek64, "%d%loY%d", fd, offset, whence);
+	SYSIO_INTERFACE_ENTER(lseek64, "%d%loZ%d", fd, offset, whence);
 	fil = _sysio_fd_find(fd);
 	if (!fil)
 		SYSIO_INTERFACE_RETURN((off64_t )-1,
 				       -EBADF,
-				       lseek64, "%loY", 0);
+				       lseek64, "%loZ", 0);
 	off = _sysio_lseek(fil, offset, whence, _SEEK_MAX(fil));
 	SYSIO_INTERFACE_RETURN(off < 0 ? (off64_t )-1 : off,
 			       off < 0 ? (int )off : 0,
-			       lseek64, "%loY", 0);
+			       lseek64, "%loZ", 0);
 
 }
 #ifdef __GLIBC__
@@ -162,16 +162,16 @@ SYSIO_INTERFACE_NAME(lseek)(int fd, off_t offset, int whence)
 	off_t	rtn;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(lseek, "%d%oY%d", fd, offset, whence);
+	SYSIO_INTERFACE_ENTER(lseek, "%d%oZ%d", fd, offset, whence);
 	fil = _sysio_fd_find(fd);
 	if (!fil)
-		SYSIO_INTERFACE_RETURN((off_t )-1, -EBADF, lseek, "%oY", 0);
+		SYSIO_INTERFACE_RETURN((off_t )-1, -EBADF, lseek, "%oZ", 0);
 	off = _sysio_lseek(fil, offset, whence, LONG_MAX);
 	if (off < 0)
-		SYSIO_INTERFACE_RETURN((off_t )-1, (int )off, lseek, "%oY", 0);
+		SYSIO_INTERFACE_RETURN((off_t )-1, (int )off, lseek, "%oZ", 0);
 	rtn = (off_t )off;
 	assert(rtn == off);
-	SYSIO_INTERFACE_RETURN(rtn, 0, lseek, "%oY", 0);
+	SYSIO_INTERFACE_RETURN(rtn, 0, lseek, "%oZ", 0);
 }
 
 #ifdef __GLIBC__

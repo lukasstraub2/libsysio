@@ -75,7 +75,7 @@ SYSIO_INTERFACE_NAME(chmod)(const char *path, mode_t mode)
 	struct pnode *pno;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(chmod, "%s%mY", path, mode);
+	SYSIO_INTERFACE_ENTER(chmod, "%s%mZ", path, mode);
 	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
 	if (err)
 		goto out;

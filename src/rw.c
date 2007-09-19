@@ -307,7 +307,7 @@ _do_ireadx(int fd,
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER(ireadx,
-			      "%d%*iY%*xZ",
+			      "%d%*iZ%*xY",
 			      fd,
 			      iov_count, iov,
 			      xtv_count, xtv);
@@ -357,7 +357,7 @@ _do_iwritex(int fd,
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER(iwritex,
-			      "%d%*iY%*xZ",
+			      "%d%*iZ%*xY",
 			      fd,
 			      iov_count, iov,
 			      xtv_count, xtv);
@@ -877,9 +877,9 @@ _do_iiov(direction dir,
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	if (dir == READ)
-		SYSIO_INTERFACE_ENTER(ireadv, "%d%*iY", fd, count, iov);
+		SYSIO_INTERFACE_ENTER(ireadv, "%d%*iZ", fd, count, iov);
 	else
-		SYSIO_INTERFACE_ENTER(iwritev, "%d%*iY", fd, count, iov);
+		SYSIO_INTERFACE_ENTER(iwritev, "%d%*iZ", fd, count, iov);
 	xtv = NULL;
 	err = 0;
 	do {

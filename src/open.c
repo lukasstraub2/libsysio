@@ -161,7 +161,7 @@ SYSIO_INTERFACE_NAME(open)(const char *path, int flags, ...)
 	if (flags & O_NOFOLLOW)
 		ndflags |= ND_NOFOLLOW;
 #endif
-	SYSIO_INTERFACE_ENTER(open, "%s%d%mY", path, flags, mode);
+	SYSIO_INTERFACE_ENTER(open, "%s%d%mZ", path, flags, mode);
 
 	/*
 	 * Find the file.

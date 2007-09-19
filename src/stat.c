@@ -84,10 +84,7 @@ _sysio_fxstat(int ver, int fildes, struct intnl_stat *stat_buf)
 	 */
 	err = PNOP_GETATTR(fil->f_pno, stat_buf);
 out:
-	/*
-	 * Note: Pass the stat buffer to the tracing routines some day.
-	 */
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fxstat, "%d", 0);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fxstat, "%d%sY", stat_buf);
 }
 
 static int
@@ -121,10 +118,7 @@ _sysio_xstatnd(int ver,
 		      sizeof(struct intnl_stat));
 	P_RELE(pno);
 out:
-	/*
-	 * Note: Pass the stat buffer to the tracing routines some day.
-	 */
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, xstatnd, "%d", 0);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, xstatnd, "%d%sY", stat_buf);
 }
 
 #ifdef _LARGEFILE64_SOURCE

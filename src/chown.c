@@ -82,7 +82,7 @@ SYSIO_INTERFACE_NAME(chown)(const char *path, uid_t owner, gid_t group)
 	struct pnode *pno;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(chown, "%s%uY%gY", path, owner, group);
+	SYSIO_INTERFACE_ENTER(chown, "%s%u%u", path, owner, group);
 	err = _sysio_namei(_sysio_cwd, path, 0, NULL, &pno);
 	if (err)
 		goto out;
@@ -106,7 +106,7 @@ SYSIO_INTERFACE_NAME(fchown)(int fd, uid_t owner, gid_t group)
 	struct file *fil;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(fchown, "%d%uY%gY", fd, owner, group);
+	SYSIO_INTERFACE_ENTER(fchown, "%d%u%u", fd, owner, group);
 	err = 0;
 	fil = _sysio_fd_find(fd);
 	if (!fil) {
