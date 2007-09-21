@@ -83,6 +83,18 @@ struct intnl_xtvec;
 struct iovec;
 
 /*
+ * Return offset to given member of given structure or union.
+ */
+#define OFFSETOF(type, _mbr) \
+	((size_t )&((struct type *)0)->_mbr)
+
+/*
+ * Return ptr to record containing the passed member.
+ */
+#define CONTAINER(type, _mbr, ptr) \
+	(struct type *)((ptrdiff_t )(ptr) - OFFSETOF(type, _mbr))
+
+/*
  * Symbol composition.
  */
 #define _PREPEND_HELPER(p, x) \
