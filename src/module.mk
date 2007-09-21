@@ -35,6 +35,6 @@ SRCDIR_SRCS = src/access.c src/chdir.c src/chmod.c \
 	src/symlink.c src/readlink.c \
 	src/truncate.c src/unlink.c src/utime.c \
 	$(FILE_SUPPORT) $(LUSTRE_SRCDIR_SRCS) \
-	$(TRACING_SRCS) src/cprintf.c
+	$(TRACING_SRCS) src/cprintf.c src/tree.c
 
 SRCDIR_EXTRA = src/module.mk
