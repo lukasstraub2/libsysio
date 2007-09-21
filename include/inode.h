@@ -41,6 +41,8 @@
  * lee@sandia.gov
  */
 
+#include "tree.h"
+
 #if defined(AUTOMOUNT_FILE_NAME) && !defined(MAX_MOUNT_DEPTH)
 /*
  * Maximum number of automounts to attempt in path traversal.
@@ -205,13 +207,15 @@ struct qstr {
  * common information.
  */
 struct pnode_base {
-    struct qstr pb_name;                                /* entry name */
+    struct tree_node pb_tentry;				/* cache node entry */
+    struct pnode_base_key {
+	    struct qstr pbk_name;                       /* entry name */
+	    struct pnode_base *pbk_parent;              /* parent */
+    } pb_key;
     struct inode *pb_ino;                               /* inode */
     LIST_HEAD(, pnode_base) pb_children;                /* children if a dir */
     LIST_ENTRY(pnode_base) pb_sibs;                     /* links to siblings */
-    LIST_ENTRY(pnode_base) pb_names;                    /* near names links */
     LIST_HEAD(, pnode) pb_aliases;                      /* aliases */
-    struct pnode_base *pb_parent;                       /* parent */
 };
 
 /*

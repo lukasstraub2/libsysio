@@ -131,7 +131,7 @@ _sysio_do_mount(struct filesys *fs,
 
 		for (pb = rootpb;
 		     pb && pb != tocover->p_base;
-		     pb = pb->pb_parent)
+		     pb = pb->pb_key.pbk_parent)
 			;
 		if (pb == tocover->p_base)
 			return -EBUSY;

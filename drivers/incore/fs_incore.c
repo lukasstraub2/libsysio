@@ -835,7 +835,7 @@ _sysio_incore_dirop_lookup(struct pnode *pno,
 	icino = I2IC(ino);
 	INCORE_LD_INIT(&lookup_data,
 		       ULONG_MAX,
-		       &pno->p_base->pb_name);
+		       &pno->p_base->pb_key.pbk_name);
 	de =
 	    incore_directory_probe(icino->ici_data,
 				   icino->ici_st.st_size,
@@ -1228,7 +1228,7 @@ _sysio_incore_dirop_mkdir(struct pnode *pno, mode_t mode)
 	 */
 	err =
 	    incore_directory_insert(parent,
-				    &pno->p_base->pb_name,
+				    &pno->p_base->pb_key.pbk_name,
 				    stat.st_ino,
 				    INCORE_D_TYPEOF(S_IFDIR));
 
@@ -1299,11 +1299,11 @@ _sysio_incore_dirop_rmdir(struct pnode *pno)
 	struct incore_inode *icino = I2IC(ino);
 	int	err;
 
-	if (!pno->p_base->pb_name.len ||
-	    (pno->p_base->pb_name.name[0] == '.' &&
-	     (pno->p_base->pb_name.len == 1 ||
-	      (pno->p_base->pb_name.len == 2 &&
-	       pno->p_base->pb_name.name[1] == '.'))))
+	if (!pno->p_base->pb_key.pbk_name.len ||
+	    (pno->p_base->pb_key.pbk_name.name[0] == '.' &&
+	     (pno->p_base->pb_key.pbk_name.len == 1 ||
+	      (pno->p_base->pb_key.pbk_name.len == 2 &&
+	       pno->p_base->pb_key.pbk_name.name[1] == '.'))))
 		return -EINVAL;
 
 	if (!S_ISDIR(icino->ici_st.st_mode))
@@ -1315,7 +1315,7 @@ _sysio_incore_dirop_rmdir(struct pnode *pno)
 	pno->p_base->pb_ino = NULL;
 	err =
 	    incore_unlink_entry(I2IC(pno->p_parent->p_base->pb_ino),
-				&pno->p_base->pb_name);
+				&pno->p_base->pb_key.pbk_name);
 	return err;
 }
 
@@ -1355,7 +1355,7 @@ incore_create(struct pnode *pno, struct intnl_stat *stat)
 	 */
 	err =
 	    incore_directory_insert(I2IC(dino),
-				    &pno->p_base->pb_name,
+				    &pno->p_base->pb_key.pbk_name,
 				    stat->st_ino,
 				    INCORE_D_TYPEOF(icino->ici_st.st_mode));
 	if (err) {
@@ -1429,7 +1429,7 @@ _sysio_incore_dirop_link(struct pnode *old, struct pnode *new)
 	 */
 	err =
 	    incore_directory_insert(I2IC(new->p_parent->p_base->pb_ino),
-				    &new->p_base->pb_name,
+				    &new->p_base->pb_key.pbk_name,
 				    icino->ici_st.st_ino,
 				    INCORE_D_TYPEOF(icino->ici_st.st_mode));
 	if (err)
@@ -1457,7 +1457,7 @@ _sysio_incore_dirop_rename(struct pnode *old, struct pnode *new)
 			return -ENOTEMPTY;
 		err =
 		    incore_unlink_entry(I2IC(new->p_parent->p_base->pb_ino),
-					&new->p_base->pb_name);
+					&new->p_base->pb_key.pbk_name);
 		if (err)
 			return err;
 	}
@@ -1467,7 +1467,7 @@ _sysio_incore_dirop_rename(struct pnode *old, struct pnode *new)
 	 */
 	err =
 	    incore_directory_insert(I2IC(new->p_parent->p_base->pb_ino),
-				    &new->p_base->pb_name,
+				    &new->p_base->pb_key.pbk_name,
 				    icino->ici_st.st_ino,
 				    INCORE_D_TYPEOF(icino->ici_st.st_mode));
 	if (err)
@@ -1477,7 +1477,7 @@ _sysio_incore_dirop_rename(struct pnode *old, struct pnode *new)
 	 */
 	err =
 	    incore_unlink_entry(I2IC(old->p_parent->p_base->pb_ino),
-				&old->p_base->pb_name);
+				&old->p_base->pb_key.pbk_name);
 	if (err)
 		abort();
 
@@ -1507,7 +1507,7 @@ _sysio_incore_dirop_unlink(struct pnode *pno)
 
 	err =
 	    incore_unlink_entry(I2IC(pno->p_parent->p_base->pb_ino),
-				&pno->p_base->pb_name);
+				&pno->p_base->pb_key.pbk_name);
 	return err;
 }
 

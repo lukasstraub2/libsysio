@@ -183,10 +183,10 @@ _sysio_p_path(struct pnode *pno, char **buf, size_t size)
 		 * Add length of this component to running sum and
 		 * account for this vertex.
 		 */
-		assert((len >= pno->p_base->pb_name.len &&
-			(size_t )~0 - pno->p_base->pb_name.len > len) ||
-		       (size_t )~0 - len > pno->p_base->pb_name.len);
-		len += pno->p_base->pb_name.len;
+		assert((len >= pno->p_base->pb_key.pbk_name.len &&
+			(size_t )~0 - pno->p_base->pb_key.pbk_name.len > len) ||
+		       (size_t )~0 - len > pno->p_base->pb_key.pbk_name.len);
+		len += pno->p_base->pb_key.pbk_name.len;
 		n++;
 		assert(n);
 		pno = pno->p_parent;
@@ -226,9 +226,9 @@ _sysio_p_path(struct pnode *pno, char **buf, size_t size)
 		/*
 		 * Add component and separator.
 		 */
-		cp -= pno->p_base->pb_name.len;
-		(void )memcpy(cp, pno->p_base->pb_name.name,
-			      pno->p_base->pb_name.len);
+		cp -= pno->p_base->pb_key.pbk_name.len;
+		(void )memcpy(cp, pno->p_base->pb_key.pbk_name.name,
+			      pno->p_base->pb_key.pbk_name.len);
 
 		*--cp = PATH_SEPARATOR;
 		pno = pno->p_parent;
