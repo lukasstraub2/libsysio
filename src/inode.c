@@ -58,7 +58,7 @@
 #include "inode.h"
 #include "dev.h"
 
-#define I_STATS
+/* #define I_STATS */
 
 /*
  * Support for path and index nodes.
