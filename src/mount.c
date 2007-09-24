@@ -200,6 +200,29 @@ error:
 }
 
 /*
+ * Mount unrooted sub-tree somewhere in the existing name space.
+ */
+int
+_sysio_mounti(struct filesys *fs,
+	      struct inode *rootino,
+	      unsigned flags,
+	      struct pnode *tocover,
+	      struct mount **mntp)
+{
+	static struct qstr noname = { NULL, 0, 0 };
+	struct pnode_base *rootpb;
+	int	err;
+
+	rootpb = _sysio_pb_new(&noname, NULL, rootino);
+	if (!rootpb)
+		return -ENOMEM;
+	err = _sysio_do_mount(fs, rootpb, flags, tocover, mntp);
+	if (err)
+		_sysio_pb_gone(rootpb);
+	return err;
+}
+
+/*
  * Remove mounted sub-tree from the system.
  */
 int

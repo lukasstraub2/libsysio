@@ -378,8 +378,6 @@ create_internal_namespace(const void *data)
 	int	err;
 	struct mount *mnt;
 	struct inode *rootino;
-	struct pnode_base *rootpb;
-	static struct qstr noname = { NULL, 0, 0 };
 	struct filesys *fs;
 	time_t	t;
 	struct intnl_stat stbuf;
@@ -424,7 +422,6 @@ create_internal_namespace(const void *data)
 	fs = NULL;
 	mnt = NULL;
 	rootino = NULL;
-	rootpb = NULL;
 	/*
 	 * This really should be per-mount. Hmm, but that's best done
 	 * as proper sub-mounts in the core and not this driver. We reconcile
@@ -463,19 +460,10 @@ create_internal_namespace(const void *data)
 	}
 
 	/*
-	 * Generate base path-node for root.
-	 */
-	rootpb = _sysio_pb_new(&noname, NULL, rootino);
-	if (!rootpb) {
-		err = -ENOMEM;
-		goto error;
-	}
-
-	/*
 	 * Mount it. This name space is disconnected from the
 	 * rest of the system -- Only available within this driver.
 	 */
-	err = _sysio_do_mount(fs, rootpb, 0, NULL, &mnt);
+	err = _sysio_mounti(fs, rootino, 0, NULL, &mnt);
 	if (err)
 		goto error;
 
@@ -487,11 +475,8 @@ error:
 			abort();
 		nfs = NULL;
 		fs = NULL;
-		rootpb = NULL;
 		rootino = NULL;
 	}
-	if (rootpb)
-		_sysio_pb_gone(rootpb);
 	if (fs) {
 		FS_RELE(fs);
 		nfs = NULL;

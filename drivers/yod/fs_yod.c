@@ -343,8 +343,6 @@ create_internal_namespace()
 	int	err;
 	struct mount *mnt;
 	struct inode *rootino;
-	struct pnode_base *rootpb;
-	static struct qstr noname = { NULL, 0, 0 };
 	struct filesys *fs;
 	struct intnl_stat stbuf;
 
@@ -362,7 +360,6 @@ create_internal_namespace()
 	 */
 	mnt = NULL;
 	rootino = NULL;
-	rootpb = NULL;
 	fs = _sysio_fs_new(&yod_inodesys_ops, 0, NULL);
 	if (!fs) {
 		err = -ENOMEM;
@@ -382,19 +379,10 @@ create_internal_namespace()
 	}
 
 	/*
-	 * Generate base path-node for root.
-	 */
-	rootpb = _sysio_pb_new(&noname, NULL, rootino);
-	if (!rootpb) {
-		err = -ENOMEM;
-		goto error;
-	}
-
-	/*
 	 * Mount it. This name space is disconnected from the
 	 * rest of the system -- Only available within this driver.
 	 */
-	err = _sysio_do_mount(fs, rootpb, 0, NULL, &mnt);
+	err = _sysio_mounti(fs, rootino, 0, NULL, &mnt);
 	if (err)
 		goto error;
 
@@ -405,11 +393,8 @@ error:
 		if (_sysio_do_unmount(mnt) != 0)
 			abort();
 		fs = NULL;
-		rootpb = NULL;
 		rootino = NULL;
 	}
-	if (rootpb)
-		_sysio_pb_gone(rootpb);
 	if (fs) {
 		FS_RELE(fs);
 	}

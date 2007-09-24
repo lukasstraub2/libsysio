@@ -74,6 +74,7 @@ extern struct qstr _sysio_mount_file_name;
 #endif
 
 struct pnode_base;
+struct inode;
 
 extern int _sysio_mount_init(void);
 extern int _sysio_do_mount(struct filesys *fs,
@@ -81,6 +82,11 @@ extern int _sysio_do_mount(struct filesys *fs,
 			   unsigned flags,
 			   struct pnode *tocover,
 			   struct mount **mntp);
+extern int _sysio_mounti(struct filesys *fs,
+			 struct inode *rootino,
+			 unsigned flags,
+			 struct pnode *tocover,
+			 struct mount **mntp);
 extern int _sysio_do_unmount(struct mount *fs);
 extern int _sysio_mount_root(const char *source,
 			     const char *type,

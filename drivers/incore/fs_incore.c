@@ -537,9 +537,7 @@ _sysio_incore_fsswop_mount(const char *source,
 	struct incore_inode *icino;
 	struct filesys *fs;
 	struct inode *rooti;
-	struct pnode_base *rootpb;
 	struct mount *mnt;
-	static struct qstr noname = { NULL, 0, 0 };
 
 	/*
 	 * Source is a specification for the root attributes of this
@@ -585,7 +583,6 @@ _sysio_incore_fsswop_mount(const char *source,
 	dev = _sysio_dev_alloc();
 
 	mnt = NULL;
-	rootpb = NULL;
 	rooti = NULL;
 	fs = NULL;
 	icino = NULL;
@@ -650,23 +647,13 @@ _sysio_incore_fsswop_mount(const char *source,
 		err = -ENOMEM;
 		goto error;
 	}
-	rootpb = _sysio_pb_new(&noname, NULL, rooti);
-	if (!rootpb) {
-		err = -ENOMEM;
-		goto error;
-	}
 
 	/*
 	 * Have path-node specified by the given source argument. Let the
 	 * system finish the job, now.
 	 */
 	mnt = NULL;
-	err =
-	    _sysio_do_mount(fs,
-			    rootpb,
-			    flags,
-			    tocover,
-			    &mnt);
+	err = _sysio_mounti(fs, rooti, flags, tocover, &mnt);
 	if (err)
 		goto error;
 
@@ -677,10 +664,6 @@ _sysio_incore_fsswop_mount(const char *source,
 error:
 	if (mnt && _sysio_do_unmount(mnt) != 0)
 			abort();
-	if (rootpb) {
-		_sysio_pb_gone(rootpb);
-		rooti = NULL;
-	}
 	if (rooti)
 		I_RELE(rooti);
 	if (fs) {
