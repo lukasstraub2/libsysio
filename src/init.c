@@ -830,8 +830,7 @@ _sysio_boot_namespace(const char *arg)
 		/*
 		 * Discard leading white space.
 		 */
-		while ((c = *arg) != '\0' &&
-		       !(c == '{' || strchr(IGNORE_WHITE, c) == NULL))
+		while ((c = *arg) != '\0' && strchr(IGNORE_WHITE, c))
 			arg++;
 		if (COMMENT_INTRO == c) {
 			/*
