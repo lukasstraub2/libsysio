@@ -78,7 +78,7 @@ SYSIO_INTERFACE_NAME(mkdir)(const char *path, mode_t mode)
 	struct pnode *pno;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(mkdir, "%s%mY", path, mode);
+	SYSIO_INTERFACE_ENTER(mkdir, "%s%mZ", path, mode);
 	INTENT_INIT(&intent, INT_CREAT, &mode, NULL);
 	err = _sysio_namei(_sysio_cwd, path, ND_NEGOK, &intent, &pno);
 	if (err)
