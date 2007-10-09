@@ -720,7 +720,7 @@ _do_ipio(int fd,
 		return IOID_FAIL;
 	iov->iov_base = buf;
 	iov->iov_len = count;
-	ioid = _do_ipiov(fd, f, iov, count, free_arg, offset, NULL);
+	ioid = _do_ipiov(fd, f, iov, 1, free_arg, offset, NULL);
 	if (ioid == IOID_FAIL)
 		free(iov);
 	return ioid;
