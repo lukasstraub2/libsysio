@@ -582,7 +582,7 @@ _do_ipiov(int fd,
 
 	cc = _sysio_sum_iovec(iov, count);
 	if (cc < 0) {
-		errno = -EINVAL;
+		errno = (int )-cc;
 		return IOID_FAIL;
 	}
 	xtv = malloc(sizeof(struct intnl_xtvec));
