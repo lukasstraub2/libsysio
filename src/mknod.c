@@ -91,7 +91,7 @@ PREPEND(__, SYSIO_INTERFACE_NAME(xmknod))(int __ver,
 	struct pnode *pno;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(xmknod, "%d%s%mY%dY",__ver, path, mode, dev);
+	SYSIO_INTERFACE_ENTER(xmknod, "%d%s%mZ%d",__ver, path, mode, dev);
 	if (__ver != _MKNOD_VER) {
 		err = -ENOSYS;
 		goto out;

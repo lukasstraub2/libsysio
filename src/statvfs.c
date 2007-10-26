@@ -96,7 +96,7 @@ SYSIO_INTERFACE_NAME(statvfs64)(const char *path, struct statvfs64 *buf)
 
 	SYSIO_INTERFACE_ENTER(statvfs64, "%s", path);
 	err = _sysio_statvfs(path, buf);
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, statvfs64, "%d%sY", buf);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, statvfs64, "%d%lvY", buf);
 }
 
 #ifdef REDSTORM
@@ -113,7 +113,7 @@ SYSIO_INTERFACE_NAME(fstatvfs64)(int fd, struct statvfs64 *buf)
 
 	SYSIO_INTERFACE_ENTER(fstatvfs64, "%d", fd);
 	err = _sysio_fstatvfs(fd, buf);
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fstatvfs64, "%d%sY", buf);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fstatvfs64, "%d%lvY", buf);
 }
 
 #ifdef REDSTORM
@@ -163,7 +163,7 @@ SYSIO_INTERFACE_NAME(statvfs)(const char *path, struct statvfs *buf)
 		convstatvfs(buf, _call_buf);
 #undef _call_buf
 #endif /* defined(_LARGEFILE64_SOURCE) */
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, statvfs, "%d%sY", buf);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, statvfs, "%d%vY", buf);
 }
 
 #ifdef REDSTORM
@@ -191,7 +191,7 @@ SYSIO_INTERFACE_NAME(fstatvfs)(int fd, struct statvfs *buf)
 		convstatvfs(buf, _call_buf);
 #undef _call_buf
 #endif
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fstatvfs, "%d%sY", buf);
+	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fstatvfs, "%d%vY", buf);
 }
 
 #ifdef REDSTORM

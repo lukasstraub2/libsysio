@@ -917,10 +917,10 @@ _do_iiov(direction dir,
 		free(xtv);
 	if (dir == READ)
 		SYSIO_INTERFACE_RETURN(err ? IOID_FAIL : ioctx, err,
-				       ireadx, "%p", 0);
+				       ireadv, "%p", 0);
 	else
 		SYSIO_INTERFACE_RETURN(err ? IOID_FAIL : ioctx, err,
-				       iwritex, "%p", 0);
+				       iwritev, "%p", 0);
 	/* Not reached. */
 }
 

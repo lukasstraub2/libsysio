@@ -98,7 +98,7 @@ SYSIO_INTERFACE_NAME(fchmod)(int fd, mode_t mode)
 	struct file *fil;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(fchmod, "%d%mY", fd, mode);
+	SYSIO_INTERFACE_ENTER(fchmod, "%d%mZ", fd, mode);
 	err = 0;
 	fil = _sysio_fd_find(fd);
 	if (!fil) {
