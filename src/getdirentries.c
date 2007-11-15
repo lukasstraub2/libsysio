@@ -182,7 +182,7 @@ SYSIO_INTERFACE_NAME(getdirentries)(int fd,
 		/*
 		 * Copy name first.
 		 */
-		(void )memcpy(dp->d_name, d64p->d_name, n);
+		(void )memmove(dp->d_name, d64p->d_name, n);
 		/*
 		 * Then, the rest.
 		 */
