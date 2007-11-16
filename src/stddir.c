@@ -62,6 +62,7 @@ SYSIO_INTERFACE_NAME(opendir)(const char *name)
 		free(dir);
 		SYSIO_INTERFACE_RETURN(NULL, -errno, opendir, "%p", 0);
 	}
+	dir->base = 0;
 	SYSIO_INTERFACE_RETURN(dir, 0, opendir, "%p", 0);
 }
 

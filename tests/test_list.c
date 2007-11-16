@@ -148,7 +148,7 @@ listit(const char *path)
 	int	fd;
 	size_t	n;
 	struct dirent *buf, *dp;
-	off_t	base;
+	off_t	base = 0;
 	ssize_t	cc;
 
 	fd = SYSIO_INTERFACE_NAME(open)(path, O_RDONLY);
