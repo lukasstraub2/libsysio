@@ -1044,6 +1044,20 @@ _sysio_p_unlink(struct pnode *pno)
 }
 
 /*
+ * Perform symlink operation; oldpath to new.
+ */
+int
+_sysio_p_symlink(const char *oldpath, struct pnode *new)
+{
+
+	if (new->p_base->pb_ino)
+		return -EEXIST;
+	if (IS_RDONLY(new->p_parent))
+		return -EROFS;
+	return PNOP_SYMLINK(new, oldpath);
+}
+
+/*
  * Perform remove directory operation on some pnode.
  */
 int

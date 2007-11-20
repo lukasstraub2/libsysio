@@ -528,6 +528,7 @@ extern int _sysio_p_setattr(struct pnode *pno,
 			    struct intnl_stat *stbuf);
 extern int _sysio_p_link(struct pnode *old, struct pnode *new);
 extern int _sysio_p_unlink(struct pnode *pno);
+extern int _sysio_p_symlink(const char *oldpath, struct pnode *new);
 extern int _sysio_p_rmdir(struct pnode *pno);
 extern int _sysio_p_rename(struct pnode *old, struct pnode *new);
 extern void _sysio_do_noop(void);

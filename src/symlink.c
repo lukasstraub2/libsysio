@@ -50,8 +50,6 @@
 
 #include "sysio.h"
 #include "inode.h"
-#include "fs.h"
-#include "mount.h"
 #include "sysio-symbols.h"
 
 int
@@ -63,27 +61,25 @@ SYSIO_INTERFACE_NAME(symlink)(const char *oldpath, const char *newpath)
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER(symlink, "%s%s", oldpath, newpath);
-	INTENT_INIT(&intent, INT_CREAT, NULL, NULL);
-	err =
-	    _sysio_namei(_sysio_cwd,
-			 newpath,
-			 ND_NOFOLLOW|ND_NEGOK,
-			 &intent,
-			 &pno);
-	if (err)
-		goto out;
-	if (pno->p_base->pb_ino) {
-		err = -EEXIST;
-		goto error;
-	}
-	err = _sysio_permitted(pno->p_parent, W_OK);
-	if (err)
-		goto error;
-
-	err = PNOP_SYMLINK(pno, oldpath);
-error:
-	P_RELE(pno);
-out:
+	err = 0;
+	pno = NULL;
+	do {
+		INTENT_INIT(&intent, INT_CREAT, NULL, NULL);
+		err =
+		    _sysio_namei(_sysio_cwd,
+				 newpath,
+				 ND_NOFOLLOW|ND_NEGOK,
+				 &intent,
+				 &pno);
+		if (err)
+			break;
+		err = _sysio_permitted(pno->p_parent, W_OK);
+		if (err)
+			break;
+		err = _sysio_p_symlink(oldpath, pno);
+	} while (0);
+	if (pno)
+		P_RELE(pno);
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, symlink, "%d", 0);
 }
 
