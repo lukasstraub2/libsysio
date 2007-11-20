@@ -63,47 +63,25 @@ SYSIO_INTERFACE_NAME(link)(const char *oldpath, const char *newpath)
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER(link, "%s%s", oldpath, newpath);
-	INTENT_INIT(&intent, 0, NULL, NULL);
-	err = _sysio_namei(_sysio_cwd, oldpath, 0, &intent, &old);
-	if (err)
-		goto out;
-	if (S_ISDIR(old->p_base->pb_ino->i_stbuf.st_mode)) {
-		err = -EPERM;
-		goto error1;
-	}
-	INTENT_INIT(&intent, INT_UPDPARENT, NULL, NULL);
-	new = NULL;
-	err = _sysio_namei(_sysio_cwd, newpath, ND_NEGOK, &intent, &new);
-	if (err)
-		goto error1;
-	if (new->p_base->pb_ino) {
-		err = -EEXIST;
-		goto error2;
-	}
-	if (old->p_mount->mnt_root != new->p_mount->mnt_root) {
-		err = -EXDEV;
-		goto error2;
-	}
-	/*
-	 * Use the parent node operations to request the task in case the
-	 * driver is implemented using differentiated inode operations based
-	 * on file type, such as incore does.
-	 */
-	err = PNOP_LINK(old, new);
-	if (err)
-		goto error2;
-	/*
-	 * The new p-node must be pointed at the inode referenced by the old.
-	 */
-	assert(!new->p_base->pb_ino && old->p_base->pb_ino);
-	new->p_base->pb_ino = old->p_base->pb_ino;
-	I_REF(new->p_base->pb_ino);
-
-error2:
-	P_RELE(new);
-error1:
-	P_RELE(old);
-out:
+	old = new = NULL;
+	err = 0;
+	do {
+		INTENT_INIT(&intent, 0, NULL, NULL);
+		err =
+		    _sysio_namei(_sysio_cwd, oldpath, 0, &intent, &old);
+		if (err)
+			break;
+		INTENT_INIT(&intent, INT_UPDPARENT, NULL, NULL);
+		err =
+		    _sysio_namei(_sysio_cwd, newpath, ND_NEGOK, &intent, &new);
+		if (err)
+			break;
+		err = _sysio_p_link(old, new);
+	} while (0);
+	if (new)
+		P_RELE(new);
+	if (old)
+		P_RELE(old);
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, link, "%d", 0);
 }
 

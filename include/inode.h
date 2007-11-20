@@ -526,6 +526,7 @@ extern char *_sysio_pb_path(struct pnode_base *pb, char separator);
 extern int _sysio_p_setattr(struct pnode *pno,
 			    unsigned mask,
 			    struct intnl_stat *stbuf);
+extern int _sysio_p_link(struct pnode *old, struct pnode *new);
 extern int _sysio_p_unlink(struct pnode *pno);
 extern int _sysio_p_rmdir(struct pnode *pno);
 extern int _sysio_p_rename(struct pnode *old, struct pnode *new);

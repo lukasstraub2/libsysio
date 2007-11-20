@@ -974,7 +974,7 @@ _sysio_p_setattr(struct pnode *pno,
 		 struct intnl_stat *stbuf)
 {
 
-	if (pno && IS_RDONLY(pno))
+	if (IS_RDONLY(pno))
 		return -EROFS;
 
 	/*
@@ -985,6 +985,38 @@ _sysio_p_setattr(struct pnode *pno,
 }
 
 /*
+ * Perform link operation; old to new.
+ */
+int
+_sysio_p_link(struct pnode *old, struct pnode *new)
+{
+	int	err;
+
+	if (S_ISDIR(old->p_base->pb_ino->i_stbuf.st_mode))
+		return -EPERM;
+	if (new->p_base->pb_ino)
+		return -EEXIST;
+	/*
+	 * Make sure they aren't trying to link across a mount-point.
+	 *
+	 * NB: Arguably, should check that the root pnodes are the same.
+	 * However, that would allow linking across bound mounts. I'm thinking
+	 * we don't want to allow that. Though, I don't really know why not.
+	 * I'm a pedant?
+	 */
+	if (old->p_mount != new->p_mount)
+		return -EXDEV;
+	if (IS_RDONLY(new->p_parent))
+		return -EROFS;
+	err = PNOP_LINK(old, new);
+	if (err)
+		return err;
+	new->p_base->pb_ino = old->p_base->pb_ino;
+	I_REF(new->p_base->pb_ino);
+	return 0;
+}
+
+/*
  * Perform unlink operation on some pnode.
  */
 int
@@ -992,6 +1024,8 @@ _sysio_p_unlink(struct pnode *pno)
 {
 	int	err;
 
+	if (IS_RDONLY(pno))
+		return -EROFS;
 	if (!pno->p_base->pb_ino)
 		return -ENOENT;					/* huh? */
 	if (S_ISDIR(pno->p_base->pb_ino->i_stbuf.st_mode))
@@ -1010,13 +1044,15 @@ _sysio_p_unlink(struct pnode *pno)
 }
 
 /*
- * Perform unlink operation on some pnode.
+ * Perform remove directory operation on some pnode.
  */
 int
 _sysio_p_rmdir(struct pnode *pno)
 {
 	int	err;
 
+	if (IS_RDONLY(pno))
+		return -EROFS;
 	if (!pno->p_base->pb_ino)
 		return -ENOENT;					/* huh? */
 	if (!S_ISDIR(pno->p_base->pb_ino->i_stbuf.st_mode))
@@ -1039,6 +1075,9 @@ _sysio_p_rmdir(struct pnode *pno)
 	return 0;
 }
 
+/*
+ * Perform rename operation on some pnode.
+ */
 int
 _sysio_p_rename(struct pnode *old, struct pnode *new)
 {
@@ -1056,6 +1095,14 @@ _sysio_p_rename(struct pnode *old, struct pnode *new)
 	 */
 	if (old->p_mount->mnt_fs != new->p_mount->mnt_fs)
 		return -EXDEV;
+
+	/*
+	 * Must not be a read-only mount.
+	 *
+	 * NB: Invariant old->p_mount->mnt_fs == new->p_mount->mnt_fs.
+	 */
+	if (IS_RDONLY(new))
+		return -EROFS;
 
 	/*
 	 * Don't allow mount points to move.
