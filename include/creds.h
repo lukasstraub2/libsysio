@@ -62,11 +62,13 @@ struct creds {
 };
 
 
-#ifdef _SYSIO_ROOT_UID
 /*
  * Is caller the superuser?
  */
+#ifdef _SYSIO_ROOT_UID
 #define _sysio_is_root(_crp) \
 	((_crp)->creds_uid == _SYSIO_ROOT_UID)
+#else
+	(0)
 #endif
 #endif
