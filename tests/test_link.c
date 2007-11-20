@@ -133,7 +133,7 @@ usage()
 {
 
 	(void )fprintf(stderr,
-		       "Usage: unlink"
+		       "Usage: link"
 		       " oldpath newpath\n");
 
 	exit(1);
