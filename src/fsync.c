@@ -45,38 +45,49 @@
 #include <errno.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <fcntl.h>
 #include <sys/queue.h>
 
 #include "sysio.h"
-#include "file.h"
 #include "inode.h"
+#include "file.h"
 
 int
 SYSIO_INTERFACE_NAME(fsync)(int fd)
 {
-	struct file *fil;
 	int	err;
+	struct file *fil;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER(fsync, "%d", fd);
-	fil = _sysio_fd_find(fd);
-	if (!(fil && fil->f_pno))
-		SYSIO_INTERFACE_RETURN(-1, -EBADF, fsync, "%d", 0);
-	err = PNOP_SYNC(fil->f_pno);
+	err = 0;
+	do {
+		fil = _sysio_fd_find(fd);
+		if (!F_FILEOK(fil))
+			err = -EBADF;
+		if (err)
+			break;
+		err = PNOP_SYNC(fil->f_pno);
+	} while (0);
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fsync, "%d", 0);
 }
 
 int
 SYSIO_INTERFACE_NAME(fdatasync)(int fd)
 {
-	struct file *fil;
 	int	err;
+	struct file *fil;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER(fdatasync, "%d", fd);
-	fil = _sysio_fd_find(fd);
-	if (!(fil && fil->f_pno))
-		SYSIO_INTERFACE_RETURN(-1, -EBADF, fdatasync, "%d", 0);
-	err = PNOP_DATASYNC(fil->f_pno);
+	err = 0;
+	do {
+		fil = _sysio_fd_find(fd);
+		if (!F_FILEOK(fil))
+			err = -EBADF;
+		if (err)
+			break;
+		err = PNOP_DATASYNC(fil->f_pno);
+	} while (0);
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fdatasync, "%d", 0);
 }
