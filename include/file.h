@@ -113,6 +113,12 @@ struct file {
 	} while (0)
 
 /*
+ * Valid file object?
+ */
+#define F_FILEOK(_fil) \
+	((_fil) && (_fil)->f_pno)
+
+/*
  * Determine if a file may be read/written.
  *
  * Given a ptr to an open file table entry and a flag indicating desired
@@ -126,6 +132,15 @@ struct file {
 #define F_CHKRW(_fil, _c) \
 	(((_c) == 'r' && !((_fil)->f_flags & O_WRONLY)) || \
 	 ((_c) == 'w' && ((_fil)->f_flags & (O_WRONLY | O_RDWR))))
+
+/*
+ * Is file object writable? Return 0, if so. Otherwise, the appropriate
+ * (negated) error number.
+ */
+#define F_WRITEOK(_fil) \
+	(!(F_FILEOK(_fil) && F_CHKRW((_fil), 'w')) \
+	   ? -EBADF \
+	   : (IS_RDONLY((_fil)->f_pno) ? -EROFS : 0))
 
 struct ioctx;
 
