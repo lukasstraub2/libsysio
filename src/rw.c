@@ -80,6 +80,9 @@ _sysio_post_io(int (*f)(struct inode *ino, struct ioctx *ioctx),
 
 	assert(f != NULL && pno->p_base->pb_ino != NULL);
 
+	if (IS_RDONLY(pno))
+		return -EROFS;
+
 	/*
 	 * Get new IO context.
 	 */
