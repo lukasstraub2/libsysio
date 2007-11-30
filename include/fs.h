@@ -124,6 +124,9 @@ struct filesys {
 
 /*
  * Init file system record.
+ *
+ * Fix me: FS ID always initialized to zero. The driver needs to supply the
+ * ID but the required change breaks compatibility. Must wait for next release.
  */
 #define FS_INIT(fs, flags, ops, private) \
 	do { \
@@ -140,6 +143,7 @@ struct filesys {
 			LIST_INIT(__head); \
 			__head++; \
 		} while (--__i); \
+		(fs)->fs_id = 0; \
 	} while (0)
 
 /*
