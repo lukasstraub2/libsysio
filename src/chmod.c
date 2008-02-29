@@ -61,7 +61,7 @@ do_chmod(struct pnode *pno, mode_t mode)
 	struct intnl_stat stbuf;
 	unsigned mask;
 
-	if (!_sysio_permitted(pno, W_OK))
+	if ((_sysio_permitted(pno, W_OK)) != 0)
 		return -EPERM;
 
 	(void )memset(&stbuf, 0, sizeof(struct intnl_stat));
