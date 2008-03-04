@@ -58,8 +58,6 @@
 #include "inode.h"
 #include "dev.h"
 
-/* #define I_STATS */
-
 /*
  * Support for path and index nodes.
  */
@@ -113,10 +111,6 @@ struct pnodes_head _sysio_idle_pnodes;
  * The system root -- Aka `/'.
  */
 struct pnode *_sysio_root = NULL;
-
-#ifdef I_STATS
-#define INO_CACHE_STATS
-#endif
 
 #ifdef INO_CACHE_STATS
 static struct {
