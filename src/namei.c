@@ -303,9 +303,7 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 				   NULL,
 				   NULL,
 				   1);
-			if (pno)
-				P_RELE(pno);
-			if (!err && _sysio_automount(pno) == 0) {
+			if (!err && (err = _sysio_automount(pno) == 0)) {
 				struct pnode *root;
 
 				/*
@@ -337,6 +335,10 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 				path = nd->nd_path;
 				nd->nd_amcnt++;
 
+			}
+			if (pno)
+				P_RELE(pno);
+			if (!err) {
 				/*
 				 * Must go back top and retry with this
 				 * new pnode as parent.
