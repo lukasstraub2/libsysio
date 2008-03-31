@@ -138,6 +138,9 @@ ino_cstats_init()
 	do { \
 		(cstats.cst_##__which)++; \
 	} while (0)
+#else
+#define INO_CST_UPDCNT(__which) \
+	while (0)
 #endif
 
 /*
