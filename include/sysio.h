@@ -153,7 +153,9 @@ extern char * _sysio_get_args(char *buf, struct option_value_info *vec);
 extern time_t _sysio_local_time(void);
 
 extern void _sysio_cprintf(const char *fmt, ...);
+#ifndef NDEBUG
 extern void _sysio_diag_printf(const char *funidnam, const char *fmt, ...);
+#endif
 
 /*
  * The following should be defined by the system includes, and probably are,
