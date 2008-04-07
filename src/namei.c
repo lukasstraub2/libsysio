@@ -303,7 +303,7 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 				   NULL,
 				   NULL,
 				   1);
-			if (!err && (err = _sysio_automount(pno) == 0)) {
+			if (!err && (err = _sysio_automount(pno)) == 0) {
 				struct pnode *root;
 
 				/*
