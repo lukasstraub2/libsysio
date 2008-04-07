@@ -93,7 +93,6 @@ vasprintf(char **strp, const char *fmt, va_list ap)
 	return n;
 }
 
-#if 0
 static int
 asprintf(char **strp, const char *fmt, ...)
 {
@@ -105,7 +104,6 @@ asprintf(char **strp, const char *fmt, ...)
 	va_end(ap);
 	return n;
 }
-#endif
 #endif /* !(defined(_HAVE_ASPRINTF) && _HAVE_ASPRINTF) */
 
 static void
@@ -137,3 +135,40 @@ _sysio_cprintf(const char *fmt, ...)
 	_sysio_cwrite(buf, len);
 	free(buf);
 }
+
+#ifndef NDEBUG
+/*
+ * Diagnostic printf.
+ */
+void
+_sysio_diag_printf(const char *funidnam, const char *fmt, ...)
+{
+	int	prelen;
+	char	*pre;
+	va_list	ap;
+	int	msglen;
+	char	*msg;
+	char	*buf;
+
+	prelen = asprintf(&pre, "%s: ", funidnam);
+	if (prelen < 0)
+		return;
+	va_start(ap, fmt);
+	msglen = vasprintf(&msg, fmt, ap);
+	va_end(ap);
+	if (msglen < 0) {
+		free(pre);
+		return;
+	}
+	buf = malloc(prelen - 1 + msglen);
+	if (buf) {
+		(void )strcpy(buf, pre);
+		(void )strcpy(buf + prelen, msg);
+		*(buf + prelen + msglen) = '\0';
+		_sysio_cwrite(buf, prelen + msglen);
+		free(buf);
+	}
+	free(msg);
+	free(pre);
+}
+#endif
