@@ -143,32 +143,21 @@ _sysio_cprintf(const char *fmt, ...)
 void
 _sysio_diag_printf(const char *funidnam, const char *fmt, ...)
 {
-	int	prelen;
 	char	*pre;
 	va_list	ap;
-	int	msglen;
 	char	*msg;
-	char	*buf;
 
-	prelen = asprintf(&pre, "%s: ", funidnam);
-	if (prelen < 0)
-		return;
+	if (asprintf(&pre, "%s: ", funidnam) < 0)
+		pre = NULL;
 	va_start(ap, fmt);
-	msglen = vasprintf(&msg, fmt, ap);
+	if (vasprintf(&msg, fmt, ap) < 0)
+		msg = NULL;
 	va_end(ap);
-	if (msglen < 0) {
+	if (pre && msg)
+		_sysio_cprintf("%s%s", pre, msg);
+	if (msg)
+		free(msg);
+	if (msg)
 		free(pre);
-		return;
-	}
-	buf = malloc(prelen - 1 + msglen);
-	if (buf) {
-		(void )strcpy(buf, pre);
-		(void )strcpy(buf + prelen, msg);
-		*(buf + prelen + msglen) = '\0';
-		_sysio_cwrite(buf, prelen + msglen);
-		free(buf);
-	}
-	free(msg);
-	free(pre);
 }
 #endif
