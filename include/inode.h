@@ -507,6 +507,10 @@ extern struct pnode_base *_sysio_pb_new(struct qstr *name,
                                         struct pnode_base *parent,
                                         struct inode *ino);
 extern void _sysio_pb_gone(struct pnode_base *pb);
+extern int _sysio_p_path(struct pnode *pno, char **bufp, size_t size);
+#ifdef P_DEBUG
+extern void _sysio_p_show(const char *pre, struct pnode *pno);
+#endif
 extern int _sysio_p_find_alias(struct pnode *parent,
                                struct qstr *name,
                                struct pnode **pnop);
