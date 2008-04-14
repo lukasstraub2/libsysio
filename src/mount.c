@@ -74,7 +74,7 @@ struct qstr _sysio_mount_file_name = { "", 0, 0 };
 /*
  * Active mounts.
  */
-static LIST_HEAD(, mount) mounts;
+LIST_HEAD(, mount) mounts;
 
 static int _sysio_sub_fsswop_mount(const char *source,
 				   unsigned flags,
@@ -187,6 +187,9 @@ _sysio_do_mount(struct filesys *fs,
 
 	LIST_INSERT_HEAD(&mounts, mnt, mnt_link);
 
+#ifdef P_DEBUG
+	_sysio_p_show("DO_MOUNT", mnt->mnt_root);
+#endif
 	*mntp = mnt;
 	return 0;
 
@@ -239,6 +242,9 @@ _sysio_do_unmount(struct mount *mnt)
 		 */
 		return -EBUSY;
 	}
+#ifdef P_DEBUG
+	_sysio_p_show("DO_UNMOUNT", mnt->mnt_root);
+#endif
 	assert(mnt->mnt_covers->p_cover == root);
 	if (_sysio_p_prune(root) != 1) {
 		/*
@@ -432,17 +438,15 @@ int
 _sysio_unmount_all()
 {
 	int	err;
-	struct mount *mnt, *nxt;
+	struct mount *mnt;
 	struct pnode *pno;
 
 	err = 0;
-	nxt = mounts.lh_first;
-	while ((mnt = nxt)) {
-		nxt = mnt->mnt_link.le_next;
+	while ((mnt = mounts.lh_first)) {
 		pno = mnt->mnt_root;
 		/*
 		 * If this is an automount generated mount, the root
-		 * has no reference. We can cause the dismount with a
+		 * has no reference. We can accomplish the dismount with a
 		 * simple prune.
 		 */
 		if (!_sysio_p_prune(pno))
