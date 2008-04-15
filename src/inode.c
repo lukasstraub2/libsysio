@@ -583,7 +583,7 @@ _sysio_pb_disconnect(struct pnode_base *pb)
 	 */
 	pno = pb->pb_aliases.lh_first;
 	do {
-		assert(pno->p_parent != pno)
+		assert(pno->p_parent != pno);
 		pno->p_parent = NULL;
 	} while ((pno = pno->p_links.le_next));
 	/*
