@@ -199,7 +199,11 @@ _sysio_ldgroups(gid_t gid0, gid_t **gidsp, int *gidslenp)
 		}
 		break;
 	}
-	return i;
+	/*
+	 * increment count to include gidsp[0], we always 
+	 * have at least that group.
+	 */
+	return i + 1;
 }
 
 /*
