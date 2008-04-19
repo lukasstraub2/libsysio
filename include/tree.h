@@ -68,4 +68,8 @@ extern struct tree_node *_sysio_tree_delete(const void *key,
 					    struct tree_node **rootp,
 					    int (*compar)(const void *,
 					    const void *));
+extern void _sysio_tree_enumerate(const struct tree_node *tn,
+				  void (*pre)(const struct tree_node *),
+				  void (*in)(const struct tree_node *),
+				  void (*post)(const struct tree_node *));
 #endif /* !defined(_TREE_H) */

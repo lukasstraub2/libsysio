@@ -174,3 +174,26 @@ _sysio_tree_delete(const void *key,
 	}
 	return tn;
 }
+
+/*
+ * Enumerate the passed tree calling the pre, in, and post routines at each
+ * node if they aren't NULL.
+ */
+void
+_sysio_tree_enumerate(const struct tree_node *tn,
+		      void (*pre)(const struct tree_node *),
+		      void (*in)(const struct tree_node *),
+		      void (*post)(const struct tree_node *))
+{
+
+	if (pre)
+		(*pre)(tn);
+	if (tn->tn_left)
+		_sysio_tree_enumerate(tn->tn_left, pre, in, post);
+	if (in)
+		(*in)(tn);
+	if (tn->tn_right)
+		_sysio_tree_enumerate(tn->tn_right, pre, in, post);
+	if (post)
+		(*post)(tn);
+}
