@@ -118,7 +118,11 @@ lookup(struct pnode *parent,
 	else if (name->len == 2 &&
 		 name->name[0] == '.' &&
 		 name->name[1] == '.') {
+		while (parent->p_mount->mnt_root == parent &&
+		       parent != parent->p_mount->mnt_covers)
+			parent = parent->p_mount->mnt_covers;
 		pno = parent->p_parent;
+		assert(pno);
 	}
 	if (pno)
 		P_REF(pno);
@@ -129,18 +133,17 @@ lookup(struct pnode *parent,
 		err = _sysio_p_find_alias(parent, name, &pno);
 		if (err)
 			return err;
-	}
+		/*
+		 * While covered, move to the covering node.
+		 */
+		while (pno->p_cover && pno->p_cover != pno) {
+			struct pnode *cover;
 
-	/*
-	 * While covered, move to the covering node.
-	 */
-	while (pno->p_cover && pno->p_cover != pno) {
-		struct pnode *cover;
-
-		cover = pno->p_cover;
-		P_REF(cover);
-		P_RELE(pno);
-		pno = cover;
+			cover = pno->p_cover;
+			P_REF(cover);
+			P_RELE(pno);
+			pno = cover;
+		}
 	}
 
 	*pnop = pno;
@@ -296,6 +299,7 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 			 * arrange the mount if so.
 			 */
 			assert(!nd->nd_pno->p_cover);
+			pno = NULL;
 			err =
 			    lookup(nd->nd_pno,
 				   &_sysio_mount_file_name,
@@ -304,28 +308,21 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 				   NULL,
 				   1);
 			if (!err && (err = _sysio_automount(pno)) == 0) {
-				struct pnode *root;
-
 				/*
 				 * All went well. Need to switch
 				 * parent pno and ino to the
 				 * root of the newly mounted sub-tree.
 				 *
 				 * NB:
-				 * We don't recurseively retry these
+				 * We don't recursively retry these
 				 * things. It's OK to have the new root
 				 * be an automount-point but it's going
 				 * to take another lookup to accomplish it.
 				 * The alternative could get us into an
 				 * infinite loop.
 				 */
-				root = nd->nd_pno->p_cover;
-				assert(root);
-				P_RELE(nd->nd_pno);
-				nd->nd_pno = root;
-#if 0
+				nd->nd_pno = nd->nd_pno->p_cover;
 				P_REF(nd->nd_pno);
-#endif
 				ino = nd->nd_pno->p_base->pb_ino;
 				assert(ino);
 
