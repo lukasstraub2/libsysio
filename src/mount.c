@@ -159,8 +159,9 @@ _sysio_do_mount(struct filesys *fs,
 	/*
 	 * Get alias for the new root.
 	 */
+	mnt->mnt_root = mnt->mnt_covers = NULL;
 	mnt->mnt_root =
-	    _sysio_p_new_alias(tocover ? tocover->p_parent : NULL, rootpb, mnt);
+	    _sysio_p_new_alias(NULL, rootpb, mnt);
 	if (!mnt->mnt_root) {
 		err = -ENOMEM;
 		goto error;
@@ -236,6 +237,7 @@ _sysio_do_unmount(struct mount *mnt)
 	struct filesys *fs;
 
 	root = mnt->mnt_root;
+	assert(root->p_ref);
 	if (root->p_cover && root->p_cover != root) {
 		/*
 		 * Active mount.
@@ -727,15 +729,13 @@ _sysio_automount(struct pnode *mntpno)
 	/*
 	 * Do the deed.
 	 */
-	P_REF(mntpno->p_parent);
+	assert(mntpno->p_parent->p_ref);
 	err =
 	    (*fssw->fssw_ops.fsswop_mount)(source,
 					   flags,
 					   opts,
 					   mntpno->p_parent,
 					   &mnt);
-	if (err)
-		P_RELE(mntpno->p_parent);
 
 out:
 	if (buf)
