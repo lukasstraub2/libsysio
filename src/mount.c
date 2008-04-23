@@ -123,6 +123,15 @@ _sysio_do_mount(struct filesys *fs,
 	int	err;
 
 	/*
+	 * Directories only, please.
+	 */
+	if ((tocover &&
+	     !(tocover->p_base->pb_ino &&
+	       S_ISDIR(tocover->p_base->pb_ino->i_stbuf.st_mode))) ||
+	    !rootpb->pb_ino || !S_ISDIR(rootpb->pb_ino->i_stbuf.st_mode))
+		return -ENOTDIR;
+
+	/*
 	 * It's really poor form to allow the new root to be a
 	 * descendant of the pnode being covered.
 	 */
@@ -167,13 +176,6 @@ _sysio_do_mount(struct filesys *fs,
 		goto error;
 	}
 	/*
-	 * It better be a directory!
-	 */
-	if (!S_ISDIR(mnt->mnt_root->p_base->pb_ino->i_stbuf.st_mode)) {
-		err = -ENOTDIR;
-		goto error;
-	}
-	/*
 	 * Cover up the mount point.
 	 */
 	mnt->mnt_covers = tocover;
@@ -195,10 +197,6 @@ _sysio_do_mount(struct filesys *fs,
 	return 0;
 
 error:
-	if (mnt->mnt_root) {
-		P_RELE(mnt->mnt_root);
-		_sysio_p_gone(mnt->mnt_root);
-	}
 	free(mnt);
 	return err;
 }
