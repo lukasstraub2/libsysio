@@ -107,6 +107,10 @@ static size_t max_names;
  */
 struct pnodes_head _sysio_idle_pnodes;
 
+#ifdef P_RECLAIM_DEBUG
+static LIST_HEAD(, pnode_base) pbnodes;
+#endif
+
 /*
  * The system root -- Aka `/'.
  */
@@ -331,6 +335,33 @@ _sysio_i_undead(struct inode *ino)
 	ino->i_zombie = 1;
 }
 
+#ifdef P_RECLAIM_DEBUG
+static void
+p_reclaim_debug()
+{
+	struct pnode_base *nxt, *pb;
+	unsigned long npb, npbleaves, npborphans;
+
+	npb = 0;
+	npbleaves = 0;
+	npborphans = 0;
+
+	nxt = pbnodes.lh_first;
+	while ((pb = nxt)) {
+		nxt = pb->pb_links.le_next;
+		npb++;
+		if (!pb->pb_children.lh_first)
+			npbleaves++;
+		else if (!pb->pb_aliases.lh_first)
+			npborphans++;
+	}
+	_sysio_cprintf("PBSTATS: n %lu, leaves %lu, orphans %lu\n",
+		       npb,
+		       npbleaves,
+		       npborphans);
+}
+#endif
+
 /*
  * Garbage collect idle path (and base path) nodes tracked by the system.
  */
@@ -345,6 +376,10 @@ p_reclaim(unsigned count)
 	adjust = 0;
 	if (count)
 		adjust = 1;
+
+#ifdef P_RECLAIM_DEBUG
+	p_reclaim_debug();
+#endif
 
 	INO_CST_UPDCNT(preclaims);
 	next = _sysio_idle_pnodes.tqh_first;
@@ -505,6 +540,9 @@ _sysio_pb_new(struct qstr *name, struct pnode_base *parent, struct inode *ino)
 	LIST_INIT(&pb->pb_aliases);
 	if (parent)
 		LIST_INSERT_HEAD(&parent->pb_children, pb, pb_sibs);
+#ifdef P_RECLAIM_DEBUG
+	LIST_INSERT_HEAD(&pbnodes, pb, pb_links);
+#endif
 
 	n_names++;
 	assert(n_names);
@@ -531,6 +569,9 @@ pb_destroy(struct pnode_base *pb)
 		ncache_delete(pb);
 	if (pb->pb_key.pbk_parent)
 		LIST_REMOVE(pb, pb_sibs);
+#ifdef P_RECLAIM_DEBUG
+	LIST_REMOVE(pb, pb_links);
+#endif
 
 	free(pb);
 }
