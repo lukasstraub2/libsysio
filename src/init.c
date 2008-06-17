@@ -62,6 +62,9 @@
 #ifdef STDFD_DEV
 #include "stdfd.h"
 #endif
+#ifdef STDDEV_DEV
+#include "stddev.h"
+#endif
 
 /*
  * White space characters.
@@ -222,6 +225,11 @@ _sysio_init()
 	if (err)
 		goto error;
 #endif
+#ifdef STDDEV_DEV
+	err = _sysio_stddev_init();
+	if (err)
+		goto error;
+#endif
 #ifdef WITH_SOCKETS
         err = _sysio_sockets_init();
         if (err)
@@ -368,18 +376,22 @@ parse_mm(const char *s, dev_t *devp)
 {
 	unsigned long ul;
 	char	*cp;
-	dev_t	dev;
+	dev_t   major, minor;
 
 	ul = strtoul(s, &cp, 0);
 	if (*cp != '+' || ul > USHRT_MAX)
 		return -EINVAL;
-	dev = ul << 16;
+	major = ul;
+	if (major != ul)
+		return -ERANGE;
 	s = (const char *)++cp;
 	ul = strtoul(s, &cp, 0);
 	if (*cp != '\0' || ul > USHRT_MAX)
 		return -EINVAL;
-	dev |= ul & 0xffff;
-	*devp = dev;
+	minor = ul;
+	if (minor != ul)
+		return -ERANGE;
+	*devp = SYSIO_MKDEV(major, minor);
 	return 0;
 }
 
