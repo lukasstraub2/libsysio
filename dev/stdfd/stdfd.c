@@ -91,6 +91,7 @@ int
 _sysio_stdfd_init()
 {
 	struct inode_ops stdfd_operations;
+	int	mjr;
 
 	stdfd_operations = _sysio_nodev_ops;
 	stdfd_operations.inop_open = stdfd_open;
@@ -102,9 +103,13 @@ _sysio_stdfd_init()
 	stdfd_operations.inop_datasync = stdfd_datasync;
 	stdfd_operations.inop_ioctl = stdfd_ioctl;
 
-	return _sysio_char_dev_register(SYSIO_C_STDFD_MAJOR,
-					"stdfd",
-					&stdfd_operations);
+	mjr =
+	    _sysio_char_dev_register(SYSIO_C_STDFD_MAJOR,
+				     "stdfd",
+				     &stdfd_operations);
+	if (mjr >= 0)
+		mjr = 0;
+	return mjr;
 }
 
 static int
