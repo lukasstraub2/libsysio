@@ -68,7 +68,7 @@ _sysio_statvfs(const char *path, struct intnl_statvfs *buf)
 		return err;
 
 	err = PNOP_STATVFS(pno, buf);
-	P_RELE(pno);
+	P_PUT(pno);
 	return err;
 }
 
@@ -84,6 +84,7 @@ _sysio_fstatvfs(int fd, struct intnl_statvfs *buf)
 		return -EBADF;
 
 	err = PNOP_STATVFS(filp->f_pno, buf);
+	FIL_PUT(filp);
 	return err;
 }
 

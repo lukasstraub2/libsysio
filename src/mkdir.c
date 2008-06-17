@@ -86,7 +86,7 @@ SYSIO_INTERFACE_NAME(mkdir)(const char *path, mode_t mode)
 
 	mode &= ~(_sysio_umask & 0777);			/* apply umask */
 	err = _sysio_mkdir(pno, mode);
-	P_RELE(pno);
+	P_PUT(pno);
 out:
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, mkdir, "%d", 0);
 }

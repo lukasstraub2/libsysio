@@ -42,6 +42,7 @@
  */
 
 #include <errno.h>
+#include <assert.h>
 #include <sys/ioctl.h>
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -72,6 +73,7 @@ SYSIO_INTERFACE_NAME(ioctl)(int fd, unsigned long request, ...)
 	va_start(ap, request);
 	err = PNOP_IOCTL(fil->f_pno, request, ap);
 	va_end(ap);
+	FIL_PUT(fil);
 
 out:
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, ioctl, "%d%lu", request);

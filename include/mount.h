@@ -69,7 +69,38 @@ struct mount {
 #define MOUNT_F_AUTO		0x02			/* automount enabled */
 #endif
 
+/*
+ * Mount status (internal state) flags.
+ */
+#define MOUNT_ST_IFST		0xf000			/* st flags bitmask */
 #ifdef AUTOMOUNT_FILE_NAME
+#define MOUNT_ST_IFAUTO		0x1000			/* automount */
+#endif
+
+/*
+ * Test macros for mount status.
+ */
+#define _MOUNT_ST_ISST(st, mask) \
+	(((st) & MOUNT_ST_IFST) == (mask))
+
+#ifdef MOUNT_ST_IFAUTO
+#define MOUNT_ST_ISAUTO(st)	_MOUNT_ST_ISST((st), MOUNT_ST_IFAUTO)
+#endif
+
+/*
+ * Lock mount record.
+ */
+#define MNT_GET(_mnt)
+
+/*
+ * Unlock mount record.
+ */
+#define MNT_PUT(_mnt)
+
+#ifdef AUTOMOUNT_FILE_NAME
+/*
+ * Relative name of file containing automount description.
+ */
 extern struct qstr _sysio_mount_file_name;
 #endif
 

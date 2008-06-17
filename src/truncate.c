@@ -96,7 +96,7 @@ PREPEND(_, SYSIO_INTERFACE_NAME(truncate))(const char *path,
 	if (err)
 		goto out;
 	err = do_truncate(pno, length);
-	P_RELE(pno);
+	P_PUT(pno);
 
 out:
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, truncate, "%d", 0);
@@ -130,12 +130,14 @@ PREPEND(_, SYSIO_INTERFACE_NAME(ftruncate))(int fd, _SYSIO_OFF_T length)
 	SYSIO_INTERFACE_ENTER(ftruncate, "%d%oZ", fd, length);
 	err = 0;
 	fil = _sysio_fd_find(fd);
-	if (!(fil && F_CHKRW(fil, 'w'))) {
+	if (!(fil && FIL_CHKRW(fil, 'w'))) {
 		err = -EBADF;
 		goto out;
 	}
 	err = do_truncate(fil->f_pno, length);
 out:
+	if (fil)
+		FIL_PUT(fil);
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, ftruncate, "%d", 0);
 }
 

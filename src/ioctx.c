@@ -110,6 +110,8 @@ _sysio_ioctx_new(struct pnode *pno,
 {
 	struct ioctx *ioctx;
 
+	assert(pno->p_base->pb_ino);
+
 	ioctx = malloc(sizeof(struct ioctx));
 	if (!ioctx)
 		return NULL;
@@ -189,14 +191,17 @@ _sysio_ioctx_done(struct ioctx *ioctx)
 	if (ioctx->ioctx_done)
 		return 1;
 #ifdef not_yet
-	if (!PNOP_IODONE(ioctx->ioctx_pno, ioctx))
-		return 0;
+	P_GET(ioctx->ioctx_pno);
+	if (PNOP_IODONE(ioctx->ioctx_pno, ioctx))
+		ioctx->ioctx_done = 1;
+	P_PUT(ioctx->ioctx_pno);
 #else
-	if (!(*ioctx->ioctx_ino->i_ops.inop_iodone)(ioctx))
-		return 0;
+	I_GET(ioctx->ioctx_ino);
+	if ((*ioctx->ioctx_ino->i_ops.inop_iodone)(ioctx))
+		ioctx->ioctx_done = 1;
+	I_PUT(ioctx->ioctx_ino);
 #endif
-	ioctx->ioctx_done = 1;
-	return 1;
+	return (int )ioctx->ioctx_done;
 }
 
 /*

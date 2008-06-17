@@ -135,6 +135,7 @@ SYSIO_INTERFACE_NAME(lseek64)(int fd, off64_t offset, int whence)
 				       -EBADF,
 				       lseek64, "%loZ", 0);
 	off = _sysio_lseek(fil, offset, whence, _SEEK_MAX(fil));
+	FIL_PUT(fil);
 	SYSIO_INTERFACE_RETURN(off < 0 ? (off64_t )-1 : off,
 			       off < 0 ? (int )off : 0,
 			       lseek64, "%loZ", 0);
@@ -167,6 +168,7 @@ SYSIO_INTERFACE_NAME(lseek)(int fd, off_t offset, int whence)
 	if (!fil)
 		SYSIO_INTERFACE_RETURN((off_t )-1, -EBADF, lseek, "%oZ", 0);
 	off = _sysio_lseek(fil, offset, whence, LONG_MAX);
+	FIL_PUT(fil);
 	if (off < 0)
 		SYSIO_INTERFACE_RETURN((off_t )-1, (int )off, lseek, "%oZ", 0);
 	rtn = (off_t )off;
@@ -218,6 +220,7 @@ SYSIO_INTERFACE_NAME(llseek)(unsigned int fd __IS_UNUSED,
 	off |= offset_low;
 #endif
 	off = _sysio_lseek(fil, off, whence, _SEEK_MAX(fil));
+	FIL_PUT(fil);
 	if (off < 0)
 		SYSIO_INTERFACE_RETURN(-1, (int )off, llseek, "%d", NULL);
 	*result = off;

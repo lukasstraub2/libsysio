@@ -71,12 +71,23 @@ SYSIO_INTERFACE_NAME(link)(const char *oldpath, const char *newpath)
 		    _sysio_namei(_sysio_cwd, oldpath, 0, &intent, &old);
 		if (err)
 			break;
+		P_REF(old);
+		P_PUT(old);
 		INTENT_INIT(&intent, INT_UPDPARENT, NULL, NULL);
 		err =
 		    _sysio_namei(_sysio_cwd, newpath, ND_NEGOK, &intent, &new);
 		if (err)
 			break;
+		P_REF(new);
+		P_PUT(new);
+		if (new->p_base->pb_ino) {
+			err = -EEXIST;
+			break;
+		}
+		_sysio_p_get2(old, new->p_parent);
 		err = _sysio_p_link(old, new);
+		P_PUT(new->p_parent);
+		P_PUT(old);
 	} while (0);
 	if (new)
 		P_RELE(new);

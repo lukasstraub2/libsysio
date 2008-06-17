@@ -41,6 +41,8 @@
  * lee@sandia.gov
  */
 
+#include "smp.h"
+
 /*
  * System IO common information.
  */
@@ -248,9 +250,12 @@ extern void _sysio_run_trace_q(void *q,
 			       const char *fmt,
 			       ...);
 
+extern mutex_t _sysio_biglock;
+
 /* Interface enter/leave hook functions  */
 #define SYSIO_ENTER(tag, fmt, ...)					\
 	do { \
+		mutex_lock(&_sysio_biglock);				\
 		_sysio_run_trace_q(_sysio_entry_trace_q,		\
 				   __FILE__, __func__, __LINE__,	\
 				   SYSIO_TTAG(tag),			\
@@ -265,6 +270,7 @@ extern void _sysio_run_trace_q(void *q,
 				   SYSIO_TTAG(tag),			\
 				   (fmt),				\
 				   __VA_ARGS__);			\
+		mutex_unlock(&_sysio_biglock);				\
 	} while (0)
 
 #else /* !defined(SYSIO_TRACING) */

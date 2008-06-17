@@ -75,7 +75,7 @@ SYSIO_INTERFACE_NAME(readlink)(const char *path, char *buf, size_t bufsiz)
 	}
 	err = PNOP_READLINK(pno, buf, bufsiz);
 error:
-	P_RELE(pno);
+	P_PUT(pno);
 out:
 #ifdef HAVE_POSIX_1003_READLINK
 #define _rtnfmt	"%zd"

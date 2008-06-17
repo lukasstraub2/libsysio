@@ -90,14 +90,9 @@ lookup(struct pnode *parent,
 	int	err;
 	struct pnode *pno;
 
-	assert(parent != NULL);
-	/*
-	 * The parent must be valid and a directory.
-	 */
-	if (!parent->p_parent)
-		return -ENOENT;
-	if (!S_ISDIR(parent->p_base->pb_ino->i_stbuf.st_mode))
-		return -ENOTDIR;
+	assert(parent != NULL &&
+	       parent->p_parent &&
+	       S_ISDIR(parent->p_base->pb_ino->i_stbuf.st_mode));
 
 	/*
 	 * Sometimes we don't want to check permissions. At initialization
@@ -113,20 +108,60 @@ lookup(struct pnode *parent,
 	 * Short-circuit `.' and `..'; We don't cache those.
 	 */
 	pno = NULL;
-	if (name->len == 1 && name->name[0] == '.')
+	if (name->len == 1 && name->name[0] == '.') {
 		pno = parent;
-	else if (name->len == 2 &&
+		P_GET(pno);
+	} else if (name->len == 2 &&
 		 name->name[0] == '.' &&
 		 name->name[1] == '.') {
-		while (parent->p_mount->mnt_root == parent &&
-		       parent != parent->p_mount->mnt_covers)
-			parent = parent->p_mount->mnt_covers;
-		pno = parent->p_parent;
-		assert(pno);
-	}
-	if (pno)
-		P_REF(pno);
-	else {
+		int parent_is_locked;
+		struct pnode *child;
+
+		parent_is_locked = 1;
+		/*
+		 * Careful not to enter deadly embrace. Only
+		 * one node in any given type locked while we're doing this.
+		 */
+		pno = parent;
+		if (pno == pno->p_parent && pno->p_cover != pno) {
+
+			/*
+			 * This node loops on itself and is not the root
+			 * of some name-space. It's an interior mount-point.
+			 */
+			P_REF(pno);			/* ref passed parent */
+			do {
+				struct mount *mnt;
+
+				/*
+				 * Only the mount record has the pointer
+				 * to the covered path node.
+				 */
+				mnt = pno->p_mount;
+				MNT_GET(mnt);
+				assert(pno == mnt->mnt_root &&
+				       pno != mnt->mnt_covers);
+				P_PUT(pno);
+				parent_is_locked = 0;
+				pno = mnt->mnt_covers;
+				P_GET(pno);
+				MNT_PUT(mnt);
+			} while (pno == pno->p_parent && pno->p_cover != pno);
+		}
+		/*
+		 * Now, move to parent of this node.
+		 */
+		child = pno;
+		if (parent_is_locked)
+			P_REF(child);
+		pno = pno->p_parent;
+		P_PUT(child);
+		P_GET(pno);
+		if (!parent_is_locked)
+			child = parent;
+		P_GET(child);
+		P_RELE(child);
+	} else {
 		/*
 		 * Get cache entry then.
 		 */
@@ -140,8 +175,8 @@ lookup(struct pnode *parent,
 			struct pnode *cover;
 
 			cover = pno->p_cover;
-			P_REF(cover);
-			P_RELE(pno);
+			P_GET(cover);
+			P_PUT(pno);
 			pno = cover;
 		}
 	}
@@ -215,22 +250,25 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 		(void )_sysio_namei(nd->nd_root, icwd, 0, NULL, &parent);
 		if (_sysio_p_chdir(parent) != 0)
 			abort();
+		P_PUT(parent);
 	}
 #endif
 
 	/*
 	 * (Re)Validate the parent.
 	 */
+	P_GET(parent);
 	err = _sysio_p_validate(parent, NULL, NULL);
-	if (err)
+	if (err) {
+		P_PUT(parent);
 		return err;
+	}
 
 	/*
 	 * Prime everything for the loop. Will need another reference to the
 	 * initial directory. It'll be dropped later.
 	 */
 	nd->nd_pno = parent;
-	P_REF(nd->nd_pno);
 	_sysio_next_component(nd->nd_path, &next);
 	path = next.name;
 	parent = NULL;
@@ -270,6 +308,8 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 			/*
 			 * Handle symbolic links with recursion. Yuck!
 			 */
+			P_REF(nd->nd_pno);
+			P_PUT(nd->nd_pno);
 			ND_INIT(&nameidata,
 				(nd->nd_flags | ND_NEGOK),
 				lpath,
@@ -278,35 +318,45 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 			nameidata.nd_slicnt = nd->nd_slicnt + 1;
 			err =
 			    _sysio_path_walk(nd->nd_pno->p_parent, &nameidata);
+			P_GET(nd->nd_pno);
+			P_RELE(nd->nd_pno);
 			free(lpath);
 			if (err)
 				break;
-			P_RELE(nd->nd_pno);
+			P_PUT(nd->nd_pno);
 			nd->nd_pno = nameidata.nd_pno;
 			ino = nd->nd_pno->p_base->pb_ino;
 		}
 #ifdef AUTOMOUNT_FILE_NAME
 		else if (ino &&
-			 S_ISDIR(ino->i_stbuf.st_mode) &&
-			 (nd->nd_pno->p_mount->mnt_flags & MOUNT_F_AUTO) &&
 			 nd->nd_amcnt < MAX_MOUNT_DEPTH &&
-			 ino->i_stbuf.st_mode & S_ISUID) {
+			 S_ISDIR(ino->i_stbuf.st_mode) &&
+			 ino->i_stbuf.st_mode & S_ISUID &&
+			 (nd->nd_pno->p_mount->mnt_flags & MOUNT_F_AUTO)) {
+			struct mount *mnt;
 			struct pnode *pno;
 
 			/*
-			 * We're committed to a lookup. It's time to see if
-			 * we're going to do it in an automount-point and
-			 * arrange the mount if so.
+			 * Handle directories that hint they might
+			 * be automount-points.
 			 */
-			assert(!nd->nd_pno->p_cover);
-			pno = NULL;
+			mnt = nd->nd_pno->p_mount;
+			MNT_GET(mnt);
 			err =
-			    lookup(nd->nd_pno,
-				   &_sysio_mount_file_name,
-				   &pno,
-				   NULL,
-				   NULL,
-				   1);
+			    nd->nd_pno->p_mount->mnt_flags & MOUNT_F_AUTO
+			      ? 0
+			      : -EACCES;
+			pno = NULL;
+			if (!err) {
+				err =
+				    lookup(nd->nd_pno,
+					   &_sysio_mount_file_name,
+					   &pno,
+					   NULL,
+					   NULL,
+					   1);
+				assert(!err || (err && !pno));
+			}
 			if (!err && (err = _sysio_automount(pno)) == 0) {
 				/*
 				 * All went well. Need to switch
@@ -322,7 +372,7 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 				 * infinite loop.
 				 */
 				nd->nd_pno = nd->nd_pno->p_cover;
-				P_REF(nd->nd_pno);
+				P_GET(nd->nd_pno);
 				ino = nd->nd_pno->p_base->pb_ino;
 				assert(ino);
 
@@ -334,7 +384,8 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 
 			}
 			if (pno)
-				P_RELE(pno);
+				P_PUT(pno);
+			MNT_PUT(mnt);
 			if (!err) {
 				/*
 				 * Must go back top and retry with this
@@ -424,8 +475,13 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 			break;
 		}
 		path = NULL;				/* Stop that! */
-		if ((parent->p_mount->mnt_fs !=
-		     nd->nd_pno->p_mount->mnt_fs)) {
+		/*
+		 * Next check requires no further locks. We are preventing
+		 * the destruction of the mount records by holding locks
+		 * on the two path nodes and the FS field is immutable.
+		 */
+		if (!(parent->p_mount == nd->nd_pno->p_mount ||
+		      parent->p_mount->mnt_fs == nd->nd_pno->p_mount->mnt_fs)) {
 			/*
 			 * Crossed into a new fs. We'll want the next lookup
 			 * to include the path again.
@@ -434,9 +490,9 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 		}
 
 		/*
-		 * Release the parent.
+		 * Finished with the current parent.
 		 */
-		P_RELE(parent);
+		P_PUT(parent);
 		parent = NULL;
 	}
 
@@ -457,18 +513,18 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 	}
 
 	/*
-	 * Drop reference to parent if set. Either we have a dup of the original
+	 * Put the parent if present. Either we have a dup of the original
 	 * parent or an intermediate reference.
 	 */
 	if (parent)
-		P_RELE(parent);
+		P_PUT(parent);
 
 	/*
-	 * On error, we will want to drop our reference to the current
+	 * On error, we will want to drop the current
 	 * path node if at end.
 	 */
 	if (err && nd->nd_pno) {
-		P_RELE(nd->nd_pno);
+		P_PUT(nd->nd_pno);
 		nd->nd_pno = NULL;
 	}
 

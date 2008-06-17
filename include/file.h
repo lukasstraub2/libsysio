@@ -41,6 +41,8 @@
  * lee@sandia.gov
  */
 
+#include "smp.h"
+
 /*
  * Open file support.
  */
@@ -49,17 +51,17 @@
  * Test whether large file support on this file.
  */
 #ifdef O_LARGEFILE
-#define _F_LARGEFILE(fil) \
+#define _FIL_LARGEFILE(fil) \
 	((fil)->f_flags & O_LARGEFILE)
 #else
-#define _F_LARGEFILE(fil) \
+#define _FIL_LARGEFILE(fil) \
 	(1)
 #endif
 /*
  * Return max seek value for this file.
  */
 #define _SEEK_MAX(fil) \
-	(_F_LARGEFILE(fil) ? _SYSIO_OFF_T_MAX : LONG_MAX)
+	(_FIL_LARGEFILE(fil) ? _SYSIO_OFF_T_MAX : LONG_MAX)
 
 #ifdef _LARGEFILE64_SOURCE
 #define	_SYSIO_FLOCK	flock64
@@ -73,30 +75,97 @@
  * operations that may be performed.
  */
 struct file {
+	mutex_t	f_mutex;				/* record mutex */
+	unsigned f_lckcnt;				/* # recursive locks */
 	struct pnode *f_pno;				/* path node */
 	_SYSIO_OFF_T f_pos;				/* current stream pos */
 	unsigned f_ref;					/* ref count */
 	int	f_flags;				/* open/fcntl flags */
 };
 
+#ifdef LOCK_DEBUG
+#define _FIL_CHECK_LOCK(_fil, _test) \
+	(assert(((_test) && (_fil)->f_lckcnt) || \
+		!((_test) || (_fil)->f_lckcnt)))
+#else
+#define _FIL_CHECK_LOCK(_fil, _test)
+#endif
+
+#define FIL_LOCK(_fil) \
+	do { \
+		mutex_lock(&(_fil)->f_mutex); \
+		(_fil)->f_lckcnt++; \
+		_FIL_CHECK_LOCK((_fil), 1); \
+	} while (0)
+
+#define FIL_UNLOCK(_fil) \
+	do { \
+		_FIL_CHECK_LOCK((_fil), 1); \
+		(_fil)->f_lckcnt--; \
+		if ((_fil)->f_ref) \
+			mutex_unlock(&(_fil)->f_mutex); \
+		else \
+			_sysio_fgone(_fil); \
+	} while (0)
+
 /*
  * Reference a file record.
  */
-#define F_REF(fil) \
+#define _FIL_REF_NO_LOCK(_fil) \
 	do { \
-		(fil)->f_ref++; \
-		assert((fil)->f_ref); \
+		_FIL_CHECK_LOCK((_fil), 1); \
+		(_fil)->f_ref++; \
+		assert((_fil)->f_ref); \
+	} while (0)
+
+/*
+ * Reference a file record.
+ */
+#define FIL_REF(_fil) \
+	do { \
+		FIL_LOCK(_fil); \
+		_FIL_REF_NO_LOCK(_fil); \
+		FIL_UNLOCK(_fil); \
 	} while (0)
 
 /*
  * Release reference to a file record.
  */
-#define F_RELE(fil) \
+#define _FIL_RELE_NO_LOCK(_fil) \
 	do { \
-		assert((fil)->f_ref); \
-		(fil)->f_ref--; \
-		if (!(fil)->f_ref) \
-			_sysio_fgone(fil); \
+		_FIL_CHECK_LOCK((_fil), 1); \
+		(_fil)->f_ref--; \
+	} while (0)
+
+/*
+ * Release reference to a file record.
+ */
+#define FIL_RELE(_fil) \
+	do { \
+		FIL_LOCK(_fil); \
+		_FIL_RELE_NO_LOCK(_fil); \
+		FIL_UNLOCK(_fil); \
+	} while (0)
+
+/*
+ * Lock and reference file node; Lock associated path node.
+ */
+#define FIL_GET(_fil) \
+	do { \
+		FIL_LOCK(_fil); \
+		_FIL_REF_NO_LOCK(_fil); \
+		P_GET((_fil)->f_pno); \
+	} while (0)
+
+/*
+ * Unlock and drop reference to file node; Unlock associated path node.
+ */
+#define FIL_PUT(_fil) \
+	do { \
+		_FIL_CHECK_LOCK((_fil), 1); \
+		P_PUT((_fil)->f_pno); \
+		_FIL_RELE_NO_LOCK(_fil); \
+		FIL_UNLOCK(_fil); \
 	} while (0)
 
 /*
@@ -106,6 +175,8 @@ struct file {
  */
 #define _SYSIO_FINIT(fil, pno, flags) \
 	do { \
+		mutex_init(&(fil)->f_mutex, MUTEX_RECURSIVE); \
+		(fil)->f_lckcnt = 0; \
 		(fil)->f_pno = (pno); \
 		(fil)->f_pos = 0; \
 		(fil)->f_ref = 0; \
@@ -115,7 +186,7 @@ struct file {
 /*
  * Valid file object?
  */
-#define F_FILEOK(_fil) \
+#define FIL_FILEOK(_fil) \
 	((_fil) && (_fil)->f_pno)
 
 /*
@@ -129,7 +200,7 @@ struct file {
  * 'w'	for write access check
  */
 
-#define F_CHKRW(_fil, _c) \
+#define FIL_CHKRW(_fil, _c) \
 	(((_c) == 'r' && !((_fil)->f_flags & O_WRONLY)) || \
 	 ((_c) == 'w' && ((_fil)->f_flags & (O_WRONLY | O_RDWR))))
 
@@ -137,8 +208,8 @@ struct file {
  * Is file object writable? Return 0, if so. Otherwise, the appropriate
  * (negated) error number.
  */
-#define F_WRITEOK(_fil) \
-	(!(F_FILEOK(_fil) && F_CHKRW((_fil), 'w')) \
+#define FIL_WRITEOK(_fil) \
+	(!(FIL_FILEOK(_fil) && FIL_CHKRW((_fil), 'w')) \
 	   ? -EBADF \
 	   : (IS_RDONLY((_fil)->f_pno) ? -EROFS : 0))
 

@@ -89,7 +89,7 @@ SYSIO_INTERFACE_NAME(utime)(const char *path, const struct utimbuf *buf)
 	stbuf.st_mtime = buf->modtime;
 	err =
 	    _sysio_p_setattr(pno, SETATTR_ATIME | SETATTR_MTIME, &stbuf);
-	P_RELE(pno);
+	P_PUT(pno);
 out:
 	/*
 	 * Note: Pass the utimbuf buffer to the tracing routines some day.

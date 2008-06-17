@@ -269,6 +269,7 @@ _sysio_vfcntl(int fd, int cmd, va_list ap)
 	}
 
 out:
+	FIL_PUT(fil);
 	SYSIO_INTERFACE_RETURN(rtn, err, vfcntl, "%d", 0);
 }
 

@@ -88,7 +88,7 @@ SYSIO_INTERFACE_NAME(chown)(const char *path, uid_t owner, gid_t group)
 		goto out;
 
 	err = _do_chown(pno, owner, group);
-	P_RELE(pno);
+	P_PUT(pno);
 out:
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, chown, "%d", 0);
 }
@@ -115,6 +115,7 @@ SYSIO_INTERFACE_NAME(fchown)(int fd, uid_t owner, gid_t group)
 	}
 
 	err = _do_chown(fil->f_pno, owner, group);
+	FIL_PUT(fil);
 out:
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fchown, "%d", 0);
 }

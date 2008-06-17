@@ -78,7 +78,7 @@ SYSIO_INTERFACE_NAME(rmdir)(const char *path)
 			break;
 	} while (0);
 	if (pno)
-		P_RELE(pno);
+		P_PUT(pno);
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, rmdir, "%d", 0);
 }
 

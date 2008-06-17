@@ -466,17 +466,19 @@ create_internal_namespace(const void *data)
 	err = _sysio_mounti(fs, rootino, 0, NULL, &mnt);
 	if (err)
 		goto error;
-
+	I_PUT(rootino);					/* drop ours */
 	native_internal_mount = mnt;
 	return 0;
 error:
 	if (mnt) {
 		if (_sysio_do_unmount(mnt) != 0)
 			abort();
-		nfs = NULL;
-		fs = NULL;
 		rootino = NULL;
+		fs = NULL;
+		nfs = NULL;
 	}
+	if (rootino)
+		I_RELE(rootino);
 	if (fs) {
 		FS_RELE(fs);
 		nfs = NULL;
@@ -537,7 +539,7 @@ native_fsswop_mount(const char *source,
 	 * aliases we might have generated. We really don't need to cache them
 	 * as they are only used at mount time..
 	 */
-	P_RELE(nameidata.nd_pno);
+	P_PUT(nameidata.nd_pno);
 	(void )_sysio_p_prune(native_internal_mount->mnt_root);
 
 	if (!err) {

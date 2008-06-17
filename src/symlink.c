@@ -79,7 +79,7 @@ SYSIO_INTERFACE_NAME(symlink)(const char *oldpath, const char *newpath)
 		err = _sysio_p_symlink(oldpath, pno);
 	} while (0);
 	if (pno)
-		P_RELE(pno);
+		P_PUT(pno);
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, symlink, "%d", 0);
 }
 

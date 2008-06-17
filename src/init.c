@@ -66,6 +66,8 @@
 #include "stddev.h"
 #endif
 
+mutex_t _sysio_biglock;					/* API big lock */
+
 /*
  * White space characters.
  */
@@ -194,6 +196,8 @@ _sysio_init()
 	extern int _sysio_sockets_init(void);
 #endif
 
+	mutex_init(&_sysio_biglock, MUTEX_RECURSIVE);
+
 #ifdef SYSIO_TRACING
 	err = _sysio_trace_init();
 	if (err)
@@ -266,6 +270,8 @@ _sysio_shutdown()
 	_sysio_fssw_shutdown();
 	_sysio_access_shutdown();
 #endif
+
+	mutex_destroy(&_sysio_biglock);
 }
 
 /* 
@@ -552,7 +558,7 @@ do_creat(char *args)
 		abort();
 	}
 
-	P_RELE(pno);
+	P_PUT(pno);
 	return err;
 }
 
@@ -607,12 +613,14 @@ do_mnt(char *args)
 
 	if (!(dir = _sysio_cwd) && !(dir = _sysio_root))
 		return -ENOENT;
+	P_GET(dir);
 	return _sysio_mount(dir,
 			    ty,
 			    v[1].ovi_value,
 			    name,
 			    flags,
 			    v[3].ovi_value);
+	P_PUT(dir);
 }
 
 
@@ -648,8 +656,7 @@ do_cd(char *args)
 	if (err)
 		return err;
 	err = _sysio_p_chdir(pno);
-	if (err)
-		P_RELE(pno);
+	P_PUT(pno);
 	return err;
 }
 #endif
@@ -693,7 +700,7 @@ do_chmd(char *args)
 	if (err)
 		return err;
 	err = _sysio_p_setattr(pno, SETATTR_MODE, &stbuf);
-	P_RELE(pno);
+	P_PUT(pno);
 
 	return err;
 }
@@ -756,9 +763,9 @@ do_open(char *args)
 		return 0;
 	} while (0);
 	if (fil)
-		F_RELE(fil);
+		FIL_PUT(fil);
 	if (pno)
-		P_RELE(pno);
+		P_PUT(pno);
 	return err;
 }
 

@@ -1,4 +1,5 @@
 /*
+P_REF(mnt->mnt_covers);
  *    This Cplant(TM) source code is the property of Sandia National
  *    Laboratories.
  *
@@ -126,7 +127,7 @@ _sysio_do_mount(struct filesys *fs,
 	 * Directories only, please.
 	 */
 	if ((tocover &&
-	     !(tocover->p_base->pb_ino &&
+	     (tocover->p_base->pb_ino &&
 	       S_ISDIR(tocover->p_base->pb_ino->i_stbuf.st_mode))) ||
 	    !rootpb->pb_ino || !S_ISDIR(rootpb->pb_ino->i_stbuf.st_mode))
 		return -ENOTDIR;
@@ -176,6 +177,12 @@ _sysio_do_mount(struct filesys *fs,
 		goto error;
 	}
 	/*
+	 * Need ref for the mount record but drop the locks now.
+	 */
+	P_REF(mnt->mnt_root);
+	P_PUT(mnt->mnt_root);
+
+	/*
 	 * Cover up the mount point.
 	 */
 	mnt->mnt_covers = tocover;
@@ -185,6 +192,7 @@ _sysio_do_mount(struct filesys *fs,
 		 */
 		mnt->mnt_covers = tocover = mnt->mnt_root;
 	}
+	P_REF(mnt->mnt_covers);
 	assert(!tocover->p_cover);
 	tocover->p_cover = mnt->mnt_root;
 
@@ -221,6 +229,8 @@ _sysio_mounti(struct filesys *fs,
 	err = _sysio_do_mount(fs, rootpb, flags, tocover, mntp);
 	if (err)
 		_sysio_pb_gone(rootpb);
+	else
+		PB_PUT(rootpb);
 	return err;
 }
 
@@ -235,11 +245,13 @@ _sysio_do_unmount(struct mount *mnt)
 	struct filesys *fs;
 
 	root = mnt->mnt_root;
+	P_LOCK(root);
 	assert(root->p_ref);
 	if (root->p_cover && root->p_cover != root) {
 		/*
 		 * Active mount.
 		 */
+		P_UNLOCK(root);
 		return -EBUSY;
 	}
 #ifdef P_DEBUG
@@ -250,6 +262,7 @@ _sysio_do_unmount(struct mount *mnt)
 		/*
 		 * Active aliases.
 		 */
+		P_UNLOCK(root);
 		return -EBUSY;
 	}
 	/*
@@ -257,8 +270,7 @@ _sysio_do_unmount(struct mount *mnt)
 	 *
 	 * Drop ref of covered pnode and break linkage in name space.
 	 */
-	if (root->p_cover != root)
-		P_RELE(mnt->mnt_covers);
+	P_RELE(mnt->mnt_covers);
 	mnt->mnt_covers->p_cover = NULL;
 	LIST_REMOVE(mnt, mnt_link);
 	/*
@@ -267,9 +279,12 @@ _sysio_do_unmount(struct mount *mnt)
 	P_RELE(root);
 	root->p_cover = NULL;
 	rootpb = root->p_base;
+	PB_LOCK(rootpb);
 	_sysio_p_gone(root);
 	if (!(rootpb->pb_aliases.lh_first || rootpb->pb_children.lh_first))
 		_sysio_pb_gone(rootpb);
+	else
+		PB_UNLOCK(rootpb);
 	/*
 	 * Release mount record resource.
 	 */
@@ -281,6 +296,33 @@ _sysio_do_unmount(struct mount *mnt)
 }
 
 /*
+ * Helper function to find FS type and call FS-specific mount routine.
+ */
+static int
+_sysio_fs_mount(const char *source,
+		const char *fstype,
+		unsigned status,
+		unsigned flags,
+		const void *data,
+		struct pnode *tocover,
+		struct mount **mntp)
+{
+	struct fsswent *fssw;
+	int	err;
+
+	assert(((status & MOUNT_ST_IFST) == status) &&
+	       !(flags & MOUNT_ST_IFST));
+	flags |= status & MOUNT_ST_IFST;
+	fssw = _sysio_fssw_lookup(fstype);
+	if (!fssw)
+		return -ENODEV;
+	assert(fssw->fssw_ops.fsswop_mount);
+	err =
+	    (*fssw->fssw_ops.fsswop_mount)(source, flags, data, tocover, mntp);
+	return err;
+}
+
+/*
  * Establish the system name space.
  */
 int
@@ -289,22 +331,19 @@ _sysio_mount_root(const char *source,
 		  unsigned flags,
 		  const void *data)
 {
-	struct fsswent *fssw;
 	int	err;
 	struct mount *mnt;
 
 	if (_sysio_root)
 		return -EBUSY;
 
-	fssw = _sysio_fssw_lookup(fstype);
-	if (!fssw)
-		return -ENODEV;
-
-	err = (*fssw->fssw_ops.fsswop_mount)(source, flags, data, NULL, &mnt);
+	mnt = NULL;
+	err = _sysio_fs_mount(source, fstype, 0, flags, data, NULL, &mnt);
 	if (err)
 		return err;
 
 	_sysio_root = mnt->mnt_root;
+	P_REF(_sysio_root);
 #ifndef DEFER_INIT_CWD
 	/*
 	 * It is very annoying to have to set the current working directory.
@@ -328,27 +367,19 @@ _sysio_mount(struct pnode *cwd,
 	     const void *data)
 {
 	int	err;
-	struct fsswent *fssw;
 	struct intent intent;
-	struct pnode *tgt;
+	struct pnode *tocover;
 	struct mount *mnt;
-
-	/*
-	 * Find the file system switch entry specified.
-	 */
-	fssw = _sysio_fssw_lookup(filesystemtype);
-	if (!fssw)
-		return -ENODEV;
 
 	/*
 	 * Look up the target path node.
 	 */
         INTENT_INIT(&intent, INT_GETATTR, NULL, NULL);
-	err = _sysio_namei(cwd, target, 0, &intent, &tgt);
+	err = _sysio_namei(cwd, target, 0, &intent, &tocover);
 	if (err)
 		return err;
 
-	if (tgt == _sysio_root) {
+	if (tocover == _sysio_root) {
 		/*
 		 * Attempting to mount over root.
 		 */
@@ -358,14 +389,16 @@ _sysio_mount(struct pnode *cwd,
 		 * Do the deed.
 		 */
 		err =
-		    (*fssw->fssw_ops.fsswop_mount)(source,
-						   mountflags,
-						   data,
-						   tgt,
-						   &mnt);
+		    _sysio_fs_mount(source,
+				    filesystemtype,
+				    0,
+				    mountflags,
+				    data,
+				    tocover,
+				    &mnt);
 	}
 	if (err)
-		P_RELE(tgt);
+		P_PUT(tocover);
 	return err;
 }
 
@@ -412,7 +445,7 @@ SYSIO_INTERFACE_NAME(umount)(const char *target)
 	mnt = pno->p_mount;
 	if (!err && mnt->mnt_root != pno)
 		err = -EINVAL;
-	P_RELE(pno);				/* was ref'd */
+	P_PUT(pno);					/* was ref'd */
 	if (err)
 		goto out;
 
@@ -444,6 +477,10 @@ _sysio_unmount_all()
 	err = 0;
 	while ((mnt = mounts.lh_first)) {
 		pno = mnt->mnt_root;
+		if (pno == _sysio_root) {
+			P_RELE(_sysio_root);
+			_sysio_root = NULL;
+		}
 		/*
 		 * If this is an automount generated mount, the root
 		 * has no reference. We can accomplish the dismount with a
@@ -454,8 +491,6 @@ _sysio_unmount_all()
 		err = _sysio_do_unmount(mnt);
 		if (err)
 			break;
-		if (pno == _sysio_root)
-			_sysio_root = NULL;
 	}
 
 	return err;
@@ -668,7 +703,6 @@ _sysio_automount(struct pnode *mntpno)
 	ssize_t	cc;
 	char	*fstype, *source, *opts;
 	unsigned flags;
-	struct fsswent *fssw;
 	struct mount *mnt;
 
 	/*
@@ -711,29 +745,21 @@ _sysio_automount(struct pnode *mntpno)
 	err = parse_automount_spec(buf, &fstype, &source, &opts);
 	if (err)
 		goto out;
-	flags = 0;
 	if (opts)
 		opts = parse_opts(opts, &flags);
-
-	/*
-	 * Find the file system switch entry specified.
-	 */
-	fssw = _sysio_fssw_lookup(fstype);
-	if (!fssw) {
-		err = -ENODEV;
-		goto out;
-	}
 
 	/*
 	 * Do the deed.
 	 */
 	assert(mntpno->p_parent->p_ref);
 	err =
-	    (*fssw->fssw_ops.fsswop_mount)(source,
-					   flags,
-					   opts,
-					   mntpno->p_parent,
-					   &mnt);
+	    _sysio_fs_mount(source,
+			    fstype,
+			    MOUNT_ST_IFAUTO,
+			    flags,
+			    opts,
+			    mntpno->p_parent,
+			    &mnt);
 
 out:
 	if (buf)

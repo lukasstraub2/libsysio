@@ -48,6 +48,7 @@
 #endif
 #include <string.h>
 #include <errno.h>
+#include <assert.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <dirent.h>
@@ -99,8 +100,13 @@ PREPEND(_, SYSIO_INTERFACE_NAME(getdirentries64))(int fd,
 	SYSIO_INTERFACE_ENTER(getdirentries64,
 			      "%d%zu%oZ", fd, nbytes, basep);
 
+	cc = -EBADF;					/* assume failure */
 	fil = _sysio_fd_find(fd);
-	cc = filldirents(fil, buf, nbytes, basep);
+	if (FIL_FILEOK(fil)) {
+		cc = filldirents(fil, buf, nbytes, basep);
+		FIL_PUT(fil);
+	}
+
 	SYSIO_INTERFACE_RETURN(cc < 0 ? -1 : cc,
 			       cc < 0 ? (int )cc : 0,
 			       getdirentries64, "%zd%oZ", basep);
@@ -167,8 +173,13 @@ SYSIO_INTERFACE_NAME(getdirentries)(int fd,
 
 	SYSIO_INTERFACE_ENTER(getdirentries, "%d%zu%d", fd, nbytes, *basep);
 
+	cc = -EBADF;					/* assume failure */
 	fil = _sysio_fd_find(fd);
-	count = cc = filldirents(fil, buf, nbytes, &b);
+	if (FIL_FILEOK(fil)) {
+		cc = filldirents(fil, buf, nbytes, &b);
+		FIL_PUT(fil);
+	}
+	count = cc;
 	d64p = (void *)buf;
 	dp = (void *)buf;
 	reclen = 0;
@@ -224,24 +235,18 @@ SYSIO_INTERFACE_NAME(getdirentries)(int fd,
 		d64p = (struct dirent64 *)((char *)d64p + d64.d_reclen);
 	}
 
-	if (cc < 0) {
 #ifndef BSD
 #define _basefmt	"%oY"
 #else
 #define _basefmt	"%ld"
 #endif
+	if (cc < 0) {
 		SYSIO_INTERFACE_RETURN(-1,
 				       cc,
 				       getdirentries, "%zd" _basefmt, *basep);
-#undef _basefmt
 	}
 	cc = (char *)dp - buf;
 	*basep = b;
-#ifndef BSD
-#define _basefmt	"%oY"
-#else
-#define _basefmt	"%ld"
-#endif
 	SYSIO_INTERFACE_RETURN(cc, 0, getdirentries, "%zd" _basefmt, *basep);
 #undef _basefmt
 }

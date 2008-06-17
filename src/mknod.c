@@ -109,7 +109,7 @@ PREPEND(__, SYSIO_INTERFACE_NAME(xmknod))(int __ver,
 		goto error;
 	err = _sysio_mknod(pno, mode, *dev);
 error:
-	P_RELE(pno);
+	P_PUT(pno);
 out:
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, xmknod, "%d", 0);
 }

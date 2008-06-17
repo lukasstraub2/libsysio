@@ -49,8 +49,10 @@
 #include <sys/queue.h>
 
 #include "sysio.h"
-#include "file.h"
+#include "fs.h"
+#include "mount.h"
 #include "inode.h"
+#include "file.h"
 
 /*
  * Support for file IO.
@@ -74,9 +76,10 @@ _sysio_fnew(struct pnode *pno, int flags)
 	if (!fil)
 		return NULL;
 
+	P_REF(pno);
 	_SYSIO_FINIT(fil, pno, flags);
-	F_REF(fil);
-	P_REF(fil->f_pno);
+	FIL_LOCK(fil);
+	FIL_REF(fil);
 
 	return fil;
 }
@@ -87,13 +90,43 @@ _sysio_fnew(struct pnode *pno, int flags)
 void
 _sysio_fgone(struct file *fil)
 {
-	int	err;
+	int	oerr, err;
 
 	assert(!fil->f_ref);
 	assert(fil->f_pno);
-	err = PNOP_CLOSE(fil->f_pno);
-	assert(!err);
+	oerr = 0;
+	P_GET(fil->f_pno);
+	while ((err = PNOP_CLOSE(fil->f_pno))) {
+		if (err == EBADF) {
+			if (!oerr)
+				oerr = err;
+			break;
+		} else if (oerr) {
+			char	*path;
+			static char *error_path = "<noname>";
+
+			/*
+			 * If this happens we are bleeding file descriptors
+			 * from somewhere.
+			 */
+			path = NULL;
+			if (_sysio_pb_pathof(fil->f_pno->p_base,
+					     PATH_SEPARATOR,
+					     &path) != 0)
+				path = error_path;
+			_sysio_cprintf("[lu]\"%s\" pnode won't close (%d)\n",
+				       fil->f_pno->p_mount->mnt_fs->fs_id,
+				       path);
+			if (path != error_path)
+				free(path);
+			break;
+		}
+		oerr = err;
+	}
+	P_PUT(fil->f_pno);
 	P_RELE(fil->f_pno);
+	mutex_unlock(&fil->f_mutex);
+	mutex_destroy(&fil->f_mutex);
 	free(fil);
 }
 
@@ -193,10 +226,15 @@ find_free_fildes(int low)
 struct file *
 _sysio_fd_find(int fd)
 {
+	struct file *fil;
+
 	if (fd < 0 || (unsigned )fd >= _sysio_oftab_size)
 		return NULL;
 
-	return _sysio_oftab[fd];
+	fil = _sysio_oftab[fd];
+	if (fil)
+		FIL_GET(fil);
+	return fil;
 }
 
 /*
@@ -212,8 +250,8 @@ _sysio_fd_close(int fd)
 		return -EBADF;
 
 	_sysio_oftab[fd] = NULL;
-
-	F_RELE(fil);
+	FIL_RELE(fil);
+	FIL_PUT(fil);
 
 	return 0;
 }
@@ -254,8 +292,11 @@ _sysio_fd_set(struct file *fil, int fd, int force)
 	 * Take the entry.
 	 */
 	_sysio_oftab[fd] = fil;
-	if (ofil)
-		F_RELE(ofil);
+	FIL_REF(fil);
+	if (ofil) {
+		FIL_RELE(ofil);
+		FIL_PUT(ofil);
+	}
 
 	return fd;
 }
@@ -282,8 +323,7 @@ _sysio_fd_dup(int oldfd, int newfd, int force)
 		return -EBADF;
 
 	fd = _sysio_fd_set(fil, newfd, force);
-	if (fd >= 0)
-		F_REF(fil);
+	FIL_PUT(fil);
 	return fd;
 }
 
@@ -301,7 +341,10 @@ _sysio_fd_close_all()
 	     fd++, filp++) {
 		if (!*filp)
 			continue;
-		F_RELE(*filp);
+		FIL_LOCK(*filp);
+		P_RELE((*filp)->f_pno);
+		FIL_RELE(*filp);
+		FIL_UNLOCK(*filp);
 		*filp = NULL;
 	}
 

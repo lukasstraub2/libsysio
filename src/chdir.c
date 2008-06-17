@@ -114,6 +114,7 @@ _sysio_p_chdir(struct pnode *pno)
 	/*
 	 * Finally, change to the new.
 	 */
+	P_REF(pno);
         _sysio_cwd = pno;
 
         return 0;
@@ -132,8 +133,7 @@ SYSIO_INTERFACE_NAME(chdir)(const char *path)
 		SYSIO_INTERFACE_RETURN(-1, err, chdir, "%d", 0);
 
 	err = _sysio_p_chdir(pno);
-	if (err)
-		P_RELE(pno);
+	P_PUT(pno);
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, chdir, "%d", 0);
 }
 
@@ -160,10 +160,11 @@ SYSIO_INTERFACE_NAME(getcwd)(char *buf, size_t size)
 		 */
 	        if (_sysio_namei(NULL, ".", 0, NULL, &pno) != 0)
 			abort();
-		P_RELE(pno);
-	}
+	} else
 #endif
+		P_GET(_sysio_cwd);
 	err = _sysio_p_path(_sysio_cwd, &buf, buf ? size : 0);
+	P_PUT(_sysio_cwd);
 	SYSIO_INTERFACE_RETURN(err ? NULL : buf, err, getcwd, "%s", 0);
 }
 

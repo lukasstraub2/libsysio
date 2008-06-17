@@ -226,8 +226,8 @@ _sysio_i_new(struct filesys *fs,
 	     void *private)
 {
 	struct inode *ino;
-	struct itable_entry *head;
 	struct inode_ops operations;
+	struct itable_entry *head;
 
 	if (n_inodes > n_names) {
 		/*
@@ -241,7 +241,6 @@ _sysio_i_new(struct filesys *fs,
 	ino = malloc(sizeof(struct inode));
 	if (!ino)
 		return NULL;
-	ino->i_ops = *ops;
 	operations = *ops;
 	if (S_ISBLK(stat->st_mode) ||
 	    S_ISCHR(stat->st_mode) ||
@@ -269,6 +268,9 @@ _sysio_i_new(struct filesys *fs,
 	head = &fs->fs_itbl[hash(fid) % FS_ITBLSIZ];
 	LIST_INSERT_HEAD(head, ino, i_link);
 
+	I_GET(ino);
+	I_RELE(ino);
+
 	n_inodes++;
 	assert(n_inodes);
 
@@ -294,7 +296,7 @@ _sysio_i_find(struct filesys *fs, struct file_identifier *fid)
 		    memcmp(ino->i_fid->fid_data,
 			   fid->fid_data,
 			   fid->fid_len) == 0) {
-			I_REF(ino);
+			I_GET(ino);
 			INO_CST_UPDCNT(ihits);
 			break;
 		}
@@ -316,6 +318,8 @@ _sysio_i_gone(struct inode *ino)
 		LIST_REMOVE(ino, i_link);
 	TAILQ_REMOVE(&_sysio_inodes, ino, i_nodes);
 	(*ino->i_ops.inop_gone)(ino);
+	I_UNLOCK(ino);
+	mutex_destroy(&ino->i_mutex);
 	free(ino);
 
 	assert(n_inodes);
@@ -389,6 +393,7 @@ p_reclaim(unsigned count)
 	do {
 		INO_CST_UPDCNT(pexamined);
 		pno = next;
+		P_LOCK(pno);
 		next = pno->p_idle.tqe_next;
 		if (pno->p_ref)
 			abort();
@@ -396,6 +401,7 @@ p_reclaim(unsigned count)
 			/*
 			 * We never reclaim mount points, here.
 			 */
+			P_UNLOCK(pno);
 			continue;
 		}
 		if (pno->p_base->pb_children.lh_first) {
@@ -404,13 +410,17 @@ p_reclaim(unsigned count)
 			 * might be aliases on the child pointing
 			 * at this one.
 			 */
+			P_UNLOCK(pno);
 			continue;
 		}
 		INO_CST_UPDCNT(pdismissed);
+		PB_LOCK(pno->p_base);
 		pb = pno->p_base;
 		_sysio_p_gone(pno);
 		if (!(pb->pb_children.lh_first || pb->pb_aliases.lh_first))
 			_sysio_pb_gone(pb);
+		else
+			PB_UNLOCK(pb);
 	} while ((!count || --count) && n_names > t && next);
 
 	if (!adjust)
@@ -503,6 +513,7 @@ struct pnode_base *
 _sysio_pb_new(struct qstr *name, struct pnode_base *parent, struct inode *ino)
 {
 	struct pnode_base *pb;
+	static struct qstr noname = { NULL, 0, 0 };
 
 	if (n_names > max_names) {
 		/*
@@ -515,13 +526,17 @@ _sysio_pb_new(struct qstr *name, struct pnode_base *parent, struct inode *ino)
 	if (!pb)
 		return NULL;
 
-	pb->pb_key.pbk_name = *name;
-	pb->pb_key.pbk_parent = parent;
+	if (!name)
+		name = &noname;
+	PB_INIT(pb, name, parent, ino);
+	if (ino)
+		I_REF(ino);
+	PB_GET(pb);
+	if (parent)
+		LIST_INSERT_HEAD(&parent->pb_children, pb, pb_sibs);
 	if (pb->pb_key.pbk_name.len) {
 		char	*cp;
 
-		pb->pb_tentry.tn_key = &pb->pb_key;
-		pb->pb_tentry.tn_left = pb->pb_tentry.tn_right = NULL;
 		/*
 		 * Copy the passed name.
 		 *
@@ -531,15 +546,9 @@ _sysio_pb_new(struct qstr *name, struct pnode_base *parent, struct inode *ino)
 		cp = (char *)pb + sizeof(struct pnode_base);
 		(void )strncpy(cp, name->name, name->len);
 		pb->pb_key.pbk_name.name = cp;
-		pb->pb_key.pbk_name.hashval = name->hashval;
 		ncache_insert(pb);
 	}
 
-	pb->pb_ino = ino;
-	LIST_INIT(&pb->pb_children);
-	LIST_INIT(&pb->pb_aliases);
-	if (parent)
-		LIST_INSERT_HEAD(&parent->pb_children, pb, pb_sibs);
 #ifdef P_RECLAIM_DEBUG
 	LIST_INSERT_HEAD(&pbnodes, pb, pb_links);
 #endif
@@ -551,20 +560,19 @@ _sysio_pb_new(struct qstr *name, struct pnode_base *parent, struct inode *ino)
 }
 
 /*
- * Destroy base path node, releasing resources back to the system.
- *
- * NB: Caller must release the inode referenced by the record.
+ * Force reclaim of idle base path node.
  */
-static void
-pb_destroy(struct pnode_base *pb)
+void
+_sysio_pb_gone(struct pnode_base *pb)
 {
+	struct inode *ino;
 
 	assert(n_names);
 	n_names--;
 
 	assert(!pb->pb_aliases.lh_first);
 	assert(!pb->pb_children.lh_first);
-	assert(!pb->pb_ino);
+
 	if (pb->pb_key.pbk_name.len)
 		ncache_delete(pb);
 	if (pb->pb_key.pbk_parent)
@@ -572,25 +580,21 @@ pb_destroy(struct pnode_base *pb)
 #ifdef P_RECLAIM_DEBUG
 	LIST_REMOVE(pb, pb_links);
 #endif
-
-	free(pb);
-}
-
-/*
- * Force reclaim of idle base path node.
- */
-void
-_sysio_pb_gone(struct pnode_base *pb)
-{
-
-	if (pb->pb_ino) {
-		I_RELE(pb->pb_ino);
-		if (!pb->pb_ino->i_ref)
-			_sysio_i_gone(pb->pb_ino);
-	}
+	ino = pb->pb_ino;
+	if (ino)
+		I_LOCK(ino);
 	pb->pb_ino = NULL;
+	PB_UNLOCK(pb);
+	mutex_destroy(&pb->pb_mutex);
+	free(pb);
 
-	pb_destroy(pb);
+	if (ino) {
+		I_RELE(ino);
+		if (!ino->i_ref)
+			_sysio_i_gone(ino);
+		else
+			I_UNLOCK(ino);
+	}
 }
 
 /*
@@ -751,13 +755,12 @@ _sysio_p_new_alias(struct pnode *parent,
 	if (!pno)
 		return NULL;
 
+	if (!parent)
+		parent = pno;
+	P_INIT(pno, parent, pb, mnt, NULL);
 	pno->p_ref = 1;
-	pno->p_parent = parent;
-	if (!pno->p_parent)
-		pno->p_parent = pno;
-	pno->p_base = pb;
-	pno->p_mount = mnt;
-	pno->p_cover = NULL;
+	P_GET(pno);
+	P_RELE(pno);
 	LIST_INSERT_HEAD(&pb->pb_aliases, pno, p_links);
 #ifdef P_DEBUG
 	_sysio_p_show("P_CREATE_ALIAS", pno);
@@ -863,6 +866,8 @@ _sysio_p_gone(struct pnode *pno)
 #ifdef P_DEBUG
 	_sysio_p_show("P_GONE", pno);
 #endif
+	P_UNLOCK(pno);
+	mutex_destroy(&pno->p_mutex);
 	free(pno);
 }
 
@@ -886,13 +891,14 @@ _sysio_p_validate(struct pnode *pno, struct intent *intnt, const char *path)
 			 * Make valid.
 			 */
 			pno->p_base->pb_ino = ino;
+			I_REF(pno->p_base->pb_ino);
 		} else if (pno->p_base->pb_ino != ino) {
 			/*
 			 * Path resolves to a different inode, now. The
 			 * currently attached inode, then, is stale.
 			 */
 			err = -ESTALE;
-			I_RELE(ino);
+			I_PUT(ino);
 		}
 	} else if (pno->p_base->pb_ino)
 		_sysio_pb_disconnect(pno->p_base);
@@ -931,8 +937,10 @@ _sysio_p_find_alias(struct pnode *parent,
 		key.pbk_name = *name;
 		key.pbk_parent = parent->p_base;
 		pb = ncache_lookup(&key);
-		if (pb)
+		if (pb) {
+			PB_GET(pb);
 			INO_CST_UPDCNT(pbhits);
+		}
 	}
 	if (!pb) {
 		/*
@@ -950,7 +958,7 @@ _sysio_p_find_alias(struct pnode *parent,
 	pno = pb->pb_aliases.lh_first;
 	while (pno) {
 		if (pno->p_parent == parent) {
-			P_REF(pno);
+			P_GET(pno);
 			break;
 		}
 		pno = pno->p_links.le_next;
@@ -969,6 +977,7 @@ _sysio_p_find_alias(struct pnode *parent,
 		if (!pno)
 			err = -ENOMEM;
 	}
+	PB_PUT(pb);
 	if (!err) {
 #ifdef P_DEBUG
 		if (!isnew)
@@ -1012,8 +1021,15 @@ p_remove_aliases(struct mount *mnt, struct pnode_base *pb)
 	struct pnode *nxtpno, *pno;
 
 	count = 0;
+	pno = NULL;
 	nxtpno = pb->pb_aliases.lh_first;
-	while ((pno = nxtpno)) {
+	for (;;) {
+		if (pno)
+			P_UNLOCK(pno);
+		pno = nxtpno;
+		if (!pno)
+			break;
+		P_LOCK(pno);
 		nxtpno = pno->p_links.le_next;
 		if (pno->p_mount != mnt) {
 			/*
@@ -1042,6 +1058,7 @@ p_remove_aliases(struct mount *mnt, struct pnode_base *pb)
 		}
 #endif
 		_sysio_p_gone(pno);
+		pno = NULL;
 	}
 
 	return count;
@@ -1053,6 +1070,7 @@ pb_prune(struct mount *mnt, struct pnode_base *pb)
 	size_t	count;
 	struct pnode_base *nxt, *child;
 
+	PB_LOCK(pb);
 	count = 0;
 	nxt = pb->pb_children.lh_first;
 	while ((child = nxt)) {
@@ -1061,9 +1079,13 @@ pb_prune(struct mount *mnt, struct pnode_base *pb)
 	}
 	if (!count) {
 		count += p_remove_aliases(mnt, pb);
-		if (!(pb->pb_aliases.lh_first || pb->pb_children.lh_first))
+		if (!(pb->pb_aliases.lh_first || pb->pb_children.lh_first)) {
 			_sysio_pb_gone(pb);
+			pb = NULL;
+		}
 	}
+	if (pb)
+		PB_UNLOCK(pb);
 	return count;
 }
 
@@ -1077,6 +1099,78 @@ size_t
 _sysio_p_prune(struct pnode *pno)
 {
 	return pb_prune(pno->p_mount, pno->p_base);
+}
+
+/*
+ * Simultaneous get of two path nodes.
+ */
+void
+_sysio_p_get2(struct pnode *pno1, struct pnode *pno2)
+{
+	struct inode *ino1, *ino2;
+	char	*cp1, *cp2;
+	size_t	count1, count2;
+	int	order;
+
+	if (pno1 < pno2) {
+		P_LOCK(pno1);
+		P_LOCK(pno2);
+	} else {
+		P_LOCK(pno2);
+		P_LOCK(pno1);
+	}
+	if (pno1->p_base < pno2->p_base) {
+		PB_LOCK(pno1->p_base);
+		PB_LOCK(pno2->p_base);
+	} else {
+		PB_LOCK(pno2->p_base);
+		PB_LOCK(pno1->p_base);
+	}
+	/*
+	 * File identifiers are never allowed to change and we've prevented
+	 * the inode pointer from changing in the path-base records. So...
+	 * It's safe to examine the file identifiers without a lock now.
+	 */
+	ino1 = pno1->p_base->pb_ino;
+	ino2 = pno2->p_base->pb_ino;
+	cp1 = NULL;
+	count1 = 0;
+	if (ino1) {
+		cp1 = ino1->i_fid->fid_data;
+		count1 = ino1->i_fid->fid_len;
+	}
+	cp2 = NULL;
+	count2 = 0;
+	if (ino2) {
+		cp2 = ino2->i_fid->fid_data;
+		count2 = ino2->i_fid->fid_len;
+	}
+	order = 0;
+	while (count1 && count2 && *cp1 == *cp2) {
+		cp1++; cp2++;
+		count1--; count2--;
+	}
+	if (count1 && count2)
+		order = *cp2 - *cp1;
+	else if (count1 > count2)
+		order = 1;
+	else if (count1 > count2)
+		order = -1;
+	if (order <= 0) {
+		P_GET(pno1);
+		P_GET(pno2);
+	} else {
+		P_GET(pno2);
+		P_GET(pno1);
+	}
+	/*
+	 * We did get operations, finally, above. Have to release our
+	 * redundant locks. The order in which we unlock is unimportant.
+	 */
+	PB_UNLOCK(pno1->p_base);
+	PB_UNLOCK(pno2->p_base);
+	P_UNLOCK(pno1);
+	P_UNLOCK(pno2);
 }
 
 /*

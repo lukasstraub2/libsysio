@@ -43,6 +43,7 @@
 
 #include <unistd.h>
 #include <errno.h>
+#include <assert.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
@@ -63,11 +64,12 @@ SYSIO_INTERFACE_NAME(fsync)(int fd)
 	err = 0;
 	do {
 		fil = _sysio_fd_find(fd);
-		if (!F_FILEOK(fil))
+		if (!FIL_FILEOK(fil))
 			err = -EBADF;
 		if (err)
 			break;
 		err = PNOP_SYNC(fil->f_pno);
+		FIL_PUT(fil);
 	} while (0);
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fsync, "%d", 0);
 }
@@ -83,11 +85,12 @@ SYSIO_INTERFACE_NAME(fdatasync)(int fd)
 	err = 0;
 	do {
 		fil = _sysio_fd_find(fd);
-		if (!F_FILEOK(fil))
+		if (!FIL_FILEOK(fil))
 			err = -EBADF;
 		if (err)
 			break;
 		err = PNOP_DATASYNC(fil->f_pno);
+		FIL_PUT(fil);
 	} while (0);
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fdatasync, "%d", 0);
 }

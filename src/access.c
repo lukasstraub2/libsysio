@@ -43,6 +43,7 @@
 
 #include <stdlib.h>
 #include <errno.h>
+#include <assert.h>
 #include <unistd.h>
 #include <assert.h>
 #include <sys/types.h>
@@ -286,7 +287,7 @@ SYSIO_INTERFACE_NAME(access)(const char *path, int amode)
 	err =
 	    _sysio_check_permission(pno, &cr, amode);
 out:
-	P_RELE(pno);
+	P_PUT(pno);
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, access, "%d", 0);
 }
 

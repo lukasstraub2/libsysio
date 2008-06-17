@@ -95,8 +95,8 @@ _sysio_open(struct pnode *pno, int flags, mode_t mode)
 		if (ro)
 			return -EROFS;
 		err = _sysio_p_validate(pno->p_parent, NULL, NULL);
-		if (!err)
-			err = PNOP_OPEN(pno, flags, mode);
+		if (!err && (err = PNOP_OPEN(pno, flags, mode)) == 0)
+			I_REF(pno->p_base->pb_ino);
 	} else if ((flags & (O_CREAT|O_EXCL)) == (O_CREAT|O_EXCL))
 		err = -EEXIST;
 	else if (!pno->p_base->pb_ino)
@@ -190,15 +190,15 @@ SYSIO_INTERFACE_NAME(open)(const char *path, int flags, ...)
 	if (rtn < 0)
 		goto error;
 
-	P_RELE(pno);
+	FIL_PUT(fil);
 
 	SYSIO_INTERFACE_RETURN(rtn, 0, open, "%d", 0);
 
 error:
 	if (fil)
-		F_RELE(fil);
+		FIL_PUT(fil);
 	if (pno)
-		P_RELE(pno);
+		P_PUT(pno);
 	SYSIO_INTERFACE_RETURN(-1, rtn, open, "%d", 0);
 }
 

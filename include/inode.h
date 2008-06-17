@@ -41,6 +41,7 @@
  * lee@sandia.gov
  */
 
+#include "smp.h"
 #include "tree.h"
 
 #if defined(AUTOMOUNT_FILE_NAME) && !defined(MAX_MOUNT_DEPTH)
@@ -133,6 +134,8 @@ struct inode_ops {
  */
 struct inode {
     LIST_ENTRY(inode) i_link;                           /* FS i-nodes link */
+    mutex_t i_mutex;                                    /* record mutex */
+    unsigned i_lckcnt;                                  /* # recursive locks */
     unsigned
 	i_immune			: 1,		/* immune from GC */
     	i_zombie			: 1;		/* stale inode */
@@ -150,6 +153,8 @@ struct inode {
  */
 #define I_INIT(ino, fs, stat, ops, fid, immunity, private) \
     do { \
+	mutex_init(&(ino)->i_mutex, MUTEX_RECURSIVE); \
+        (ino)->i_lckcnt = 0; \
         (ino)->i_immune = (immunity) ? 1 : 0; \
         (ino)->i_zombie = 0; \
         (ino)->i_ref = 0; \
@@ -160,34 +165,92 @@ struct inode {
         (ino)->i_private = (private); \
     } while (0)
 
+#ifdef LOCK_DEBUG
+#define _I_CHECK_LOCK(_ino, _test) \
+	(assert(((_test) && (_ino)->i_lckcnt) || \
+		!((_test) || (_ino)->i_lckcnt)))
+#else
+#define _I_CHECK_LOCK(_ino, _test)
+#endif
+
+#define I_LOCK(_ino) \
+	do { \
+		mutex_lock(&(_ino)->i_mutex); \
+		(_ino)->i_lckcnt++; \
+		_I_CHECK_LOCK(_ino, 1); \
+	} while (0)
+
+#define I_UNLOCK(_ino) \
+	do { \
+		_I_CHECK_LOCK(_ino, 1); \
+		--(_ino)->i_lckcnt; \
+		mutex_unlock(&(_ino)->i_mutex); \
+	} while (0)
+
 /*
  * Take soft reference to i-node.
  */
-#define I_REF(ino) \
+#define _I_REF_NO_LOCK(_ino) \
     do { \
-        TAILQ_REMOVE(&_sysio_inodes, (ino), i_nodes); \
-        TAILQ_INSERT_TAIL(&_sysio_inodes, (ino), i_nodes); \
-        (ino)->i_ref++; \
-        assert((ino)->i_ref); \
+	_I_CHECK_LOCK((_ino), 1); \
+        TAILQ_REMOVE(&_sysio_inodes, (_ino), i_nodes); \
+        TAILQ_INSERT_TAIL(&_sysio_inodes, (_ino), i_nodes); \
+        (_ino)->i_ref++; \
+        assert((_ino)->i_ref); \
+    } while (0)
+
+#define I_REF(_ino) \
+    do { \
+	I_LOCK(_ino); \
+        _I_REF_NO_LOCK(_ino); \
+	I_UNLOCK(_ino); \
     } while (0)
 
 /*
- * Release soft reference to i-node.
+ * Release soft reference to i-node, destroying it if last reference is
+ * removed.
  */
-#define I_RELE(ino) \
+#define _I_RELE_NO_LOCK(_ino) \
     do { \
-        assert((ino)->i_ref); \
-	if (!--(ino)->i_ref && (ino)->i_zombie) \
-		_sysio_i_gone(ino); \
+        _I_CHECK_LOCK((_ino), 1); \
+	assert((_ino)->i_ref); \
+	if (!--(_ino)->i_ref && (_ino)->i_zombie) \
+	    _sysio_i_gone((_ino)); \
+    } while (0)
+
+#define I_RELE(_ino) \
+    do { \
+	I_LOCK(_ino); \
+        _I_RELE_NO_LOCK(_ino); \
+	I_UNLOCK(_ino); \
+    } while (0)
+
+/*
+ * Lock and reference i-node.
+ */
+#define I_GET(_ino) \
+    do { \
+        I_LOCK(_ino); \
+	_I_REF_NO_LOCK(_ino); \
+    } while (0)
+
+/*
+ * Unlock and drop reference to i-node.
+ */
+#define I_PUT(_ino) \
+    do { \
+	_I_RELE_NO_LOCK(_ino); \
+	I_UNLOCK(_ino); \
     } while (0)
 
 /*
  * Attempt to kill an inode.
  */
-#define I_GONE(ino) \
+#define I_GONE(_ino) \
     do { \
-	_sysio_i_undead(ino); \
-	I_RELE(ino); \
+        _I_CHECK_LOCK((_ino), 1); \
+	_sysio_i_undead(_ino); \
+	I_PUT(_ino); \
     } while (0)
 
 /*
@@ -202,11 +265,13 @@ struct qstr {
 };
 
 /*
- * A path node is an entry in a directory. It may have many aliases, one
+ * A path-base node is an entry in a directory. It may have many aliases, one
  * for each name space in which it occurs. This record holds the
  * common information.
  */
 struct pnode_base {
+    mutex_t pb_mutex;                                   /* record mutex */
+    unsigned pb_lckcnt;                                 /* # recursive locks */
     struct tree_node pb_tentry;				/* cache node entry */
     struct pnode_base_key {
 	    struct qstr pbk_name;                       /* entry name */
@@ -220,6 +285,65 @@ struct pnode_base {
     LIST_ENTRY(pnode_base) pb_links;                    /* all pbnodes links */
 #endif
 };
+
+/*
+ * Init a path-base record.
+ */
+#define PB_INIT(_pb, _name, _parent, _ino) \
+	do { \
+		mutex_init(&(_pb)->pb_mutex, MUTEX_RECURSIVE); \
+		(_pb)->pb_lckcnt = 0; \
+		(_pb)->pb_tentry.tn_key = &(_pb)->pb_key; \
+		(_pb)->pb_tentry.tn_left = (_pb)->pb_tentry.tn_right = NULL; \
+		(_pb)->pb_key.pbk_name = *(_name); \
+		(_pb)->pb_key.pbk_parent = (_parent); \
+		(_pb)->pb_ino = (_ino); \
+		LIST_INIT(&(_pb)->pb_children); \
+		LIST_INIT(&(_pb)->pb_aliases); \
+	} while (0)
+
+#ifdef LOCK_DEBUG
+#define _PB_CHECK_LOCK(_pb, _test) \
+	(assert(((_test) && (_pb)->pb_lckcnt) || \
+		!((_test) || (_pb)->pb_lckcnt)))
+#else
+#define _PB_CHECK_LOCK(_pb, _test)
+#endif
+
+#define PB_LOCK(_pb) \
+	do { \
+		mutex_lock(&(_pb)->pb_mutex); \
+		(_pb)->pb_lckcnt++; \
+		_PB_CHECK_LOCK((_pb), 1); \
+	} while (0)
+
+#define PB_UNLOCK(_pb) \
+	do { \
+		_PB_CHECK_LOCK((_pb), 1); \
+		(_pb)->pb_lckcnt--; \
+		mutex_unlock(&(_pb)->pb_mutex); \
+	} while (0)
+
+/*
+ * Lock path-base node and get associated i-node if present.
+ */
+#define PB_GET(_pb) \
+    do { \
+	PB_LOCK(_pb); \
+	if ((_pb)->pb_ino) \
+	    I_GET((_pb)->pb_ino); \
+    } while (0)
+
+/*
+ * Unlock path-base node and put associated i-node if present.
+ */
+#define PB_PUT(_pb) \
+    do { \
+	_PB_CHECK_LOCK((_pb), 1); \
+	if ((_pb)->pb_ino) \
+	    I_PUT((_pb)->pb_ino); \
+    	PB_UNLOCK(_pb); \
+    } while (0)
 
 /*
  * Since a file system may be multiply mounted, in different parts of the local
@@ -256,6 +380,8 @@ struct pnode_base {
  * The nodes link is bookkeeping.
  */
 struct pnode {
+    mutex_t p_mutex;                                    /* record mutex */
+    unsigned p_lckcnt;                                  /* # recursive locks */
     unsigned p_ref;                                     /* soft ref count */
     struct pnode *p_parent;                             /* parent */
     struct pnode_base *p_base;                          /* base part */
@@ -266,23 +392,97 @@ struct pnode {
 };
 
 /*
+ * Init path node record.
+ */
+#define P_INIT(_pno, _parent, _pb, _mnt, _cover) \
+	do { \
+		mutex_init(&(_pno)->p_mutex, MUTEX_RECURSIVE); \
+		(_pno)->p_lckcnt = 0; \
+		(_pno)->p_ref = 0; \
+		(_pno)->p_parent = (_parent); \
+		(_pno)->p_base = (_pb); \
+		(_pno)->p_mount = (_mnt); \
+		(_pno)->p_cover = (_cover); \
+	} while (0)
+
+#ifdef LOCK_DEBUG
+#define _P_CHECK_LOCK(_pno, _test) \
+	(assert(((_test) && (_pno)->p_lckcnt) || \
+		!((_test) || (_pno)->p_lckcnt)))
+#else
+#define _P_CHECK_LOCK(_pno, _test)
+#endif
+
+#define P_LOCK(_pno) \
+	do { \
+		mutex_lock(&(_pno)->p_mutex); \
+		(_pno)->p_lckcnt++; \
+		_P_CHECK_LOCK((_pno), 1); \
+	} while (0)
+
+#define P_UNLOCK(_pno) \
+	do { \
+		_P_CHECK_LOCK((_pno), 1); \
+		(_pno)->p_lckcnt--; \
+		mutex_unlock(&(_pno)->p_mutex); \
+	} while (0)
+
+/*
  * Reference path-tree node.
  */
-#define P_REF(pno) \
+#define _P_REF_NO_LOCK(_pno) \
     do { \
-        if (!(pno)->p_ref++) \
-            TAILQ_REMOVE(&_sysio_idle_pnodes, (pno), p_idle); \
-        assert((pno)->p_ref); \
+	_P_CHECK_LOCK((_pno), 1); \
+        if (!(_pno)->p_ref++) \
+            TAILQ_REMOVE(&_sysio_idle_pnodes, (_pno), p_idle); \
+        assert((_pno)->p_ref); \
+    } while (0)
+
+#define P_REF(_pno) \
+    do { \
+	P_LOCK(_pno); \
+        _P_REF_NO_LOCK(_pno); \
+	P_UNLOCK(_pno); \
     } while (0)
 
 /*
  * Release reference to path-tree node.
  */
-#define P_RELE(pno) \
+#define _P_RELE_NO_LOCK(_pno) \
     do { \
-        assert((pno)->p_ref); \
-        if (!--(pno)->p_ref) \
-            TAILQ_INSERT_TAIL(&_sysio_idle_pnodes, (pno), p_idle); \
+	_P_CHECK_LOCK((_pno), 1); \
+        assert((_pno)->p_ref); \
+        if (!--(_pno)->p_ref) \
+            TAILQ_INSERT_TAIL(&_sysio_idle_pnodes, (_pno), p_idle); \
+    } while (0)
+
+#define P_RELE(_pno) \
+    do { \
+	P_LOCK(_pno); \
+        _P_RELE_NO_LOCK(_pno); \
+	P_UNLOCK(_pno); \
+    } while (0)
+
+/*
+ * Lock and reference pnode and get associated path-base node.
+ */
+#define P_GET(_pno) \
+    do { \
+	P_LOCK(_pno); \
+        _P_REF_NO_LOCK(_pno); \
+	PB_GET((_pno)->p_base); \
+    } while (0)
+
+/*
+ * Unlock and drop reference to pnode and put associated path-base node.
+ * i-node.
+ */
+#define P_PUT(_pno) \
+    do { \
+	_P_CHECK_LOCK((_pno), 1); \
+	PB_PUT((_pno)->p_base); \
+        _P_RELE_NO_LOCK(_pno); \
+	P_UNLOCK(_pno); \
     } while (0)
 
 /*
@@ -525,7 +725,7 @@ extern struct pnode *_sysio_p_new_alias(struct pnode *parent,
                                         struct mount *mnt);
 extern void _sysio_p_gone(struct pnode *pno);
 extern size_t _sysio_p_prune(struct pnode *root);
-extern int _sysio_p_kill_all(struct pnode *root);
+extern void _sysio_p_get2(struct pnode *pno1, struct pnode *pno2);
 extern int _sysio_pb_pathof(struct pnode_base *pb,
 			    char separator,
 			    char **pathp);

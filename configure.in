@@ -215,6 +215,23 @@ AC_ARG_WITH(alternate-symbols,
 	esac])
 AC_SUBST(SYSIO_LABEL_NAMES)
 
+AC_ARG_WITH(threads,
+  AC_HELP_STRING([--with-threads@<:@=<model>@:>@],
+    [Enable thread-safe operation via named model]),
+  [	case "${withval}" in
+	 yes|posix) AC_DEFINE(THREAD_MODEL_POSIX);;
+	 no) ;;
+	 *) AC_MSG_ERROR(bad value ${withval} for --with-threads) ;;
+	esac],
+  [with_threads=no])
+if test x$with_threads = xyes; then
+	with_threads=posix
+fi
+if test x$with_threads = xposix; then
+	AC_DEFINE(THREAD_MODEL_POSIX)
+fi
+AM_CONDITIONAL(WITH_THREAD_MODEL_POSIX, test x$with_threads = xposix)
+
 # We keep the original values in `$config_*' and never modify them, so we
 # can write them unchanged into config.make.  Everything else uses
 # $machine, $vendor, and $os, and changes them whenever convenient.

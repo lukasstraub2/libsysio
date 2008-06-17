@@ -145,14 +145,17 @@ _sysio_fs_gone(struct filesys *fs)
 {
 	size_t	n;
 	struct itable_entry *head;
+	struct inode *ino;
 
 	if (fs->fs_ref)
 		abort();
 	n = FS_ITBLSIZ;
 	do {
 		head = &fs->fs_itbl[--n];
-		while (head->lh_first)
-			_sysio_i_gone(head->lh_first);
+		while ((ino = head->lh_first)) {
+			I_LOCK(ino);
+			I_GONE(ino);
+		}
 	} while (n);
 	if (n)
 		abort();

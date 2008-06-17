@@ -83,6 +83,7 @@ _sysio_fxstat(int ver, int fildes, struct intnl_stat *stat_buf)
 	 * want fresh ones.
 	 */
 	err = PNOP_GETATTR(fil->f_pno, stat_buf);
+	FIL_PUT(fil);
 out:
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fxstat, "%d%sY", stat_buf);
 }
@@ -116,7 +117,7 @@ _sysio_xstatnd(int ver,
 	(void )memcpy(stat_buf,
 		      &pno->p_base->pb_ino->i_stbuf,
 		      sizeof(struct intnl_stat));
-	P_RELE(pno);
+	P_PUT(pno);
 out:
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, xstatnd, "%d%sY", stat_buf);
 }

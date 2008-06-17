@@ -222,7 +222,7 @@ _sysio_iiox(int writing,
 		/*
 		 * Opened for proper access?
 		 */
-		if (!F_CHKRW(fil, writing ? 'w' : 'r')) {
+		if (!FIL_CHKRW(fil, writing ? 'w' : 'r')) {
 			err = -EBADF;
 			break;
 		}
@@ -311,18 +311,26 @@ _do_ireadx(int fd,
 			      fd,
 			      iov_count, iov,
 			      xtv_count, xtv);
-	fil = _sysio_fd_find(fd);
-	if (fil == NULL)
-		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF, ireadx, "%p", 0);
-	if (fil->f_pno->p_base->pb_ino == NULL)
-		SYSIO_INTERFACE_RETURN(IOID_FAIL, -ESTALE, ireadx, "%p", 0);
-	err =
-	    _sysio_iiox(READ,
-			fil,
-			iov, iov_count, release_iov,
-			xtv, xtv_count, release_xtvec,
-			completio,
-			&ioctx);
+	do {
+		fil = _sysio_fd_find(fd);
+		if (fil == NULL) {
+			err = -EBADF;
+			break;
+		}
+		if (fil->f_pno->p_base->pb_ino == NULL) {
+			err = -ESTALE;
+			break;
+		}
+		err =
+		    _sysio_iiox(READ,
+				fil,
+				iov, iov_count, release_iov,
+				xtv, xtv_count, release_xtvec,
+				completio,
+				&ioctx);
+	} while (0);
+	if (fil)
+		FIL_PUT(fil);
 	SYSIO_INTERFACE_RETURN(err ? IOID_FAIL : ioctx, err, ireadx, "%p", 0);
 }
 
@@ -361,18 +369,26 @@ _do_iwritex(int fd,
 			      fd,
 			      iov_count, iov,
 			      xtv_count, xtv);
-	fil = _sysio_fd_find(fd);
-	if (fil == NULL)
-		SYSIO_INTERFACE_RETURN(IOID_FAIL, -EBADF, iwritex, "%p", 0);
-	if (fil->f_pno->p_base->pb_ino == NULL)
-		SYSIO_INTERFACE_RETURN(IOID_FAIL, -ESTALE, iwritex, "%p", 0);
-	err =
-	    _sysio_iiox(WRITE,
-			fil,
-			iov, iov_count, release_iov,
-			xtv, xtv_count, release_xtvec,
-			completio,
-			&ioctx);
+	do {
+		fil = _sysio_fd_find(fd);
+		if (fil == NULL) {
+			err = -EBADF;
+			break;
+		}
+		if (fil->f_pno->p_base->pb_ino == NULL) {
+			err = -ESTALE;
+			break;
+		}
+		err =
+		    _sysio_iiox(WRITE,
+				fil,
+				iov, iov_count, release_iov,
+				xtv, xtv_count, release_xtvec,
+				completio,
+				&ioctx);
+	} while (0);
+	if (fil)
+		FIL_PUT(fil);
 	SYSIO_INTERFACE_RETURN(err ? IOID_FAIL : ioctx, err, iwritex, "%p", 0);
 }
 
@@ -913,6 +929,8 @@ _do_iiov(direction dir,
 					  void *))_sysio_fcompletio,
 					  &ioctx);
 	} while (0);
+	if (fil)
+		FIL_PUT(fil);
 	if (err && xtv)
 		free(xtv);
 	if (dir == READ)

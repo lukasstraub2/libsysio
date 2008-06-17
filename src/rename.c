@@ -86,6 +86,8 @@ SYSIO_INTERFACE_NAME(rename)(const char *oldpath, const char *newpath)
 			old = NULL;
 			break;
 		}
+		P_REF(old);
+		P_PUT(old);
 		/*
 		 * Resolve newpath to a path node.
 		 */
@@ -100,8 +102,13 @@ SYSIO_INTERFACE_NAME(rename)(const char *oldpath, const char *newpath)
 			new = NULL;
 			break;
 		}
+		P_REF(new);
+		P_PUT(new);
 
+		_sysio_p_get2(old, new);
 		err = _sysio_p_rename(old, new);
+		P_PUT(old);
+		P_PUT(new);
 	} while (0);
 
 	if (new)
