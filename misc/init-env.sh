@@ -24,6 +24,9 @@ fi
 export SYSIO_NAMESPACE="\
 	{mnt,	dev=\"native:/\",dir=/,fl=${_root_flags:-0}} \
 	{mnt,	dev=\"incore:0755\",dir=\"/dev\"} \
+	{creat,	ft=chr,nm=\"/dev/null\",pm=0666,mm=1+3} \
+	{creat,	ft=chr,nm=\"/dev/zero\",pm=0666,mm=1+5} \
+	{creat,	ft=chr,nm=\"/dev/full\",pm=0666,mm=1+7} \
 	{creat,	ft=chr,nm=\"/dev/stdin\",pm=0400,mm=0+0} \
 	{creat,	ft=chr,nm=\"/dev/stdout\",pm=0200,mm=0+1} \
 	{creat,	ft=chr,nm=\"/dev/stderr\",pm=0200,mm=0+2} \

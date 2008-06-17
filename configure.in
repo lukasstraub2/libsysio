@@ -92,6 +92,17 @@ AC_ARG_WITH(stdfd-dev,
   [with_stdfd_dev=yes])
 AM_CONDITIONAL(WITH_STDFD_DEV, test x$with_stdfd_dev = xyes)
 
+AC_ARG_WITH(stddev-dev,
+  AC_HELP_STRING([--with-stddev-dev],
+    [build standard file descriptors pseudo-driver]),
+  [	case "${withval}" in
+	 yes) ;;
+	 no) ;;
+	 *) AC_MSG_ERROR(bad value ${withval} for --with-stddev-dev) ;;
+	esac],
+  [with_stddev_dev=yes])
+AM_CONDITIONAL(WITH_STDDEV_DEV, test x$with_stddev_dev = xyes)
+
 AC_ARG_WITH(zero-sum-memory,
   AC_HELP_STRING([--with-zero-sum-memory],
     [free all dynamically allocated memory at the end -- useful for debugging]),

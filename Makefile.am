@@ -9,6 +9,7 @@ endif
 include $(top_srcdir)/src/module.mk 
 include $(top_srcdir)/include/module.mk
 include $(top_srcdir)/tests/module.mk
+include $(top_srcdir)/dev/module.mk 
 include $(top_srcdir)/dev/stdfd/module.mk 
 include $(top_srcdir)/drivers/incore/module.mk 
 include $(top_srcdir)/drivers/native/module.mk 
@@ -21,6 +22,12 @@ if WITH_STDFD_DEV
 OPTIONAL_STDFD_SRCS = $(STDFD_SRCS)
 else
 OPTIONAL_STDFD_SRCS =
+endif
+
+if WITH_STDDEV_DEV
+OPTIONAL_STDDEV_SRCS = $(STDDEV_SRCS)
+else
+OPTIONAL_STDDEV_SRCS =
 endif
 
 if WITH_INCORE_DRIVER
@@ -56,6 +63,7 @@ AM_CFLAGS = $(OPTIONAL_LUSTRE_CFLAGS)
 
 __LIBBUILD_DIR__libsysio_a_SOURCES = \
 	$(SRCDIR_SRCS) \
+ 	$(OPTIONAL_STDDEV_SRCS) \
 	$(OPTIONAL_STDFD_SRCS) \
 	$(OPTIONAL_INCORE_SRCS) \
 	$(OPTIONAL_SOCKETS_SRCS) \
@@ -65,7 +73,7 @@ __LIBBUILD_DIR__libsysio_a_SOURCES = \
 include $(top_srcdir)/Rules.make
 
 EXTRA_DIST = Rules.make misc/init-env.sh $(TESTS_EXTRA) $(SRCDIR_EXTRA) \
-	$(INCLUDE_EXTRA) $(STDFD_EXTRA) $(INCORE_EXTRA) \
+	$(INCLUDE_EXTRA) $(STDDEV_EXTRA) $(STDFD_EXTRA) $(INCORE_EXTRA) \
 	$(SOCKETS_EXTRA) $(NATIVE_EXTRA) $(YOD_EXTRA)
 
 AM_CPPFLAGS += ${YOD_DRIVER_FLAGS}
