@@ -62,12 +62,12 @@
  */
 
 static int stddev_open(struct pnode *pno, int flags, mode_t mode);
-static int stddev_close(struct inode *ino);
-static int stddev_read(struct inode *ino, struct ioctx *ioctx);
-static int stddev_write(struct inode *ino, struct ioctx *ioctx);
+static int stddev_close(struct pnode *pno);
+static int stddev_read(struct ioctx *ioctx);
+static int stddev_write(struct ioctx *ioctx);
 static int stddev_iodone(struct ioctx *ioctx);
-static int stddev_datasync(struct inode *ino);
-static int stddev_ioctl(struct inode *ino,
+static int stddev_datasync(struct pnode *pno);
+static int stddev_ioctl(struct pnode *pno,
 			unsigned long int request,
 			va_list ap);
 
@@ -122,7 +122,7 @@ stddev_open(struct pnode *pno,
 }
 
 static int
-stddev_close(struct inode *ino __IS_UNUSED)
+stddev_close(struct pnode *pno __IS_UNUSED)
 {
 
 	return 0;
@@ -131,9 +131,12 @@ stddev_close(struct inode *ino __IS_UNUSED)
 static ssize_t
 doread(void *cp, size_t n, _SYSIO_OFF_T off __IS_UNUSED, struct ioctx *ioctx)
 {
+	struct inode *ino;;
 	ssize_t	cc;
 
-	switch (SYSIO_MINOR_DEV(ioctx->ioctx_ino->i_stbuf.st_rdev)) {
+	ino = ioctx->ioctx_pno->p_base->pb_ino;
+	assert(ino);
+	switch (SYSIO_MINOR_DEV(ino->i_stbuf.st_rdev)) {
 	case SYSIO_STDDEV_NULL_MINOR:
 		cc = 0;
 		break;
@@ -158,9 +161,12 @@ dowrite(void *cp __IS_UNUSED,
 	_SYSIO_OFF_T off __IS_UNUSED,
 	struct ioctx *ioctx)
 {
+	struct inode *ino;
 	ssize_t	cc;
 
-	switch (SYSIO_MINOR_DEV(ioctx->ioctx_ino->i_stbuf.st_rdev)) {
+	ino = ioctx->ioctx_pno->p_base->pb_ino;
+	assert(ino);
+	switch (SYSIO_MINOR_DEV(ino->i_stbuf.st_rdev)) {
 	case SYSIO_STDDEV_NULL_MINOR:
 		/*
 		 * Fall into...
@@ -200,14 +206,14 @@ doio(struct ioctx *ioctx,
 }
 
 static int
-stddev_read(struct inode *ino __IS_UNUSED, struct ioctx *ioctx)
+stddev_read(struct ioctx *ioctx)
 {
 
 	return doio(ioctx, doread);
 }
 
 static int
-stddev_write(struct inode *ino __IS_UNUSED, struct ioctx *ioctx)
+stddev_write(struct ioctx *ioctx)
 {
 
 	return doio(ioctx, dowrite);
@@ -224,7 +230,7 @@ stddev_iodone(struct ioctx *ioctx __IS_UNUSED)
 }
 
 static int
-stddev_datasync(struct inode *ino __IS_UNUSED)
+stddev_datasync(struct pnode *pno __IS_UNUSED)
 {
 
 	/*
@@ -234,7 +240,7 @@ stddev_datasync(struct inode *ino __IS_UNUSED)
 }
 
 static int
-stddev_ioctl(struct inode *ino __IS_UNUSED,
+stddev_ioctl(struct pnode *pno __IS_UNUSED,
 	    unsigned long int request __IS_UNUSED,
 	    va_list ap __IS_UNUSED)
 {

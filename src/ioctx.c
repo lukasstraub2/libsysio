@@ -116,11 +116,7 @@ _sysio_ioctx_new(struct pnode *pno,
 	if (!ioctx)
 		return NULL;
 
-#ifdef not_yet
 	P_REF(pno);
-#else
-	I_REF(pno->p_base->pb_ino);
-#endif
 
 	IOCTX_INIT(ioctx,
 		   0,
@@ -190,17 +186,10 @@ _sysio_ioctx_done(struct ioctx *ioctx)
 
 	if (ioctx->ioctx_done)
 		return 1;
-#ifdef not_yet
 	P_GET(ioctx->ioctx_pno);
-	if (PNOP_IODONE(ioctx->ioctx_pno, ioctx))
+	if (PNOP_IODONE(ioctx))
 		ioctx->ioctx_done = 1;
 	P_PUT(ioctx->ioctx_pno);
-#else
-	I_GET(ioctx->ioctx_ino);
-	if ((*ioctx->ioctx_ino->i_ops.inop_iodone)(ioctx))
-		ioctx->ioctx_done = 1;
-	I_PUT(ioctx->ioctx_ino);
-#endif
 	return (int )ioctx->ioctx_done;
 }
 
@@ -278,10 +267,6 @@ _sysio_ioctx_complete(struct ioctx *ioctx)
 
 	if (ioctx->ioctx_fast)
 		return;
-#ifdef not_yet
 	P_RELE(ioctx->ioctx_pno);
-#else
-	I_RELE(ioctx->ioctx_ino);
-#endif
 	free(ioctx);
 }

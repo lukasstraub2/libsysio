@@ -64,7 +64,7 @@ typedef enum { READ, WRITE } direction;
  * Post some IO operation.
  */
 static int
-_sysio_post_io(int (*f)(struct inode *ino, struct ioctx *ioctx),
+_sysio_post_io(int (*f)(struct ioctx *ioctx),
 	       struct pnode *pno,
 	       const struct iovec *iov, size_t iov_count,
 	       void (*release_iov)(struct ioctx *, void *),
@@ -106,7 +106,7 @@ _sysio_post_io(int (*f)(struct inode *ino, struct ioctx *ioctx),
 		/*
 		 * Post the op.
 		 */
-		err = INOP_CALL(f, pno->p_base->pb_ino, ioctx);
+		err = INOP_CALL(f, ioctx);
 	} while (0);
 	if (!err) {
 		*ioctxp = ioctx;
@@ -137,7 +137,7 @@ free_arg(struct ioctx *ioctx __IS_UNUSED, void *arg)
  * Post simple asynch, internal, IO operation.
  */
 static int
-_do_p_aio(int (*f)(struct inode *ino, struct ioctx *ioctx),
+_do_p_aio(int (*f)(struct ioctx *ioctx),
 	  struct pnode *pno,
 	  _SYSIO_OFF_T off,
 	  void *buf,
@@ -215,7 +215,7 @@ _sysio_iiox(int writing,
 {
 	int	err;
 	ssize_t	cc;
-	int	(*f)(struct inode *, struct ioctx *);
+	int	(*f)(struct ioctx *);
 
 	err = 0;
 	do {

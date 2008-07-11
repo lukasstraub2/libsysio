@@ -141,7 +141,7 @@ _sysio_fcompletio(struct ioctx *ioctx, struct file *fil)
 	if (ioctx->ioctx_cc <= 0)
 		return;
 
-	assert(ioctx->ioctx_ino == fil->f_pno->p_base->pb_ino);
+	assert(ioctx->ioctx_pno == fil->f_pno);
 	off = fil->f_pos + ioctx->ioctx_cc;
 	if (fil->f_pos && off <= fil->f_pos)
 		abort();
