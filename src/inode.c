@@ -76,23 +76,6 @@ struct inodes_head _sysio_inodes;
 static size_t n_inodes = 0;
 
 /*
- * System table for rapid access to component names.
- */
-static struct tree_node *names[NAMES_TABLE_LEN];
-
-/*
- * Return slot index in names table given pointer to path base key.
- */
-#define ncache_key_index(pbk) \
-	((pbk)->pbk_name.hashval % NAMES_TABLE_LEN)
-
-/*
- * Return ptr to slot in names table given hash value.
- */
-#define ncache_slot(h) \
-	(names[(h)] % NAMES_TABLE_LEN)
-
-/*
  * Number of names tracked by the system.
  */
 static size_t n_names = 0;
@@ -154,12 +137,8 @@ ino_cstats_init()
 int
 _sysio_i_init()
 {
-	unsigned i;
 
 	TAILQ_INIT(&_sysio_inodes);
-
-	for (i = 0; i < NAMES_TABLE_LEN; i++)
-		names[i] = NULL;
 
 	TAILQ_INIT(&_sysio_idle_pnodes);
 
@@ -467,8 +446,9 @@ static void
 ncache_insert(struct pnode_base *pb)
 {
 
+	assert(pb->pb_key.pbk_parent);
 	if (_sysio_tree_search(&pb->pb_tentry,
-			       &names[ncache_key_index(&pb->pb_key)],
+			       &pb->pb_key.pbk_parent->pb_ncache,
 			       (int (*)(const void *,
 			       		const void *))compar_pb_key) !=
 	    &pb->pb_tentry)
@@ -482,8 +462,9 @@ static void
 ncache_delete(struct pnode_base *pb)
 {
 
+	assert(pb->pb_key.pbk_parent);
 	if (_sysio_tree_delete(&pb->pb_key,
-			       &names[ncache_key_index(&pb->pb_key)],
+			       &pb->pb_key.pbk_parent->pb_ncache,
 			       (int (*)(const void *,
 			       		const void *))compar_pb_key) !=
 	    &pb->pb_tentry)
@@ -494,13 +475,13 @@ ncache_delete(struct pnode_base *pb)
  * Lookup path base node in the system name cache given key info.
  */
 static struct pnode_base *
-ncache_lookup(struct pnode_base_key *pbk)
+ncache_lookup(struct pnode_base *pb, struct pnode_base_key *pbk)
 {
 	struct tree_node *tn;
 
 	tn =
 	    _sysio_tree_find(pbk,
-	   		     &names[ncache_key_index(pbk)],
+	   		     &pb->pb_ncache,
 			     (int (*)(const void *,
 			     	      const void *))compar_pb_key);
 	return tn ? TREE_ENTRY(tn, pnode_base, pb_tentry) : NULL;
@@ -936,7 +917,7 @@ _sysio_p_find_alias(struct pnode *parent,
 		INO_CST_UPDCNT(pbprobes);
 		key.pbk_name = *name;
 		key.pbk_parent = parent->p_base;
-		pb = ncache_lookup(&key);
+		pb = ncache_lookup(key.pbk_parent, &key);
 		if (pb) {
 			PB_GET(pb);
 			INO_CST_UPDCNT(pbhits);

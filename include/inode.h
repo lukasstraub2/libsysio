@@ -272,6 +272,7 @@ struct qstr {
 struct pnode_base {
     mutex_t pb_mutex;                                   /* record mutex */
     unsigned pb_lckcnt;                                 /* # recursive locks */
+    struct tree_node *pb_ncache;			/* names cache */
     struct tree_node pb_tentry;				/* cache node entry */
     struct pnode_base_key {
 	    struct qstr pbk_name;                       /* entry name */
@@ -293,6 +294,7 @@ struct pnode_base {
 	do { \
 		mutex_init(&(_pb)->pb_mutex, MUTEX_RECURSIVE); \
 		(_pb)->pb_lckcnt = 0; \
+		(_pb)->pb_ncache = NULL; \
 		(_pb)->pb_tentry.tn_key = &(_pb)->pb_key; \
 		(_pb)->pb_tentry.tn_left = (_pb)->pb_tentry.tn_right = NULL; \
 		(_pb)->pb_key.pbk_name = *(_name); \
