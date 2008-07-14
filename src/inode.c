@@ -419,19 +419,21 @@ compar_pb_key(const struct pnode_base_key *pbk1,
 	      const struct pnode_base_key *pbk2)
 {
 
+#ifdef notdef
 	if (pbk1->pbk_parent < pbk2->pbk_parent)
 		return -1;
 	if (pbk1->pbk_parent > pbk2->pbk_parent)
+		return 1;
+#endif
+
+	if (pbk1->pbk_name.hashval < pbk2->pbk_name.hashval)
+		return -1;
+	if (pbk1->pbk_name.hashval > pbk2->pbk_name.hashval)
 		return 1;
 
 	if (pbk1->pbk_name.len < pbk2->pbk_name.len)
 		return -1;
 	if (pbk1->pbk_name.len > pbk2->pbk_name.len)
-		return 1;
-
-	if (pbk1->pbk_name.hashval < pbk2->pbk_name.hashval)
-		return -1;
-	if (pbk1->pbk_name.hashval > pbk2->pbk_name.hashval)
 		return 1;
 
 	return strncmp(pbk1->pbk_name.name,
