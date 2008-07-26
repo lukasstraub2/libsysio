@@ -41,6 +41,7 @@
  * lee@sandia.gov
  */
 
+#include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
@@ -143,22 +144,18 @@ _sysio_fs_new(struct filesys_ops *ops, unsigned flags, void *private)
 void
 _sysio_fs_gone(struct filesys *fs)
 {
-	size_t	n;
-	struct itable_entry *head;
 	struct inode *ino;
 
 	if (fs->fs_ref)
 		abort();
-	n = FS_ITBLSIZ;
-	do {
-		head = &fs->fs_itbl[--n];
-		while ((ino = head->lh_first)) {
-			I_LOCK(ino);
-			I_GONE(ino);
-		}
-	} while (n);
-	if (n)
-		abort();
+	/*
+	 * Destroy all remaining i-nodes in the per-FS cache.
+	 */
+	while (fs->fs_icache) {
+		ino = TREE_ENTRY(fs->fs_icache, inode, i_tnode);
+		I_LOCK(ino);
+		I_GONE(ino);
+	}
 
 	(*fs->fs_ops.fsop_gone)(fs);
 	free(fs);
