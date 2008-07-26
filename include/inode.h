@@ -128,7 +128,8 @@ struct inode_ops {
  * An i-node record is maintained for each file object in the system.
  */
 struct inode {
-    LIST_ENTRY(inode) i_link;                           /* FS i-nodes link */
+    struct file_identifier *i_fid;                      /* file ident */
+    struct tree_node i_tnode;                           /* cache tnode record */
     mutex_t i_mutex;                                    /* record mutex */
     unsigned i_lckcnt;                                  /* # recursive locks */
     unsigned
@@ -138,7 +139,6 @@ struct inode {
     struct inode_ops i_ops;                             /* operations */
     struct intnl_stat i_stbuf;				/* attrs */
     struct filesys *i_fs;                               /* file system ptr */
-    struct file_identifier *i_fid;                      /* file ident */
     void    *i_private;                                 /* driver data */
     TAILQ_ENTRY(inode) i_nodes;                         /* all i-nodes link */
 };
@@ -148,6 +148,9 @@ struct inode {
  */
 #define I_INIT(ino, fs, stat, ops, fid, immunity, private) \
     do { \
+        (ino)->i_fid = (fid); \
+	(ino)->i_tnode.tn_key = (fid); \
+	(ino)->i_tnode.tn_left = (ino)->i_tnode.tn_right = NULL; \
 	mutex_init(&(ino)->i_mutex, MUTEX_RECURSIVE); \
         (ino)->i_lckcnt = 0; \
         (ino)->i_immune = (immunity) ? 1 : 0; \
@@ -156,7 +159,6 @@ struct inode {
         (ino)->i_ops = *(ops); \
         (ino)->i_stbuf = *(stat); \
         (ino)->i_fs = (fs); \
-        (ino)->i_fid = (fid); \
         (ino)->i_private = (private); \
     } while (0)
 

@@ -92,21 +92,6 @@ struct filesys_ops {
 };
 
 /*
- * Define the desired size of the file system record's inode table. This should
- * probably be something fancy that tries to use up a system page, or the
- * like. I'm not feeling adventurous right now though. It is prime though.
- * That should help out the hash.
- */
-#ifndef FS_ITBLSIZ
-#define FS_ITBLSIZ	503
-#endif
-
-/*
- * Inode list head record.
- */
-LIST_HEAD(itable_entry, inode);
-
-/*
  * A filesys record is maintained for each active file system or volume.
  */
 struct filesys {
@@ -115,7 +100,7 @@ struct filesys {
 	unsigned fs_flags;				/* flags (see below) */
 	struct filesys_ops fs_ops;			/* operations */
 	void	*fs_private;				/* driver data */
-	struct itable_entry fs_itbl[FS_ITBLSIZ];	/* inodes hash */
+	struct tree_node *fs_icache;			/* inodes cache */
 	unsigned long fs_id;				/* ID */
 	size_t	fs_bsize;				/* DEPRECATED */
 };
@@ -130,19 +115,11 @@ struct filesys {
  */
 #define FS_INIT(fs, flags, ops, private) \
 	do { \
-		size_t	__i; \
-		struct itable_entry *__head; \
- \
 		(fs)->fs_ref = 1; \
 		(fs)->fs_flags = (flags); \
 		(fs)->fs_ops = *(ops); \
 		(fs)->fs_private = (private); \
-		__i = FS_ITBLSIZ; \
-		__head = (fs)->fs_itbl; \
-		do { \
-			LIST_INIT(__head); \
-			__head++; \
-		} while (--__i); \
+		(fs)->fs_icache = NULL; \
 		(fs)->fs_id = 0; \
 	} while (0)
 
