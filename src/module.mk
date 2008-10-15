@@ -10,8 +10,6 @@ else
 TRACING_SRCS =
 endif
 
-FILE_SUPPORT = src/file.c
-
 if WITH_STATVFS
 STATVFS_SRCS = src/statvfs.c
 else
@@ -20,7 +18,7 @@ endif
 
 SRCDIR_SRCS = src/access.c src/chdir.c src/chmod.c \
 	src/chown.c src/dev.c src/dup.c src/fcntl.c \
-	src/fs.c src/fsync.c \
+	src/file.c src/fs.c src/fsync.c \
 	src/getdirentries.c src/init.c src/inode.c \
 	src/ioctl.c src/ioctx.c src/iowait.c \
 	src/link.c src/lseek.c src/mkdir.c \
@@ -30,6 +28,6 @@ SRCDIR_SRCS = src/access.c src/chdir.c src/chmod.c \
 	src/stddir.c src/readdir.c src/readdir64.c \
 	src/symlink.c src/readlink.c \
 	src/truncate.c src/unlink.c src/utime.c \
-	$(FILE_SUPPORT) $(TRACING_SRCS) src/cprintf.c src/tree.c
+	$(TRACING_SRCS) src/cprintf.c src/tree.c
 
 SRCDIR_EXTRA = src/module.mk
