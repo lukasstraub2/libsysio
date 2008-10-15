@@ -62,15 +62,6 @@
 
 #include "stdfd.h"
 
-#ifdef CPLANT_YOD
-#include <sys/statfs.h>
-#include "cplant-yod.h"
-#define dowrite(f, b, n) write_yod(f, b, n)
-#define doread(f, b, n) read_yod(f, b, n)
-#else
-#define dowrite(f, b, n) syscall(SYSIO_SYS_write, f, b, n)
-#define doread(f, b, n) syscall(SYSIO_SYS_read, f, b, n)
-#endif
 
 /*
  * Pre-opened standard file descriptors driver.
@@ -164,7 +155,7 @@ stdfd_read_simple(void *buf,
 	int	fd = SYSIO_MINOR_DEV(ino->i_stbuf.st_rdev);
 	int	cc;
 
-	cc = doread(fd, buf, nbytes);
+	cc = syscall(SYSIO_SYS_read, fd, buf, nbytes);
 	if (cc < 0)
 		cc = -errno;
 	return cc;
@@ -186,7 +177,7 @@ stdfd_write_simple(const void *buf,
 	int	fd = SYSIO_MINOR_DEV(ino->i_stbuf.st_rdev);
 	int	cc;
 
-	cc = dowrite(fd, buf, nbytes);
+	cc = syscall(SYSIO_SYS_write, fd, buf, nbytes);
 	if (cc < 0)
 		cc = -errno;
 	return cc;

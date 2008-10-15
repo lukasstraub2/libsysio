@@ -148,63 +148,6 @@ AC_ARG_WITH(tracing,
 AM_CONDITIONAL(WITH_TRACING, test x$with_tracing = xyes)
 AC_SUBST(TRACING)
 
-AC_ARG_WITH(cplant_yod,
-   AC_HELP_STRING([--with-cplant-yod],[build cplant yod I/O driver]),
-   [	case "${withval}" in	
-	yes) if test x${with_stdfd_dev} != xyes; then
-		with_stdfd_dev=yes
-		AM_CONDITIONAL(WITH_STDFD_DEV, test x$with_stdfd_dev = xyes)
-	     fi ;;
-	no) ;;
-	*) AC_MSG_ERROR(bad value ${withval} for --with-cplant-yod);;
-	esac],
-    [with_cplant_yod=no])
-AM_CONDITIONAL(WITH_CPLANT_YOD, test x$with_cplant_yod = xyes)
-
-AC_ARG_WITH(cplant_tests,
-   AC_HELP_STRING([--with-cplant-tests=<cplant-build-path>],
-     [build libsysio tests for cplant platform]),
-   [	case "${withval}" in
-	yes) AC_MSG_ERROR(need path to compiler for --with-cplant-tests);;
-	no)  with_cplant_tests=no;;
-	*) CC=${withval}
-	   CCDEPMODE=${CC} 
-	   CPP="${CC} -E"
-	   AC_CHECK_FILE(${CC},
-		[ if test x${with_cplant_yod} != xyes; then
-                	with_cplant_yod=yes
-                	AM_CONDITIONAL(WITH_CPLANT_YOD, test x$with_cplant_yod = xyes)
-             	  fi],
-		[ AC_MSG_ERROR(path not found ${CC} for --with-cplant-tests) ]);;
-	esac],
-    [with_cplant_tests=no])
-AM_CONDITIONAL(WITH_CPLANT_TESTS, test x$with_cplant_tests != xno)
-
-AC_ARG_WITH(sockets,
-  AC_HELP_STRING([--with-sockets],
-    [build sockets interface driver (EXPERIMENTAL)]),
-  [	case "${withval}" in
-	 yes) AC_MSG_ERROR(the sockets driver is broken right now);;
-	 no) ;;
-	 *) AC_MSG_ERROR(bad value ${withval} for --with-sockets) ;;
-	esac],
-  [with_sockets=no])
-AM_CONDITIONAL(WITH_SOCKETS_DRIVER, test x$with_sockets = xyes)
-
-AC_ARG_WITH(lustre-hack,
-  AC_HELP_STRING([--with-lustre-hack],
-    [have hacking code which needed to support liblustre driver (EXPERIMENTAL)]),
-  [	case "${withval}" in
-	 yes) ;;
-	 no) ;;
-	 *) AC_MSG_ERROR(bad value ${withval} for --with-lustre-hack) ;;
-	esac],
-  [with_lustre_hack=no])
-AM_CONDITIONAL(WITH_LUSTRE_HACK, test x$with_lustre_hack = xyes)
-if test x$with_lustre_hack = xyes; then
-	AC_DEFINE(HAVE_LUSTRE_HACK)
-fi
-
 AC_ARG_WITH(alternate-symbols,
   AC_HELP_STRING([--with-alternate-symbols@<:@=<qualifier>@:>@],
     [Prepend standard, public, symbols with a unique qualifer]),
@@ -416,8 +359,6 @@ EOF
 done])
 if test $sysio_asm_global_directive = UNKNOWN; then
 	AC_MSG_ERROR(cannot determine asm global directive)
-#else
-#	AC_DEFINE_UNQUOTED(ASM_GLOBAL_DIRECTIVE, ${sysio_asm_global_directive})
 fi
 
 AC_CACHE_CHECK(for .set assembler directive,
@@ -441,9 +382,6 @@ EOF
 		sysio_asm_set_directive=no
 	fi
 	rm -f conftest*])
-#if test $sysio_asm_set_directive = yes; then
-#	AC_DEFINE(HAVE_ASM_SET_DIRECTIVE)
-#fi
 
 AC_CACHE_CHECK(for assembler .weak directive, sysio_asm_weak_directive,
 	       [dnl

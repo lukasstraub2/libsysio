@@ -531,17 +531,6 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 	return err;
 }
 
-#ifdef CPLANT_YOD
-/* 
- * for backward compatibility w/protocol switch
- * remove everything up to the first ':'
- * fortran libs prepend cwd to path, so not much choice
- */
-#define STRIP_PREFIX(p) strchr(p,':') ? strchr(p,':')+1 : p
-#else
-#define STRIP_PREFIX(p) p
-#endif
-
 /*
  * Expanded form of the path-walk routine, with the common arguments, builds
  * the nameidata bundle and calls path-walk.
@@ -556,7 +545,7 @@ _sysio_namei(struct pnode *parent,
 	struct nameidata nameidata;
 	int	err;
 
-	ND_INIT(&nameidata, flags, STRIP_PREFIX(path), _sysio_root, intnt);
+	ND_INIT(&nameidata, flags, path, _sysio_root, intnt);
 	err = _sysio_path_walk(parent, &nameidata);
 	if (!err)
 		*pnop = nameidata.nd_pno;

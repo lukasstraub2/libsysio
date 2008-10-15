@@ -227,12 +227,6 @@ do {                                            \
 #define SYSIO_SYS_statfs	SYS_statfs
 #define SYSIO_SYS_fstatfs	SYS_fstatfs
 #endif
-#if defined(SYS_socketcall)
-#define SYSIO_SYS_socketcall	SYS_socketcall
-#endif
-#if defined(SYS_socket)
-#define SYSIO_SYS_socket	SYS_socket
-#endif
 #if defined(SYS_accept)
 #define SYSIO_SYS_accept	SYS_accept
 #endif

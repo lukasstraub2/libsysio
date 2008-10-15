@@ -192,9 +192,6 @@ int
 _sysio_init()
 {
 	int	err;
-#ifdef WITH_SOCKETS
-	extern int _sysio_sockets_init(void);
-#endif
 
 	mutex_init(&_sysio_biglock, MUTEX_RECURSIVE);
 
@@ -233,11 +230,6 @@ _sysio_init()
 	err = _sysio_stddev_init();
 	if (err)
 		goto error;
-#endif
-#ifdef WITH_SOCKETS
-        err = _sysio_sockets_init();
-        if (err)
-                goto error;
 #endif
 
 	goto out;

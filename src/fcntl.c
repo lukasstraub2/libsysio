@@ -57,22 +57,6 @@
 
 #include "sysio-symbols.h"
 
-#ifdef HAVE_LUSTRE_HACK
-#include <syscall.h>
-#include <native.h>
-#endif
-
-#ifdef HAVE_LUSTRE_HACK
-static int
-_sysio_lustre_fcntl(int fd, int cmd, va_list ap, int *rtn)
-{
-	long arg = va_arg(ap, long);
-
-	*rtn = syscall(SYSIO_SYS_fcntl, fd, cmd, arg);
-	return *rtn == -1 ? -errno : 0;
-}
-#endif
-
 static int
 _sysio_fcntl_raw_call(struct pnode *pno, int *r, int cmd, ...)
 {
@@ -165,14 +149,9 @@ _sysio_vfcntl(int fd, int cmd, va_list ap)
 	err = 0;
 	fil = _sysio_fd_find(fd);
 	if (!fil) {
-#ifdef HAVE_LUSTRE_HACK
-		err = _sysio_lustre_fcntl(fd, cmd, ap, &rtn);
-		goto out;
-#else
 		rtn = -1;
 		err = -EBADF;
 		goto out;
-#endif
 	}
 
 	switch (cmd) {

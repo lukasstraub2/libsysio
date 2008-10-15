@@ -10,17 +10,7 @@ else
 TRACING_SRCS =
 endif
 
-if WITH_LUSTRE_HACK
-FILE_SUPPORT = src/file_hack.c
-else
 FILE_SUPPORT = src/file.c
-endif
-
-if WITH_LUSTRE_HACK
-LUSTRE_SRCDIR_SRCS = src/stdlib.c
-else
-LUSTRE_SRCDIR_SRCS =
-endif
 
 if WITH_STATVFS
 STATVFS_SRCS = src/statvfs.c
@@ -40,7 +30,6 @@ SRCDIR_SRCS = src/access.c src/chdir.c src/chmod.c \
 	src/stddir.c src/readdir.c src/readdir64.c \
 	src/symlink.c src/readlink.c \
 	src/truncate.c src/unlink.c src/utime.c \
-	$(FILE_SUPPORT) $(LUSTRE_SRCDIR_SRCS) \
-	$(TRACING_SRCS) src/cprintf.c src/tree.c
+	$(FILE_SUPPORT) $(TRACING_SRCS) src/cprintf.c src/tree.c
 
 SRCDIR_EXTRA = src/module.mk

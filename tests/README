@@ -17,8 +17,7 @@ are ran with the test_all.pl script.  Here is an explanation
 of the scripts.  All scripts take an optional "-alpha" arg
 for running the scripts in an alpha/cplant environment.  The
 alpha arg makes certain assumptions about the running of the
-environment; for example, it does not initilization and it
-starts off the test driver with yod.
+environment; for example, it does not do initilization.
 
 test_copy.pl <src> <dest> : This copies a file from src to dest.
                           : It runs a system cmp to verify that

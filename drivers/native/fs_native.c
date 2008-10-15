@@ -1740,34 +1740,6 @@ native_inop_datasync(struct pnode *pno)
 	return err;
 }
 
-#ifdef HAVE_LUSTRE_HACK
-static int
-native_inop_ioctl(struct pnode *pno,
-		  unsigned long int request,
-		  va_list ap)
-{
-	struct inode *ino;
-	struct native_inode *nino;
-	long arg1, arg2, arg3, arg4;
-	int	rtn;
-
-	ino = pno->p_base->pb_ino;
-	assert(ino);
-	nino = I2NI(ino);
-	assert(nino->ni_fd >= 0);
-	arg1 = va_arg(ap, long);
-	arg2 = va_arg(ap, long);
-	arg3 = va_arg(ap, long);
-	arg4 = va_arg(ap, long);
-
-	rtn =
-	    syscall(SYSIO_SYS_ioctl, I2NI(ino)->ni_fd, request,
-		    arg1, arg2, arg3, arg4);
-	if (rtn < 0)
-		rtn = -errno;
-	return rtn;
-}
-#else
 static int
 native_inop_ioctl(struct pnode *pno __IS_UNUSED,
 		  unsigned long int request __IS_UNUSED,
@@ -1779,7 +1751,6 @@ native_inop_ioctl(struct pnode *pno __IS_UNUSED,
 	 */
 	return -ENOTTY;
 }
-#endif
 
 static void
 native_inop_gone(struct inode *ino)
