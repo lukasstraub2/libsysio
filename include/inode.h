@@ -246,8 +246,7 @@ struct inode {
 #define I_GONE(_ino) \
     do { \
         _I_CHECK_LOCK((_ino), 1); \
-	_sysio_i_undead(_ino); \
-	I_PUT(_ino); \
+	_sysio_i_gone(_ino); \
     } while (0)
 
 /*
