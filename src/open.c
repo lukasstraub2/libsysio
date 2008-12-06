@@ -88,6 +88,7 @@ _sysio_open(struct pnode *pno, int flags, mode_t mode)
 	}
 	if (w && ro)
 		return -EROFS;
+
 	if ((flags & O_CREAT) && !pno->p_base->pb_ino) {
 		/*
 		 * Must create it.
@@ -96,7 +97,7 @@ _sysio_open(struct pnode *pno, int flags, mode_t mode)
 			return -EROFS;
 		err = _sysio_p_validate(pno->p_parent, NULL, NULL);
 		if (!err && (err = PNOP_OPEN(pno, flags, mode)) == 0)
-			I_REF(pno->p_base->pb_ino);
+			err = _sysio_p_validate(pno, NULL, NULL);
 	} else if ((flags & (O_CREAT|O_EXCL)) == (O_CREAT|O_EXCL))
 		err = -EEXIST;
 	else if (!pno->p_base->pb_ino)
