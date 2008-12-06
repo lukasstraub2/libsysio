@@ -569,8 +569,8 @@ struct intent {
 #define INT_SETATTR         0x02                        /* set attrs */
 #define INT_UPDPARENT       0x04                        /* insert/delete */
 #define INT_OPEN            0x08                        /* open */
-#define INT_CREAT           (INT_UPDPARENT|0x10)        /* insert */
-#define INT_READLINK        0x12                        /* readlink */
+#define INT_CREAT           (0x10|INT_UPDPARENT)        /* creat obj */
+#define INT_READLINK        0x20                        /* readlink */
 
 #define INTENT_INIT(intnt, mask, arg1, arg2) \
     do { \
