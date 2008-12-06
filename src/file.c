@@ -341,11 +341,7 @@ _sysio_fd_close_all()
 	     fd++, filp++) {
 		if (!*filp)
 			continue;
-		FIL_LOCK(*filp);
-		P_RELE((*filp)->f_pno);
-		FIL_RELE(*filp);
-		FIL_UNLOCK(*filp);
-		*filp = NULL;
+		(void )_sysio_fd_close(fd);
 	}
 
 	/*
