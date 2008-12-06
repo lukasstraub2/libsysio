@@ -573,6 +573,7 @@ do_mnt(char *args)
 	char	*ty, *name;
 	unsigned long flags;
 	struct pnode *dir;
+	int	err;
   
 	len = strlen(args);
 	if (_sysio_get_args(args, v) - args != (ssize_t )len ||
@@ -606,13 +607,14 @@ do_mnt(char *args)
 	if (!(dir = _sysio_cwd) && !(dir = _sysio_root))
 		return -ENOENT;
 	P_GET(dir);
-	return _sysio_mount(dir,
-			    ty,
-			    v[1].ovi_value,
-			    name,
-			    flags,
-			    v[3].ovi_value);
+	err = _sysio_mount(dir,
+			   ty,
+			   v[1].ovi_value,
+			   name,
+			   flags,
+			   v[3].ovi_value);
 	P_PUT(dir);
+	return err;
 }
 
 
