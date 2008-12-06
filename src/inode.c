@@ -169,7 +169,7 @@ i_reclaim()
 		ino = next;
 		next = ino->i_nodes.tqe_next;
 		INO_CST_UPDCNT(iexamined);
-		if (ino->i_ref || ino->i_immune)
+		if (ino->i_ref || (ino->i_immune && !ino->i_zombie))
 			continue;
 		INO_CST_UPDCNT(idismissed);
 		_sysio_i_gone(ino);
@@ -1321,6 +1321,7 @@ _sysio_p_unlink(struct pnode *pno)
 	/*
 	 * Clean the namespace graphs to reflect the unlink.
 	 */
+	_sysio_i_undead(pno->p_base->pb_ino);
 	_sysio_pb_disconnect(pno->p_base);
 	return 0;
 }
@@ -1367,6 +1368,7 @@ _sysio_p_rmdir(struct pnode *pno)
 	/*
 	 * Clean the namespace graphs to reflect the unlink.
 	 */
+	_sysio_i_undead(pno->p_base->pb_ino);
 	_sysio_pb_disconnect(pno->p_base);
 	return 0;
 }
