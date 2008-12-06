@@ -127,9 +127,10 @@ _sysio_do_mount(struct filesys *fs,
 	 * Directories only, please.
 	 */
 	if ((tocover &&
-	     (tocover->p_base->pb_ino &&
+	     !(tocover->p_base->pb_ino &&
 	       S_ISDIR(tocover->p_base->pb_ino->i_stbuf.st_mode))) ||
-	    !rootpb->pb_ino || !S_ISDIR(rootpb->pb_ino->i_stbuf.st_mode))
+	    !(rootpb->pb_ino &&
+	      S_ISDIR(rootpb->pb_ino->i_stbuf.st_mode)))
 		return -ENOTDIR;
 
 	/*
@@ -397,8 +398,7 @@ _sysio_mount(struct pnode *cwd,
 				    tocover,
 				    &mnt);
 	}
-	if (err)
-		P_PUT(tocover);
+	P_PUT(tocover);
 	return err;
 }
 
@@ -745,6 +745,7 @@ _sysio_automount(struct pnode *mntpno)
 	err = parse_automount_spec(buf, &fstype, &source, &opts);
 	if (err)
 		goto out;
+	flags = 0;
 	if (opts)
 		opts = parse_opts(opts, &flags);
 

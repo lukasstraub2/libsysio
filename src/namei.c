@@ -311,7 +311,7 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 			P_REF(nd->nd_pno);
 			P_PUT(nd->nd_pno);
 			ND_INIT(&nameidata,
-				(nd->nd_flags | ND_NEGOK),
+				nd->nd_flags,
 				lpath,
 				nd->nd_root,
 				!next.len ? nd->nd_intent : NULL);
@@ -355,9 +355,9 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 					   NULL,
 					   NULL,
 					   1);
-				assert(!err || (err && !pno));
 			}
 			if (!err && (err = _sysio_automount(pno)) == 0) {
+				struct pnode *covered;
 				/*
 				 * All went well. Need to switch
 				 * parent pno and ino to the
@@ -371,8 +371,10 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 				 * The alternative could get us into an
 				 * infinite loop.
 				 */
-				nd->nd_pno = nd->nd_pno->p_cover;
+				covered = nd->nd_pno;
+				nd->nd_pno = covered->p_cover;
 				P_GET(nd->nd_pno);
+				P_PUT(covered);
 				ino = nd->nd_pno->p_base->pb_ino;
 				assert(ino);
 
