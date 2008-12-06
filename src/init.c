@@ -748,11 +748,11 @@ do_open(char *args)
 			err = -ENOMEM;
 			break;
 		}
+		pno = NULL;
 		err = _sysio_fd_set(fil, fd, 1);
 		if (err < 0)
 			break;
-		P_RELE(pno);
-		return 0;
+		err = 0;
 	} while (0);
 	if (fil)
 		FIL_PUT(fil);
