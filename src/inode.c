@@ -67,10 +67,14 @@
 #ifndef NAMES_TABLE_LEN
 #define NAMES_TABLE_LEN		251
 #endif
+
 /*
  * Desired high-water mark.
  */
-#define P_RECLAIM_MIN		16
+#define P_RECLAIM_MIN		511
+#if P_RECLAIM_MIN > (NAMES_TABLE_LEN / 4)
+#define P_RECLAIM_MIN		(NAMES_TABLE_LEN / 4)
+#endif
 
 /*
  * Active i-nodes in the system and the number of same.
@@ -101,9 +105,11 @@ struct pnode *_sysio_root = NULL;
 static struct {
 	unsigned long long cst_iprobes;
 	unsigned long long cst_ihits;
+#if 0
 	unsigned long long cst_ireclaims;
 	unsigned long long cst_iexamined;
 	unsigned long long cst_idismissed;
+#endif
 	unsigned long long cst_pbprobes;
 	unsigned long long cst_pbhits;
 	unsigned long long cst_preclaims;
@@ -116,9 +122,11 @@ ino_cstats_init()
 {
 
 	cstats.cst_iprobes = cstats.cst_ihits = 0;
+#if 0
 	cstats.cst_ireclaims =
 	    cstats.cst_iexamined =
 	    cstats.cst_idismissed = 0;
+#endif
 	cstats.cst_pbprobes = cstats.cst_pbhits = 0;
 	cstats.cst_preclaims =
 	    cstats.cst_pexamined =
@@ -153,6 +161,7 @@ _sysio_i_init()
 	return 0;
 }
 
+#if 0
 /*
  * Garbage-collect idle i-nodes.
  */
@@ -177,6 +186,7 @@ i_reclaim()
 			break;
 	}
 }
+#endif
 
 /*
  * Compare two file identifiers, returning -1 if length of first is
@@ -263,6 +273,7 @@ _sysio_i_new(struct filesys *fs,
 	struct inode *ino;
 	struct inode_ops operations;
 
+#if 0
 	if (n_inodes > n_names) {
 		/*
 		 * This has become pretty badly skewed relative to
@@ -271,6 +282,7 @@ _sysio_i_new(struct filesys *fs,
 		 */
 		i_reclaim();
 	}
+#endif
 
 	ino = malloc(sizeof(struct inode));
 	if (!ino)
@@ -639,10 +651,12 @@ _sysio_i_shutdown()
 	_sysio_cprintf("inode: probe %llu, hit %llu\n",
 		       cstats.cst_iprobes,
 		       cstats.cst_ihits);
+#if 0
 	_sysio_cprintf("inode: reclaims %llu, examined %llu dismissed %llu\n",
 		       cstats.cst_ireclaims,
 		       cstats.cst_iexamined,
 		       cstats.cst_idismissed);
+#endif
 	_sysio_cprintf("pbnode: probe %llu, hit %llu\n",
 		       cstats.cst_pbprobes,
 		       cstats.cst_pbhits);
