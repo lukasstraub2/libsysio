@@ -190,8 +190,6 @@ struct inode {
 #define _I_REF_NO_LOCK(_ino) \
     do { \
 	_I_CHECK_LOCK((_ino), 1); \
-        TAILQ_REMOVE(&_sysio_inodes, (_ino), i_nodes); \
-        TAILQ_INSERT_TAIL(&_sysio_inodes, (_ino), i_nodes); \
         (_ino)->i_ref++; \
         assert((_ino)->i_ref); \
     } while (0)
