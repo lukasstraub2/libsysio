@@ -276,8 +276,8 @@ struct pnode_base {
     LIST_HEAD(, pnode_base) pb_children;                /* children if a dir */
     LIST_ENTRY(pnode_base) pb_sibs;                     /* links to siblings */
     LIST_HEAD(, pnode) pb_aliases;                      /* aliases */
-#ifdef P_RECLAIM_DEBUG
-    TAILQ_ENTRY(pnode_base) pb_links;                   /* all pbnodes links */
+#ifdef PB_DEBUG
+    TAILQ_ENTRY(pnode_base) pb_links;                   /* leaf pbnodes links */
 #endif
 };
 
