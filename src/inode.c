@@ -304,6 +304,9 @@ _sysio_i_gone(struct inode *ino)
 
 	if (ino->i_ref)
 		abort();
+#ifdef I_ASSOCIATIIONS
+	assert(!I_ISASSOC(ino));
+#endif
 	if (!ino->i_zombie) 
 		icache_delete(ino);
 	TAILQ_REMOVE(&_sysio_inodes, ino, i_nodes);
@@ -508,7 +511,8 @@ _sysio_pb_new(struct qstr *name, struct pnode_base *parent, struct inode *ino)
 
 	if (!name)
 		name = &noname;
-	PB_INIT(pb, name, parent, ino);
+	PB_INIT(pb, name, parent);
+	PB_SET_ASSOC(pb, ino);
 	if (ino)
 		I_REF(ino);
 	PB_LOCK(pb);
@@ -587,14 +591,14 @@ _sysio_pb_gone(struct pnode_base *pb)
 	ino = pb->pb_ino;
 	if (ino)
 		I_LOCK(ino);
-	pb->pb_ino = NULL;
+	PB_SET_ASSOC(pb, NULL);
 	PB_UNLOCK(pb);
 	mutex_destroy(&pb->pb_mutex);
 	free(pb);
 
 	if (ino) {
 		I_RELE(ino);
-		if (!(ino->i_ref || ino->i_immune))
+		if (!(ino->i_ref || ino->i_immune || I_ISASSOC(ino)))
 			_sysio_i_gone(ino);
 		else
 			I_UNLOCK(ino);
@@ -893,12 +897,17 @@ _sysio_p_validate(struct pnode *pno, struct intent *intnt, const char *path)
 			/*
 			 * Make valid.
 			 */
-			pno->p_base->pb_ino = ino;
+			PB_SET_ASSOC(pno->p_base, ino);
 			I_REF(pno->p_base->pb_ino);
 		} else if (pno->p_base->pb_ino != ino) {
 			/*
 			 * Path resolves to a different inode, now. The
 			 * currently attached inode, then, is stale.
+			 *
+			 * Don't want to disconnect it. If caller
+			 * is handles based, we want to keep returning
+			 * stale. Other users should know better than to
+			 * keep retrying; It'll never become valid.
 			 */
 			err = -ESTALE;
 			I_PUT(ino);
@@ -1280,7 +1289,7 @@ _sysio_p_link(struct pnode *old, struct pnode *new)
 	err = PNOP_LINK(old, new);
 	if (err)
 		return err;
-	new->p_base->pb_ino = old->p_base->pb_ino;
+	PB_SET_ASSOC(new->p_base, old->p_base->pb_ino);
 	I_REF(new->p_base->pb_ino);
 	return 0;
 }
