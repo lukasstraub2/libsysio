@@ -401,6 +401,10 @@ p_reclaim(unsigned limit)
 		else
 			PB_UNLOCK(pb);
 	} while ((!limit || limit-- > 1) && next);
+
+#ifdef PB_DEBUG
+	p_reclaim_debug();
+#endif
 }
 
 static int
