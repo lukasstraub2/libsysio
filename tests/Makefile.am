@@ -5,9 +5,9 @@ STATVFS_PROG=
 endif
 
 noinst_PROGRAMS = test_copy test_stats test_path test_list \
-	test_getcwd test_link test_unlink test_symlink test_rename \
-	test_regions test_stddir test_fcntl_lock test_mknod test_mkdir \
-	test_chown $(STATVFS_PROG)
+	test_getcwd test_link test_unlink test_symlink test_stddir \
+	test_rename test_regions test_stddir test_fcntl_lock test_mknod \
+	test_mkdir test_chown $(STATVFS_PROG)
 
 CLEANFILES=drv_data.c
 
@@ -70,6 +70,10 @@ test_unlink_DEPENDENCIES=$(LIBS)
 test_symlink_SOURCES=test_symlink.c $(CMNSRC)
 test_symlink_CFLAGS=$(CFL)
 test_symlink_DEPENDENCIES=$(LIBS)
+
+test_stddir_SOURCES=test_stddir.c $(CMNSRC)
+test_stddir_CFLAGS=$(CFL)
+test_stddir_DEPENDENCIES=$(LIBS)
 
 test_rename_SOURCES=test_rename.c $(CMNSRC)
 test_rename_CFLAGS=$(CFL)

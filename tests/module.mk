@@ -12,6 +12,7 @@ TESTS_EXTRA = \
 	tests/test_mkdir.c \
 	tests/test_mknod.c \
 	tests/test_path.c \
+	tests/test_stddir.c \
 	tests/test_regions.c \
 	tests/test_rename.c \
 	tests/test_stats.c \
