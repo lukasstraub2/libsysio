@@ -123,9 +123,7 @@ do {                                            \
 #if defined(SYS_close)
 #define SYSIO_SYS_close		SYS_close
 #endif
-#if defined(_LARGEFILE64_SOURCE) && defined(SYS_lseek64)
-#define SYSIO_SYS_lseek		SYS_lseek64
-#elif defined(SYS_lseek)
+#if defined(SYS_lseek)
 #define SYSIO_SYS_lseek		SYS_lseek
 #endif
 #if defined(SYS__llseek)
