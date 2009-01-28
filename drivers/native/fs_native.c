@@ -904,13 +904,15 @@ native_pos(int fd, _SYSIO_OFF_T *offset, int whence)
 			return -errno;
 	}
 #else
-	off =
-	    syscall(SYSIO_SYS_lseek,
-		    fd,
-		    off,
-		    whence);
-	if (off == -1)
-		return -errno;
+	{
+		off =
+		    syscall(SYS_lseek,
+			    fd,
+			    off,
+			    whence);
+		if (off < 0)
+			return -errno;
+	}
 #endif
 	*offset = off;
 
@@ -969,6 +971,7 @@ native_ifilldirentries(struct native_inode *nino,
 	 * Stream-oriented access requires that we discover where we are
 	 * after the call.
 	 */
+	nino->ni_fpos = 0;
 	if ((err = native_pos(nino->ni_fd, &nino->ni_fpos, SEEK_CUR)) != 0) {
 		/*
 		 * Leave the position at the old I suppose.
@@ -1133,6 +1136,7 @@ native_inop_open(struct pnode *pno, int flags, mode_t mode)
 {
 	struct native_inode *nino;
 	char	*path;
+	struct inode *ino;
 	int	fd;
 
 	path = _sysio_pb_path(pno->p_base, '/');
@@ -1154,8 +1158,9 @@ native_inop_open(struct pnode *pno, int flags, mode_t mode)
 #ifdef O_LARGEFILE
 	flags |= O_LARGEFILE;
 #endif
+	ino = pno->p_base->pb_ino;
 	fd = syscall(SYSIO_SYS_open, path, flags, mode);
-	if (!pno->p_base->pb_ino && fd >= 0) {
+	if (!ino && fd >= 0) {
 		struct filesys *fs;
 		int	err;
 
@@ -1167,14 +1172,15 @@ native_inop_open(struct pnode *pno, int flags, mode_t mode)
 		    native_ibind(fs,
 				 path,
 				 _SYSIO_LOCAL_TIME() + FS2NFS(fs)->nfs_atimo,
-				 &pno->p_base->pb_ino);
+				 &ino);
 		if (err) {
 			(void )syscall(SYSIO_SYS_close, fd);
 			if (err == -EEXIST)
 				abort();
 			fd = err;
 		}
-	}
+	} else
+		I_GET(ino);
 	free(path);
 	if (fd < 0)
 		return -errno;
@@ -1182,33 +1188,37 @@ native_inop_open(struct pnode *pno, int flags, mode_t mode)
 	/*
 	 * Remember this new open.
 	 */
-	nino = I2NI(pno->p_base->pb_ino);
+	nino = I2NI(ino);
 	nino->ni_nopens++;
 	assert(nino->ni_nopens);
-
-	if (nino->ni_fd >= 0) {
-		if ((nino->ni_oflags & O_RDWR) ||
-		    (flags & (O_RDONLY|O_WRONLY|O_RDWR)) == O_RDONLY) {
-			/*
-			 * Keep existing.
-			 */
-			(void )syscall(SYSIO_SYS_close, fd);
-			return 0;
+	do {
+		if (nino->ni_fd >= 0) {
+			if ((nino->ni_oflags & O_RDWR) ||
+			    (flags & (O_RDONLY|O_WRONLY|O_RDWR)) == O_RDONLY) {
+				/*
+				 * Keep existing.
+				 */
+				(void )syscall(SYSIO_SYS_close, fd);
+				break;
+			}
+			(void )syscall(SYSIO_SYS_close, nino->ni_fd);
 		}
-		(void )syscall(SYSIO_SYS_close, nino->ni_fd);
-	}
-	/*
-	 * Invariant; First open. Must init.
-	 */
-	nino->ni_resetfpos = 0;
-	nino->ni_fpos = 0;
-	nino->ni_fd = fd;
-	/*
-	 * Need to know whether we can seek on this
-	 * descriptor.
-	 */
-	nino->ni_seekok =
-	    native_pos(nino->ni_fd, &nino->ni_fpos, SEEK_CUR) != 0 ? 0 : 1;
+		/*
+		 * Invariant; First open. Must init.
+		 */
+		nino->ni_resetfpos = 0;
+		nino->ni_fpos = 0;
+		nino->ni_fd = fd;
+		/*
+		 * Need to know whether we can seek on this
+		 * descriptor.
+		 */
+		nino->ni_seekok =
+		    native_pos(nino->ni_fd, &nino->ni_fpos, SEEK_CUR) != 0
+		      ? 0
+		      : 1;
+	} while (0);
+	I_PUT(ino);
 
 	return 0;
 }
