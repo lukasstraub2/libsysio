@@ -54,6 +54,87 @@
 #include "mount.h"
 #include "inode.h"
 
+/*
+ * Perform rename operation on some pnode.
+ */
+int
+_sysio_p_rename(struct pnode *old, struct pnode *new)
+{
+	struct pnode_base *nxtpb, *pb;
+	int	err;
+
+	/*
+	 * Check for rename to self.
+	 */
+	if (old == new)
+		return 0;
+
+	/*
+	 * No xdev renames please.
+	 */
+	if (old->p_mount->mnt_fs != new->p_mount->mnt_fs)
+		return -EXDEV;
+
+	/*
+	 * Must not be a read-only mount.
+	 *
+	 * NB: Invariant old->p_mount->mnt_fs == new->p_mount->mnt_fs.
+	 */
+	if (IS_RDONLY(new))
+		return -EROFS;
+
+	/*
+	 * Don't allow mount points to move.
+	 */
+	if (old->p_mount->mnt_root == old ||
+	    old->p_cover ||
+	    new->p_mount->mnt_root == new)
+		return -EBUSY;
+
+	/*
+	 * Make sure the old pnode can't be found in the ancestor chain
+	 * for the new. If it can, they are trying to move into a subdirectory
+	 * of the old.
+	 */
+	nxtpb = new->p_base;
+	do {
+		pb = nxtpb;
+		nxtpb = pb->pb_key.pbk_parent;
+		if (pb == old->p_base)
+			return -EINVAL;
+	} while (nxtpb);
+
+	if (new->p_base->pb_ino) {
+		/*
+		 * Existing entry. We're replacing the new. Make sure that's
+		 * ok.
+		 */
+		if (S_ISDIR(new->p_base->pb_ino->i_stbuf.st_mode)) {
+			if (!S_ISDIR(old->p_base->pb_ino->i_stbuf.st_mode))
+				return -EISDIR;
+		} else if (S_ISDIR(old->p_base->pb_ino->i_stbuf.st_mode))
+			return -ENOTDIR;
+	}
+
+	/*
+	 * Give the op a try.
+	 */
+	err = PNOP_RENAME(old, new);
+	if (err)
+		return err;
+	/*
+	 * Disconnect the old.
+	 */
+	_sysio_pb_disconnect(old->p_base);
+	/*
+	 * Disconnect the new if positive. We want new lookups
+	 * to find the just renamed entity.
+	 */
+	if (new->p_base->pb_ino)
+		_sysio_pb_disconnect(new->p_base);
+	return 0;
+}
+
 int
 SYSIO_INTERFACE_NAME(rename)(const char *oldpath, const char *newpath)
 {

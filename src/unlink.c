@@ -54,6 +54,34 @@
 #include "mount.h"
 #include "sysio-symbols.h"
 
+/*
+ * Perform unlink operation on some pnode.
+ */
+int
+_sysio_p_unlink(struct pnode *pno)
+{
+	int	err;
+
+	if (IS_RDONLY(pno))
+		return -EROFS;
+	if (!pno->p_base->pb_ino)
+		return -ENOENT;					/* huh? */
+	if (S_ISDIR(pno->p_base->pb_ino->i_stbuf.st_mode))
+		return -EISDIR;
+	/*
+	 * Call the FS implementation.
+	 */
+	err = PNOP_UNLINK(pno);
+	if (err)
+		return err;
+	/*
+	 * Clean the namespace graphs to reflect the unlink.
+	 */
+	_sysio_i_undead(pno->p_base->pb_ino);
+	_sysio_pb_disconnect(pno->p_base);
+	return 0;
+}
+
 int
 SYSIO_INTERFACE_NAME(unlink)(const char *path)
 {

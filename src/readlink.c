@@ -52,6 +52,20 @@
 #include "inode.h"
 #include "sysio-symbols.h"
 
+/*
+ * Read symbolic link content from passed path-node.
+ */
+ssize_t
+_sysio_p_readlink(struct pnode *pno, char *buf, size_t bufsiz)
+{
+
+	if (!pno->p_base->pb_ino)
+		return -ESTALE;
+	if (!S_ISLNK(pno->p_base->pb_ino->i_stbuf.st_mode))
+		return -EINVAL;
+	return (ssize_t )PNOP_READLINK(pno, buf, bufsiz);
+}
+
 #ifdef HAVE_POSIX_1003_READLINK
 ssize_t
 #else
@@ -61,30 +75,32 @@ SYSIO_INTERFACE_NAME(readlink)(const char *path, char *buf, size_t bufsiz)
 {
 	struct intent intent;
 	int	err;
+	ssize_t	cc;
 	struct pnode *pno;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER(readlink, "%s%zd", path, bufsiz);
-	INTENT_INIT(&intent, INT_GETATTR, NULL, NULL);
+	INTENT_INIT(&intent, 0, NULL, NULL);
 	err = _sysio_namei(_sysio_cwd, path, ND_NOFOLLOW, &intent, &pno);
-	if (err)
+	if (err) {
+		cc = err;
 		goto out;
-	if (!S_ISLNK(pno->p_base->pb_ino->i_stbuf.st_mode)) {
-		err = -EINVAL;
-		goto error;
 	}
-	err = PNOP_READLINK(pno, buf, bufsiz);
-error:
+	cc = _sysio_p_readlink(pno, buf, bufsiz);
 	P_PUT(pno);
 out:
 #ifdef HAVE_POSIX_1003_READLINK
+#define _ty	ssize_t
 #define _rtnfmt	"%zd"
 #else
+#define _ty	int
 #define _rtnfmt	"%d"
 #endif
-	SYSIO_INTERFACE_RETURN(err < 0 ? -1 : err, err >= 0 ? 0 : err,
-			       readlink, _rtnfmt "%*s", err, buf);
+	SYSIO_INTERFACE_RETURN((_ty )(cc < 0 ? -1 : cc),
+			       cc >= 0 ? 0 : (int )cc,
+			       readlink, _rtnfmt "%*s", cc, buf);
 #undef _rtnfmt
+#undef _ty
 }
 
 #ifdef REDSTORM

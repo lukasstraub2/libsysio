@@ -50,7 +50,23 @@
 
 #include "sysio.h"
 #include "inode.h"
+#include "mount.h"
+
 #include "sysio-symbols.h"
+
+/*
+ * Perform symlink operation; oldpath to new.
+ */
+int
+_sysio_p_symlink(const char *oldpath, struct pnode *new)
+{
+
+	if (new->p_base->pb_ino)
+		return -EEXIST;
+	if (IS_RDONLY(new->p_parent))
+		return -EROFS;
+	return PNOP_SYMLINK(new, oldpath);
+}
 
 int
 SYSIO_INTERFACE_NAME(symlink)(const char *oldpath, const char *newpath)

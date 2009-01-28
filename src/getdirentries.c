@@ -63,25 +63,40 @@
 #define __restrict
 #endif
 
+ssize_t
+_sysio_p_filldirentries(struct pnode *pno,
+			char *buf,
+			size_t nbytes,
+			_SYSIO_OFF_T *__restrict basep)
+{
+	_SYSIO_OFF_T pos;
+	ssize_t	cc;
+
+	if (!pno->p_base->pb_ino)
+		return -EBADF;
+	if (!S_ISDIR(pno->p_base->pb_ino->i_stbuf.st_mode))
+		return -ENOTDIR;
+
+	pos = *basep;
+	cc =
+	    PNOP_FILLDIRENTRIES(pno, &pos, buf, nbytes);
+	if (cc >= 0)
+		*basep = pos;
+	return cc;
+}
+
 static ssize_t
 filldirents(struct file *fil,
 	    char *buf, size_t nbytes,
 	    _SYSIO_OFF_T *__restrict basep)
 {
-	_SYSIO_OFF_T opos;
 	ssize_t	cc;
 
-	if (!(fil && fil->f_pno->p_base->pb_ino))
+	if (!fil)
 		return -EBADF;
-	if (!S_ISDIR(fil->f_pno->p_base->pb_ino->i_stbuf.st_mode))
-		return -ENOTDIR;
-
-	opos = fil->f_pos;
-	cc =
-	    PNOP_FILLDIRENTRIES(fil->f_pno, &fil->f_pos, buf, nbytes);
-	if (cc < 0)
-		return cc;
-	*basep = opos;
+	cc = _sysio_p_filldirentries(fil->f_pno, buf, nbytes, basep);
+	if (cc >= 0)
+		fil->f_pos = *basep;
 	return cc;
 }
 
@@ -175,7 +190,10 @@ SYSIO_INTERFACE_NAME(getdirentries)(int fd,
 
 	cc = -EBADF;					/* assume failure */
 	fil = _sysio_fd_find(fd);
-	if (FIL_FILEOK(fil)) {
+	if (*basep < 0)
+		cc = 0;
+	else if (FIL_FILEOK(fil)) {
+		b = *basep;
 		cc = filldirents(fil, buf, nbytes, &b);
 		FIL_PUT(fil);
 	}

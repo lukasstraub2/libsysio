@@ -201,10 +201,66 @@ _sysio_p_awrite(struct pnode *pno,
 }
 
 /*
+ * Post asynch IO operation using path-node.
+ */
+int
+_sysio_p_iiox(int (*f)(struct ioctx *),
+	      struct pnode *pno,
+	      _SYSIO_OFF_T limit,
+	      const struct iovec *iov, size_t iov_count,
+	      void (*release_iov)(struct ioctx *, void *),
+	      const struct intnl_xtvec *xtv, size_t xtv_count,
+	      void (*release_xtv)(struct ioctx *, void *),
+	      void (*completio)(struct ioctx *, void *),
+	      void *data,
+	      struct ioctx **ioctxp)
+{
+	int	err;
+	ssize_t	cc;
+
+	err = 0;
+	do {
+		if (f == NULL) {
+			err = -ENOTSUP;
+			break;
+		}
+
+		/*
+		 * Is it live?
+		 */
+		if (!pno->p_base->pb_ino) {
+			err = -EBADF;
+			break;
+		}
+
+		/*
+		 * Valid maps?
+		 */
+		cc =
+		    _sysio_validx(xtv, xtv_count, iov, iov_count, limit);
+		if (cc < 0) {
+			err = cc;
+			break;
+		}
+		/*
+		 * Post the operation.
+		 */
+		err =
+		    _sysio_post_io(f,
+				   pno,
+				   iov, iov_count, release_iov,
+				   xtv, xtv_count, release_xtv,
+				   completio, data,
+				   ioctxp);
+	} while (0);
+	return err;
+}
+
+/*
  * Post asynch IO operation using file handle.
  */
 static int
-_sysio_iiox(int writing,
+_sysio_iiox(direction writing,
 	    struct file *fil,
 	    const struct iovec *iov, size_t iov_count,
 	    void (*release_iov)(struct ioctx *, void *),
@@ -214,62 +270,28 @@ _sysio_iiox(int writing,
 	    struct ioctx **ioctxp)
 {
 	int	err;
-	ssize_t	cc;
-	int	(*f)(struct ioctx *);
 
-	err = 0;
-	do {
-		/*
-		 * Opened for proper access?
-		 */
-		if (!FIL_CHKRW(fil, writing ? 'w' : 'r')) {
-			err = -EBADF;
-			break;
-		}
-
-		/*
-		 * Is it live?
-		 */
-		if (!fil->f_pno->p_base->pb_ino) {
-			err = -EBADF;
-			break;
-		}
-
-		/*
-		 * Valid maps?
-		 */
-		cc =
-		    _sysio_validx(xtv, xtv_count, iov, iov_count,
+	/*
+	 * Opened for proper access?
+	 */
+	if (!FIL_CHKRW(fil, writing ? 'w' : 'r'))
+		return -EBADF;
+	err =
+	    _sysio_p_iiox((writing
+			     ? PNOP_FUNC(fil->f_pno, write)
+			     : PNOP_FUNC(fil->f_pno, read)),
+			  fil->f_pno,
+			  (
 #if defined(_LARGEFILE64_SOURCE) && defined(O_LARGEFILE)
-				  (fil->f_flags & O_LARGEFILE)
-				    ? LONG_MAX
-				    :
+			   (fil->f_flags & O_LARGEFILE)
+			     ? LONG_MAX
+			     :
 #endif
-				  _SYSIO_OFF_T_MAX);
-		if (cc < 0) {
-			err = cc;
-			break;
-		}
-		f =
-		    writing
-		      ? PNOP_FUNC(fil->f_pno, write)
-		      : PNOP_FUNC(fil->f_pno, read);
-		if (f == NULL) {
-			err = -ENOTSUP;
-			break;
-		}
-
-		/*
-		 * Post the operation.
-		 */
-		err =
-		    _sysio_post_io(f,
-				   fil->f_pno,
-				   iov, iov_count, release_iov,
-				   xtv, xtv_count, release_xtv,
-				   completio, fil,
-				   ioctxp);
-	} while (0);
+			       _SYSIO_OFF_T_MAX),
+			  iov, iov_count, release_iov,
+			  xtv, xtv_count, release_xtv,
+			  completio, fil,
+			  ioctxp);
 	return err;
 }
 
@@ -315,10 +337,6 @@ _do_ireadx(int fd,
 		fil = _sysio_fd_find(fd);
 		if (fil == NULL) {
 			err = -EBADF;
-			break;
-		}
-		if (fil->f_pno->p_base->pb_ino == NULL) {
-			err = -ESTALE;
 			break;
 		}
 		err =
@@ -373,10 +391,6 @@ _do_iwritex(int fd,
 		fil = _sysio_fd_find(fd);
 		if (fil == NULL) {
 			err = -EBADF;
-			break;
-		}
-		if (fil->f_pno->p_base->pb_ino == NULL) {
-			err = -ESTALE;
 			break;
 		}
 		err =
@@ -916,10 +930,6 @@ _do_iiov(direction dir,
 		}
 		xtv->xtv_off = fil->f_pos;
 		xtv->xtv_len = cc;
-		if (fil->f_pno->p_base->pb_ino == NULL) {
-			err = -ESTALE;
-			break;
-		}
 		err =
 		    _sysio_iiox(dir,
 				fil,

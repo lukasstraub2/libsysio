@@ -54,6 +54,39 @@
 #include "mount.h"
 #include "sysio-symbols.h"
 
+/*
+ * Perform remove directory operation on some pnode.
+ */
+int
+_sysio_p_rmdir(struct pnode *pno)
+{
+	int	err;
+
+	if (IS_RDONLY(pno))
+		return -EROFS;
+	if (!pno->p_base->pb_ino)
+		return -ENOENT;					/* huh? */
+	if (!S_ISDIR(pno->p_base->pb_ino->i_stbuf.st_mode))
+		return -ENOTDIR;
+	/*
+	 * Don't allow unlink of a root or a mount point.
+	 */
+	if (pno->p_cover || pno->p_mount->mnt_root == pno)
+		return -EBUSY;
+	/*
+	 * Call the FS implementation.
+	 */
+	err = PNOP_RMDIR(pno);
+	if (err)
+		return err;
+	/*
+	 * Clean the namespace graphs to reflect the unlink.
+	 */
+	_sysio_i_undead(pno->p_base->pb_ino);
+	_sysio_pb_disconnect(pno->p_base);
+	return 0;
+}
+
 int
 SYSIO_INTERFACE_NAME(rmdir)(const char *path)
 {
