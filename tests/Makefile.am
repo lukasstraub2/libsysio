@@ -5,7 +5,7 @@ STATVFS_PROG=
 endif
 
 noinst_PROGRAMS = test_copy test_stats test_path test_list \
-	test_getcwd test_link test_unlink test_symlink test_stddir \
+	test_getcwd test_link test_unlink test_symlink \
 	test_rename test_regions test_stddir test_fcntl_lock test_mknod \
 	test_mkdir test_chown $(STATVFS_PROG)
 
