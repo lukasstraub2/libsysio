@@ -71,10 +71,6 @@ test_symlink_SOURCES=test_symlink.c $(CMNSRC)
 test_symlink_CFLAGS=$(CFL)
 test_symlink_DEPENDENCIES=$(LIBS)
 
-test_stddir_SOURCES=test_stddir.c $(CMNSRC)
-test_stddir_CFLAGS=$(CFL)
-test_stddir_DEPENDENCIES=$(LIBS)
-
 test_rename_SOURCES=test_rename.c $(CMNSRC)
 test_rename_CFLAGS=$(CFL)
 test_rename_DEPENDENCIES=$(LIBS)
