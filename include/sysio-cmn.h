@@ -222,6 +222,27 @@ typedef enum {
 	SYSIO_TTAG(ftruncate),
 	SYSIO_TTAG(unlink),
 	SYSIO_TTAG(utime),
+#ifdef FILE_HANDLE_INTERFACE
+	SYSIO_TTAG(fhi_export),
+	SYSIO_TTAG(fhi_unexport),
+	SYSIO_TTAG(fhi_root_of),
+	SYSIO_TTAG(fhi_iowait),
+	SYSIO_TTAG(fhi_getattr),
+	SYSIO_TTAG(fhi_setattr),
+	SYSIO_TTAG(fhi_lookup),
+	SYSIO_TTAG(fhi_readlink),
+	SYSIO_TTAG(fhi_read64x),
+	SYSIO_TTAG(fhi_write64x),
+	SYSIO_TTAG(fhi_create),
+	SYSIO_TTAG(fhi_unlink),
+	SYSIO_TTAG(fhi_rename),
+	SYSIO_TTAG(fhi_link),
+	SYSIO_TTAG(fhi_symlink),
+	SYSIO_TTAG(fhi_mkdir),
+	SYSIO_TTAG(fhi_rmdir),
+	SYSIO_TTAG(fhi_getdirentries64),
+	SYSIO_TTAG(fhi_statvfs64),
+#endif
 } tracing_tag;
 
 extern void *_sysio_initializer_trace_q;

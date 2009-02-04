@@ -4,10 +4,16 @@ else
 STATVFS_PROG=
 endif
 
+if WITH_FILE_HANDLE_INTERFACE
+FHI_PROG=test_fhipath
+else
+FHI_PROG=
+endif
+
 noinst_PROGRAMS = test_copy test_stats test_path test_list \
 	test_getcwd test_link test_unlink test_symlink \
 	test_rename test_regions test_stddir test_fcntl_lock test_mknod \
-	test_mkdir test_chown $(STATVFS_PROG)
+	test_mkdir test_chown $(STATVFS_PROG) $(FHI_PROG)
 
 CLEANFILES=drv_data.c
 
@@ -102,6 +108,10 @@ test_chown_DEPENDENCIES=$(LIBS)
 test_statvfs_SOURCES=test_statvfs.c $(CMNSRC)
 test_statvfs_CFLAGS=$(CFL)
 test_statvfs_DEPENDENCIES=$(LIBS)
+
+test_fhipath_SOURCES=test_fhipath.c $(CMNSRC)
+test_fhipath_CFLAGS=$(CFL)
+test_fhipath_DEPENDENCIES=$(LIBS)
 
 drv_data.c: $(CONFIG_DEPENDENCIES) $(top_srcdir)/tests/gendrvdata.sh
 	test -z "drv_data.c" && rm -f drv_data.c; \

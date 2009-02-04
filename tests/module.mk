@@ -20,4 +20,5 @@ TESTS_EXTRA = \
 	tests/test_stddir.c \
 	tests/test_symlink.c \
 	tests/test_unlink.c \
+	tests/test_fhipath.c \
 	tests/Makefile.am tests/Makefile.in tests/module.mk

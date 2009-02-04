@@ -13,6 +13,7 @@ include $(top_srcdir)/dev/module.mk
 include $(top_srcdir)/dev/stdfd/module.mk 
 include $(top_srcdir)/drivers/incore/module.mk 
 include $(top_srcdir)/drivers/native/module.mk 
+include $(top_srcdir)/misc/module.mk 
 
 lib_LIBRARIES = ${LIBBUILD_DIR}/libsysio.a
 
@@ -43,6 +44,7 @@ endif
 __LIBBUILD_DIR__libsysio_a_SOURCES = \
 	$(SRCDIR_SRCS) \
 	$(THREAD_MODEL_POSIX_SRCS) \
+	$(MISCDIR_SRCS) \
  	$(OPTIONAL_STDDEV_SRCS) \
 	$(OPTIONAL_STDFD_SRCS) \
 	$(OPTIONAL_INCORE_SRCS) \

@@ -175,6 +175,22 @@ if test x$with_threads = xposix; then
 fi
 AM_CONDITIONAL(WITH_THREAD_MODEL_POSIX, test x$with_threads = xposix)
 
+AC_ARG_WITH(file-handle-interface,
+  AC_HELP_STRING([--with-file-handle-interface],
+		 [enable file handle API support]),
+  [	case "${withval}" in
+	 yes) ;;
+	 no) ;;
+	 *) AC_MSG_ERROR(bad value ${withval} for --with-file-handle-interface) ;;
+	esac],
+  )
+AM_CONDITIONAL(WITH_FILE_HANDLE_INTERFACE,
+	       test x$with_file_handle_interface = xyes)
+if test x$with_file_handle_interface = xyes; then
+	AC_DEFINE(I_ASSOCIATIONS)
+	AC_DEFINE(FILE_HANDLE_INTERFACE)
+fi
+
 # We keep the original values in `$config_*' and never modify them, so we
 # can write them unchanged into config.make.  Everything else uses
 # $machine, $vendor, and $os, and changes them whenever convenient.
