@@ -562,7 +562,7 @@ SYSIO_INTERFACE_NAME(fhi_lookup)(struct file_handle_info *parent_fhi,
 
 	do {
 		INTENT_INIT(&intent, iopmask, NULL, NULL);
-		err = fhi_namei(parent_fhi, path, 0, &intent, &pno);
+		err = fhi_namei(parent_fhi, path, ND_NOFOLLOW, &intent, &pno);
 		if (err)
 			break;
 		len = fhi_load(parent_fhi->fhi_export, pno, result);
