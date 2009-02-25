@@ -280,8 +280,8 @@ usage()
 {
 
 	(void )fprintf(stderr,
-		       "Usage: test_path"
-		       "<export-path> "
+		       "Usage: test_fhipath"
+		       " <export-path> "
 		       " [<path>...]\n");
 
 	exit(1);
