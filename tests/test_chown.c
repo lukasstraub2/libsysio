@@ -53,6 +53,7 @@
 #if defined(SYSIO_LABEL_NAMES)
 #include "sysio.h"
 #endif
+#include "xtio.h"
 #include "test.h"
 
 /*
