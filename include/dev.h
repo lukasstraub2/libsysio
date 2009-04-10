@@ -83,6 +83,11 @@ extern const struct inode_ops _sysio_nodev_ops;
 		     _SYSIO_OFF_T *, \
 		     char *, \
 		     size_t))_sysio_do_illop
+#define _sysio_nodev_filldirentries2 \
+	(int (*)(struct pnode *, \
+		 _SYSIO_OFF_T *, \
+		 filldir_t, \
+		 void *))_sysio_do_illop
 #define _sysio_nodev_inop_mkdir \
 	(int (*)(struct pnode *, \
 		 mode_t))_sysio_do_illop
