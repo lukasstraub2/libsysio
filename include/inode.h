@@ -73,6 +73,16 @@ struct io_arguments;
 struct ioctx;
 
 /*
+ * Fill directory entry routines.
+ */
+typedef int (*filldir_t)(void *,
+			 ino_t,
+			 _SYSIO_OFF_T,
+			 const char *,
+			 size_t,
+			 unsigned char);
+
+/*
  * Operations on i-nodes.
  *
  * Should this be split up into file and name space operations?
@@ -90,6 +100,10 @@ struct inode_ops {
 				   _SYSIO_OFF_T *posp,
 				   char *buf,
 				   size_t nbytes);
+    int (*inop_filldirentries2)(struct pnode *pno,
+				_SYSIO_OFF_T *,
+				filldir_t,
+				void *);
     int (*inop_mkdir)(struct pnode *pno, mode_t mode);
     int (*inop_rmdir)(struct pnode *pno);
     int (*inop_symlink)(struct pnode *pno, const char *data);
@@ -575,6 +589,8 @@ struct pnode {
 		   (_pno), (_mask), (_stbuf))
 #define PNOP_FILLDIRENTRIES(_pno, _posp, _buf, _nbytes) \
 	_PNOP_CALL((_pno), filldirentries, (_pno), (_posp), (_buf), (_nbytes))
+#define PNOP_FILLDIRENTRIES2(_pno, _posp, _fill, _data) \
+	_PNOP_CALL((_pno), filldirentries2, (_pno), (_posp), (_fill), (_data))
 #define PNOP_MKDIR(_pno, _mode) \
 	_PNOP_MKCALL((_pno), mkdir, (_pno), (_mode))
 #define PNOP_RMDIR(_pno) \
