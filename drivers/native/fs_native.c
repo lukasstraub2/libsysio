@@ -202,6 +202,7 @@ static struct inode_ops native_i_ops = {
 	native_inop_getattr,
 	native_inop_setattr,
 	native_filldirentries,
+	NULL,
 	native_inop_mkdir,
 	native_inop_rmdir,
 	native_inop_symlink,
