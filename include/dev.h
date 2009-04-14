@@ -78,12 +78,12 @@ extern const struct inode_ops _sysio_nodev_ops;
 	(int (*)(struct pnode *, \
 		 unsigned , \
 		 struct intnl_stat *))_sysio_do_ebadf
-#define _sysio_nodev_filldirentries \
+#define _sysio_nodev_inop_filldirentries \
 	(ssize_t (*)(struct pnode *, \
 		     _SYSIO_OFF_T *, \
 		     char *, \
 		     size_t))_sysio_do_illop
-#define _sysio_nodev_filldirentries2 \
+#define _sysio_nodev_inop_filldirentries2 \
 	(int (*)(struct pnode *, \
 		 _SYSIO_OFF_T *, \
 		 filldir_t, \
