@@ -224,6 +224,7 @@ static struct inode_ops native_i_ops = {
 #ifdef _HAVE_STATVFS
 	native_inop_statvfs,
 #endif
+	_sysio_p_generic_perms_check,
 	native_inop_gone
 };
 

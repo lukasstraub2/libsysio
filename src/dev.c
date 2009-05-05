@@ -36,7 +36,7 @@
  * Lee Ward
  * Sandia National Laboratories, New Mexico
  * P.O. Box 5800
- * Albuquerque, NM 87185-1110
+ * Albuquerque, NM 87185-1319
  *
  * lee@sandia.gov
  */
@@ -79,6 +79,7 @@ const struct inode_ops _sysio_nodev_ops = {
 #ifdef _HAVE_STATVFS
 	_sysio_nodev_inop_statvfs,
 #endif
+	_sysio_nodev_inop_perms_check,
 	_sysio_nodev_inop_gone
 };
 

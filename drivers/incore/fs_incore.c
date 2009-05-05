@@ -212,6 +212,7 @@ static struct inode_ops _sysio_incore_dir_ops = {
 #ifdef _HAVE_STATVFS
 	_sysio_incore_inop_statvfs,
 #endif
+	_sysio_p_generic_perms_check,
 	_sysio_incore_inop_gone
 };
 
@@ -268,6 +269,7 @@ static struct inode_ops _sysio_incore_file_ops = {
 #ifdef _HAVE_STATVFS
 	_sysio_incore_inop_statvfs,
 #endif
+	_sysio_p_generic_perms_check,
 	_sysio_incore_inop_gone
 };
 
@@ -298,6 +300,7 @@ static struct inode_ops _sysio_incore_dev_ops = {
 #ifdef _HAVE_STATVFS
 	_sysio_incore_inop_statvfs,
 #endif
+	_sysio_p_generic_perms_check,
 	_sysio_incore_inop_gone
 };
 

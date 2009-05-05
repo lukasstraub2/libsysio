@@ -142,6 +142,8 @@ extern const struct inode_ops _sysio_nodev_ops;
 	(int (*)(struct pnode *, \
 		 struct intnl_statvfs *))_sysio_do_illop
 #endif
+#define _sysio_nodev_inop_perms_check \
+	(int (*)(struct pnode *, int amode, int effective))_sysio_do_ebadf
 #define _sysio_nodev_inop_gone \
 	(void (*)(struct inode *))_sysio_do_noop
 
