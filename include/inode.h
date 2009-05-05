@@ -125,7 +125,8 @@ struct inode_ops {
 #ifdef _HAVE_STATVFS
     int (*inop_statvfs)(struct pnode *pno, struct intnl_statvfs *buf);
 #endif
-    void    (*inop_gone)(struct inode *ino);
+    int (*inop_perms_check)(struct pnode *pno, int amode, int effective);
+    void (*inop_gone)(struct inode *ino);
 };
 
 /*
@@ -631,6 +632,8 @@ struct pnode {
 #define PNOP_STATVFS(_pno, _buf) \
 	_PNOP_CALL((_pno), statvfs, (_pno), (_buf))
 #endif
+#define PNOP_PERMS_CHECK(_pno, _amode, _eff) \
+	_PNOP_MKCALL((_pno), perms_check, (_pno), (_amode), (_eff))
 
 /*
  * An intent record allows callers of namei and lookup to pass some information
@@ -876,3 +879,6 @@ extern int _sysio_p_awrite(struct pnode *pno,
 			   struct ioctx **ioctxp);
 extern int _sysio_mkdir(struct pnode *where, mode_t mode);
 extern int _sysio_mknod(struct pnode *where, mode_t mode, dev_t dev);
+extern int _sysio_p_generic_perms_check(struct pnode *pno,
+					int amode,
+					int effective);
