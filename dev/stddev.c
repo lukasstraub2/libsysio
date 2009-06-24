@@ -149,7 +149,8 @@ doread(void *cp, size_t n, _SYSIO_OFF_T off __IS_UNUSED, struct ioctx *ioctx)
 		cc = (ssize_t )n;
 		break;
 	default:
-		abort();
+		cc = -ENODEV;
+		break;
 	}
 	return cc;
 }
@@ -178,7 +179,8 @@ dowrite(void *cp __IS_UNUSED,
 		cc = -ENOSPC;
 		break;
 	default:
-		abort();
+		cc = -ENODEV;
+		break;
 	}
 	return cc;
 }
