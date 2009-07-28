@@ -792,7 +792,7 @@ SYSIO_INTERFACE_NAME(fhi_unlink)(struct file_handle_info_dirop_args *where)
 		err =
 		    fhi_namei(where->fhida_dir,
 			      where->fhida_path,
-			      0,
+			      ND_NOFOLLOW,
 			      &intent,
 			      &pno);
 		if (err)
