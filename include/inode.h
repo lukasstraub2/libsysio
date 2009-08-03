@@ -190,10 +190,13 @@ struct inode {
         _I_INIT_MORE(ino); \
     } while (0)
 
+#define I_ISLOCKED(_ino) \
+	((_ino)->i_lckcnt)
+
 #ifdef LOCK_DEBUG
 #define _I_CHECK_LOCK(_ino, _test) \
-	(assert(((_test) && (_ino)->i_lckcnt) || \
-		!((_test) || (_ino)->i_lckcnt)))
+	(assert(((_test) && I_ISLOCKED(_ino)) || \
+		!((_test) || I_ISLOCKED(_ino))))
 #else
 #define _I_CHECK_LOCK(_ino, _test)
 #endif
@@ -343,10 +346,13 @@ struct pnode_base {
 		LIST_INIT(&(_pb)->pb_aliases); \
 	} while (0)
 
+#define PB_ISLOCKED(_pb) \
+	((_pb)->pb_lckcnt)
+
 #ifdef LOCK_DEBUG
 #define _PB_CHECK_LOCK(_pb, _test) \
-	(assert(((_test) && (_pb)->pb_lckcnt) || \
-		!((_test) || (_pb)->pb_lckcnt)))
+	(assert(((_test) && PB_ISLOCKED(_pb)) || \
+		!((_test) || PB_ISLOCKED(_pb))))
 #else
 #define _PB_CHECK_LOCK(_pb, _test)
 #endif
@@ -482,10 +488,13 @@ struct pnode {
 		(_pno)->p_cover = (_cover); \
 	} while (0)
 
+#define P_ISLOCKED(_pno) \
+	((_pno)->p_lckcnt)
+
 #ifdef LOCK_DEBUG
 #define _P_CHECK_LOCK(_pno, _test) \
-	(assert(((_test) && (_pno)->p_lckcnt) || \
-		!((_test) || (_pno)->p_lckcnt)))
+	(assert(((_test) && P_ISLOCKED(_pno)) || \
+		!((_test) || P_ISLOCKED(_pno))))
 #else
 #define _P_CHECK_LOCK(_pno, _test)
 #endif
