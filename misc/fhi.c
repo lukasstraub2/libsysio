@@ -1031,7 +1031,13 @@ SYSIO_INTERFACE_NAME(fhi_getdirentries64)(struct file_handle_info *fhi,
 			err = -ESTALE;
 			break;
 		}
+
+		cc = _sysio_open(pno, O_RDONLY, 0);
+		if (cc)
+			break;
 		cc = _sysio_p_filldirentries(pno, buf, nbytes, basep);
+		if (PNOP_CLOSE(pno) != 0)
+			abort();
 		P_PUT(pno);
 	} while (0);
 
