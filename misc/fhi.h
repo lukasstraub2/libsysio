@@ -181,11 +181,10 @@ extern int SYSIO_INTERFACE_NAME(fhi_mkdir)(struct file_handle_info_dirop_args
 					   mode_t mode);
 extern int SYSIO_INTERFACE_NAME(fhi_rmdir)(struct file_handle_info_dirop_args
 					    *where);
-extern ssize_t SYSIO_INTERFACE_NAME(fhi_getdirents64)(struct file_handle_info
-						       *fhi,
-						      char *buf,
-						      size_t nbytes,
-						      off64_t
-						       * __restrict basep);
+extern ssize_t SYSIO_INTERFACE_NAME(fhi_getdirentries64)(struct file_handle_info *fhi,
+							 char *buf,
+							 size_t nbytes,
+							 off64_t
+							  * __restrict basep);
 extern int SYSIO_INTERFACE_NAME(fhi_statvfs)(struct file_handle_info *fhi,
 					     struct statvfs64 *buf);
