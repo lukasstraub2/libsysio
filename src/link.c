@@ -82,7 +82,7 @@ _sysio_p_link(struct pnode *old, struct pnode *new)
 	if (err)
 		return err;
 	PB_SET_ASSOC(new->p_base, old->p_base->pb_ino);
-	I_REF(new->p_base->pb_ino);
+	I_GET(new->p_base->pb_ino);
 	return 0;
 }
 
@@ -103,28 +103,21 @@ SYSIO_INTERFACE_NAME(link)(const char *oldpath, const char *newpath)
 		    _sysio_namei(_sysio_cwd, oldpath, 0, &intent, &old);
 		if (err)
 			break;
-		P_REF(old);
-		P_PUT(old);
 		INTENT_INIT(&intent, INT_UPDPARENT, NULL, NULL);
 		err =
 		    _sysio_namei(_sysio_cwd, newpath, ND_NEGOK, &intent, &new);
 		if (err)
 			break;
-		P_REF(new);
-		P_PUT(new);
 		if (new->p_base->pb_ino) {
 			err = -EEXIST;
 			break;
 		}
-		_sysio_p_get2(old, new->p_parent);
 		err = _sysio_p_link(old, new);
-		P_PUT(new->p_parent);
-		P_PUT(old);
 	} while (0);
 	if (new)
-		P_RELE(new);
+		P_PUT(new);
 	if (old)
-		P_RELE(old);
+		P_PUT(old);
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, link, "%d", 0);
 }
 
