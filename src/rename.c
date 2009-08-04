@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2009 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -160,15 +160,14 @@ SYSIO_INTERFACE_NAME(rename)(const char *oldpath, const char *newpath)
 		err =
 		    _sysio_namei(_sysio_cwd,
 				 oldpath,
-				 ND_NOFOLLOW,
+				 ND_NOFOLLOW|ND_WANTPARENT,
 				 &intent,
 				 &old);
 		if (err) {
 			old = NULL;
 			break;
 		}
-		P_REF(old);
-		P_PUT(old);
+
 		/*
 		 * Resolve newpath to a path node.
 		 */
@@ -176,25 +175,25 @@ SYSIO_INTERFACE_NAME(rename)(const char *oldpath, const char *newpath)
 		err =
 		    _sysio_namei(_sysio_cwd,
 				 newpath,
-				 ND_NOFOLLOW | ND_NEGOK,
+				 ND_NOFOLLOW|ND_NEGOK|ND_WANTPARENT,
 				 &intent,
 				 &new);
 		if (err) {
 			new = NULL;
 			break;
 		}
-		P_REF(new);
-		P_PUT(new);
 
-		_sysio_p_get2(old, new);
 		err = _sysio_p_rename(old, new);
-		P_PUT(old);
-		P_PUT(new);
 	} while (0);
 
-	if (new)
-		P_RELE(new);
-	if (old)
-		P_RELE(old);
+	if (new) {
+		P_PUT(new->p_parent);
+		P_PUT(new);
+	}
+	if (old) {
+		P_PUT(old->p_parent);
+		P_PUT(old);
+	}
+
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, rename, "%d", 0);
 }

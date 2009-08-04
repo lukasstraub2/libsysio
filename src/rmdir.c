@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2009 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -36,7 +36,7 @@
  * Lee Ward
  * Sandia National Laboratories, New Mexico
  * P.O. Box 5800
- * Albuquerque, NM 87185-1110
+ * Albuquerque, NM 87185-1319
  *
  * lee@sandia.gov
  */
@@ -68,6 +68,9 @@ _sysio_p_rmdir(struct pnode *pno)
 		return -ENOENT;					/* huh? */
 	if (!S_ISDIR(pno->p_base->pb_ino->i_stbuf.st_mode))
 		return -ENOTDIR;
+	err = _sysio_permitted(pno->p_parent, W_OK);
+	if (err)
+		return err;
 	/*
 	 * Don't allow unlink of a root or a mount point.
 	 */
@@ -98,20 +101,24 @@ SYSIO_INTERFACE_NAME(rmdir)(const char *path)
 	SYSIO_INTERFACE_ENTER(rmdir, "%s", path);
 	do {
 		INTENT_INIT(&intent, INT_UPDPARENT, NULL, NULL);
-		err = _sysio_namei(_sysio_cwd, path, 0, &intent, &pno);
+		err =
+		    _sysio_namei(_sysio_cwd,
+				 path,
+				 ND_WANTPARENT,
+				 &intent,
+				 &pno);
 		if (err) {
 			pno = NULL;
 			break;
 		}
-		err = _sysio_permitted(pno->p_parent, W_OK);
-		if (err)
-			break;
 		err = _sysio_p_rmdir(pno);
 		if (err)
 			break;
 	} while (0);
-	if (pno)
+	if (pno) {
+		P_PUT(pno->p_parent);
 		P_PUT(pno);
+	}
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, rmdir, "%d", 0);
 }
 

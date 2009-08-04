@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2009 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -36,7 +36,7 @@
  * Lee Ward
  * Sandia National Laboratories, New Mexico
  * P.O. Box 5800
- * Albuquerque, NM 87185-1110
+ * Albuquerque, NM 87185-1319
  *
  * lee@sandia.gov
  */
@@ -64,6 +64,7 @@
 int
 _sysio_mknod(struct pnode *pno, mode_t mode, dev_t dev)
 {
+	int	err;
 
 	if (pno->p_base->pb_ino)
 		return -EEXIST;
@@ -77,6 +78,11 @@ _sysio_mknod(struct pnode *pno, mode_t mode, dev_t dev)
 
 	if (IS_RDONLY(pno))
 		return -EROFS;
+
+	err = _sysio_permitted(pno->p_parent, W_OK);
+	if (err)
+		return err;
+
 	return PNOP_MKNOD(pno, mode, dev);
 }
 
@@ -100,15 +106,18 @@ PREPEND(__, SYSIO_INTERFACE_NAME(xmknod))(int __ver,
 	mode &= ~(_sysio_umask & 0777);			/* apply umask */
 
 	INTENT_INIT(&intent, INT_CREAT, &mode, NULL);
-	err = _sysio_namei(_sysio_cwd, path, ND_NEGOK, &intent, &pno);
+	err =
+	    _sysio_namei(_sysio_cwd,
+			 path,
+			 ND_NEGOK|ND_WANTPARENT,
+			 &intent,
+			 &pno);
 	if (err)
 		goto out;
 
-	err = _sysio_permitted(pno->p_parent, W_OK);
-	if (err)
-		goto error;
 	err = _sysio_mknod(pno, mode, *dev);
 error:
+	P_PUT(pno->p_parent);
 	P_PUT(pno);
 out:
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, xmknod, "%d", 0);

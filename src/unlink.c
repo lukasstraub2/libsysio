@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2009 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -36,7 +36,7 @@
  * Lee Ward
  * Sandia National Laboratories, New Mexico
  * P.O. Box 5800
- * Albuquerque, NM 87185-1110
+ * Albuquerque, NM 87185-1319
  *
  * lee@sandia.gov
  */
@@ -94,7 +94,11 @@ SYSIO_INTERFACE_NAME(unlink)(const char *path)
 	do {
 		INTENT_INIT(&intent, INT_UPDPARENT, NULL, NULL);
 		err =
-		    _sysio_namei(_sysio_cwd, path, ND_NOFOLLOW, &intent, &pno);
+		    _sysio_namei(_sysio_cwd,
+				 path,
+				 ND_NOFOLLOW|ND_WANTPARENT,
+				 &intent,
+				 &pno);
 		if (err) {
 			pno = NULL;
 			break;
@@ -106,8 +110,10 @@ SYSIO_INTERFACE_NAME(unlink)(const char *path)
 		if (err)
 			break;
 	} while (0);
-	if (pno)
+	if (pno) {
+		P_PUT(pno->p_parent);
 		P_PUT(pno);
+	}
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, unlink, "%d", 0);
 }
 

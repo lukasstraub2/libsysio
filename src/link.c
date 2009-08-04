@@ -105,7 +105,11 @@ SYSIO_INTERFACE_NAME(link)(const char *oldpath, const char *newpath)
 			break;
 		INTENT_INIT(&intent, INT_UPDPARENT, NULL, NULL);
 		err =
-		    _sysio_namei(_sysio_cwd, newpath, ND_NEGOK, &intent, &new);
+		    _sysio_namei(_sysio_cwd,
+				 newpath,
+				 ND_NEGOK|ND_WANTPARENT,
+				 &intent,
+				 &new);
 		if (err)
 			break;
 		if (new->p_base->pb_ino) {
@@ -114,8 +118,10 @@ SYSIO_INTERFACE_NAME(link)(const char *oldpath, const char *newpath)
 		}
 		err = _sysio_p_link(old, new);
 	} while (0);
-	if (new)
+	if (new) {
+		P_PUT(new->p_parent);
 		P_PUT(new);
+	}
 	if (old)
 		P_PUT(old);
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, link, "%d", 0);

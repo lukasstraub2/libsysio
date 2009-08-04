@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2009 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -36,7 +36,7 @@
  * Lee Ward
  * Sandia National Laboratories, New Mexico
  * P.O. Box 5800
- * Albuquerque, NM 87185-1110
+ * Albuquerque, NM 87185-1319
  *
  * lee@sandia.gov
  */
@@ -140,9 +140,11 @@ SYSIO_INTERFACE_NAME(open)(const char *path, int flags, ...)
 		va_list	ap;
 
 		/*
-		 * Set ndflags to indicate return of negative alias is OK.
+		 * Set ndflags to indicate return of negative alias is OK and,
+		 * since this is a create, we'll want a lock on the parent
+		 * directory as well.
 		 */
-		ndflags |= ND_NEGOK;
+		ndflags |= ND_NEGOK|ND_WANTPARENT;
 
 		/*
 		 * Will need mode too.
@@ -177,6 +179,7 @@ SYSIO_INTERFACE_NAME(open)(const char *path, int flags, ...)
 	 * Ask for the open/creat.
 	 */
 	rtn = _sysio_open(pno, flags, mode);
+	P_PUT(pno->p_parent);
 	if (rtn)
 		goto error;
 	/*

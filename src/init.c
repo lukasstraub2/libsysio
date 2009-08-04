@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2009 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -469,27 +469,24 @@ do_creat(char *args)
 	op = 0;
 	if (strcmp(v[0].ovi_value, "dir") == 0) {
 		op = CREATE_DIR;
-		INTENT_INIT(&intent, INT_CREAT, &mode, NULL);
 	} else if (strcmp(v[0].ovi_value, "chr") == 0) {
 		op = CREATE_CHR;
 		mode |= S_IFCHR;
-		INTENT_INIT(&intent, INT_CREAT, &mode, NULL);
 		if (!(v[5].ovi_value && parse_mm(v[5].ovi_value, &dev) == 0))
 			err = -EINVAL;
 	} else if (strcmp(v[0].ovi_value, "blk") == 0) {
 		op = CREATE_BLK;
 		mode |= S_IFBLK;
-		INTENT_INIT(&intent, INT_CREAT, &mode, NULL);
 		if (!(v[5].ovi_value && parse_mm(v[5].ovi_value, &dev) == 0))
 			err = -EINVAL;
 	} else if (strcmp(v[0].ovi_value, "file") == 0) {
 		op = CREATE_FILE;
 		intent_mode = O_CREAT|O_EXCL;
-		INTENT_INIT(&intent, INT_CREAT, &mode, &intent_mode);
 	} else
 		err = -EINVAL;
 	if (err)
 		return err;
+	INTENT_INIT(&intent, INT_CREAT|INT_UPDPARENT, &mode, &intent_mode);
 
 	/*
 	 * Lookup the given path.
@@ -497,7 +494,7 @@ do_creat(char *args)
 	err =
 	    _sysio_namei(dir,
 			 v[1].ovi_value,
-			 ND_NEGOK|ND_NOPERMCHECK,
+			 ND_NEGOK|ND_NOPERMCHECK|ND_WANTPARENT,
 			 &intent,
 			 &pno);
 	if (err)
@@ -550,6 +547,7 @@ do_creat(char *args)
 		abort();
 	}
 
+	P_PUT(pno->p_parent);
 	P_PUT(pno);
 	return err;
 }

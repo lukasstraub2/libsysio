@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2009 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -36,7 +36,7 @@
  * Lee Ward
  * Sandia National Laboratories, New Mexico
  * P.O. Box 5800
- * Albuquerque, NM 87185-1110
+ * Albuquerque, NM 87185-1319
  *
  * lee@sandia.gov
  */
@@ -80,12 +80,18 @@ SYSIO_INTERFACE_NAME(mkdir)(const char *path, mode_t mode)
 
 	SYSIO_INTERFACE_ENTER(mkdir, "%s%mZ", path, mode);
 	INTENT_INIT(&intent, INT_CREAT, &mode, NULL);
-	err = _sysio_namei(_sysio_cwd, path, ND_NEGOK, &intent, &pno);
+	err =
+	    _sysio_namei(_sysio_cwd,
+			 path,
+			 ND_NEGOK|ND_WANTPARENT,
+			 &intent,
+			 &pno);
 	if (err)
 		goto out;
 
 	mode &= ~(_sysio_umask & 0777);			/* apply umask */
 	err = _sysio_mkdir(pno, mode);
+	P_PUT(pno->p_parent);
 	P_PUT(pno);
 out:
 	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, mkdir, "%d", 0);
