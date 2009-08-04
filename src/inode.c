@@ -513,8 +513,6 @@ _sysio_pb_new(struct qstr *name, struct pnode_base *parent, struct inode *ino)
 		name = &noname;
 	PB_INIT(pb, name, parent);
 	PB_SET_ASSOC(pb, ino);
-	if (ino)
-		I_REF(ino);
 	PB_LOCK(pb);
 
 	if (pb->pb_key.pbk_parent) {
@@ -597,7 +595,6 @@ _sysio_pb_gone(struct pnode_base *pb)
 	free(pb);
 
 	if (ino) {
-		I_RELE(ino);
 		if (!(ino->i_ref || ino->i_immune || I_ISASSOC(ino)))
 			_sysio_i_gone(ino);
 		else
@@ -898,7 +895,6 @@ _sysio_p_validate(struct pnode *pno, struct intent *intnt, const char *path)
 			 * Make valid.
 			 */
 			PB_SET_ASSOC(pno->p_base, ino);
-			I_REF(pno->p_base->pb_ino);
 		} else if (pno->p_base->pb_ino != ino) {
 			/*
 			 * Path resolves to a different inode, now. The

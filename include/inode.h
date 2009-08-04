@@ -411,6 +411,7 @@ struct pnode_base {
 			assert(!(_ino)); \
 			_I_CHECK_LOCK((_pb)->pb_ino, 1); \
 			LIST_REMOVE((_pb), pb_alinks); \
+			_I_RELE_NO_LOCK((_pb)->pb_ino); \
 		} \
 		(_pb)->pb_ino = (_ino); \
 		if ((_pb)->pb_ino) { \
@@ -418,13 +419,22 @@ struct pnode_base {
 			LIST_INSERT_HEAD(&(_pb)->pb_ino->i_assoc, \
 					 (_pb), \
 					 pb_alinks); \
+			_I_REF_NO_LOCK((_pb)->pb_ino); \
 		} \
 	} while (0)
 #else
 #define PB_SET_ASSOC(_pb, _ino) \
 	do { \
 		assert(!((_pb)->pb_ino && (_ino))); \
+		if ((_pb)->pb_ino) { \
+			_I_CHECK_LOCK((_pb)->pb_ino, 1); \
+			_I_RELE_NO_LOCK((_pb)->pb_ino); \
+		} \
 		(_pb)->pb_ino = (_ino); \
+		if ((_pb)->pb_ino) { \
+			_I_CHECK_LOCK((_pb)->pb_ino, 1); \
+			_I_REF_NO_LOCK((_pb)->pb_ino); \
+		} \
 	} while (0)
 #endif
 
