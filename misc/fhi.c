@@ -889,6 +889,10 @@ SYSIO_INTERFACE_NAME(fhi_link)(struct file_handle_info_dirop_args *from,
 			      &new);
 		if (err)
 			break;
+		if (new->p_base->pb_ino) {
+			err = -EEXIST;
+			break;
+		}
 		err = _sysio_p_link(old, new);
 	} while (0);
 	if (new)
@@ -901,8 +905,6 @@ SYSIO_INTERFACE_NAME(fhi_link)(struct file_handle_info_dirop_args *from,
 			       fhi_link,
 			       "%d",
 			       0);
-
-	return err;
 }
 
 int
