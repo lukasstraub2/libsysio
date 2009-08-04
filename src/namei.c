@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2009 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -36,7 +36,7 @@
  * Lee Ward
  * Sandia National Laboratories, New Mexico
  * P.O. Box 5800
- * Albuquerque, NM 87185-1110
+ * Albuquerque, NM 87185-1319
  *
  * lee@sandia.gov
  */
@@ -211,6 +211,7 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 	const char *path;
 	struct qstr this, next;
 	struct inode *ino;
+	int	done;
 
 	/*
 	 * NULL path?
@@ -282,6 +283,7 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 	path = next.name;
 	parent = NULL;
 	err = 0;
+	done = 0;
 
 	/*
 	 * Derecurse the path tree-walk.
@@ -293,6 +295,11 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 			char	*lpath;
 			ssize_t	cc;
 			struct nameidata nameidata;
+
+			if (parent) {
+				P_PUT(parent);
+				parent = NULL;
+			}
 
 			if (nd->nd_slicnt >= MAX_SYMLINK) {
 				err = -ELOOP;
@@ -334,6 +341,10 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 				break;
 			P_PUT(nd->nd_pno);
 			nd->nd_pno = nameidata.nd_pno;
+			if (nd->nd_flags & ND_WANTPARENT) {
+				parent = nd->nd_pno->p_parent;
+				assert(P_ISLOCKED(parent) && parent->p_ref);
+			}
 			ino = nd->nd_pno->p_base->pb_ino;
 		}
 #ifdef AUTOMOUNT_FILE_NAME
@@ -403,6 +414,10 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 				 * Must go back top and retry with this
 				 * new pnode as parent.
 				 */
+				if (parent) {
+					P_PUT(parent);
+					parent = NULL;
+				}
 				continue;
 			}
 			err = 0;			/* it never happened */
@@ -428,6 +443,8 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 		}
 		nd->nd_path = this.name + this.len;
 		_sysio_next_component(nd->nd_path, &next);
+		if (parent)
+			P_PUT(parent);
 		parent = nd->nd_pno;
 		nd->nd_pno = NULL;
 
@@ -484,7 +501,7 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 			    !next.len &&
 			    (nd->nd_flags & ND_NEGOK))
 				err = 0;
-			break;
+			done = 1;
 		}
 		path = NULL;				/* Stop that! */
 		/*
@@ -499,13 +516,14 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 			 * to include the path again.
 			 */
 			path = nd->nd_path;
+			/*
+			 * Also, the parent isn't really the parent.
+			 */
+			P_PUT(parent);
+			parent = NULL;
 		}
-
-		/*
-		 * Finished with the current parent.
-		 */
-		P_PUT(parent);
-		parent = NULL;
+		if (done)
+			break;
 	}
 
 	/*
@@ -524,12 +542,19 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 			err = -ENOTDIR;
 	}
 
-	/*
-	 * Put the parent if present. Either we have a dup of the original
-	 * parent or an intermediate reference.
-	 */
-	if (parent)
-		P_PUT(parent);
+	if (parent) {
+		if (err || !(nd->nd_flags & ND_WANTPARENT)) {
+			/*
+			 * Put the parent if present. Either we have a dup of
+			 * the original parent or an intermediate reference.
+			 */
+			P_PUT(parent);
+			parent = NULL;
+		}
+	} else if (!err && (nd->nd_flags & ND_WANTPARENT)) {
+		parent = nd->nd_pno->p_parent;
+		P_GET(parent);
+	}
 
 	/*
 	 * On error, we will want to drop the current

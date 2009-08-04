@@ -703,6 +703,7 @@ struct nameidata {
 #define ND_NEGOK	0x02				/* last missing is ok */
 #define ND_NOPERMCHECK	0x04				/* don't check perms */
 #define ND_NXMNT	0x08				/* don't cross mounts */
+#define ND_WANTPARENT	0x0a				/* want parent too */
 
 #ifdef AUTOMOUNT_FILE_NAME
 #define _ND_INIT_AUTOMOUNT(nd)	((nd)->nd_amcnt = 0)
