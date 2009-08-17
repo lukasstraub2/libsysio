@@ -61,8 +61,9 @@ do_chmod(struct pnode *pno, mode_t mode)
 	struct intnl_stat stbuf;
 	unsigned mask;
 
-	if ((_sysio_permitted(pno, W_OK)) != 0)
-		return -EPERM;
+	err = _sysio_permitted(pno, W_OK);
+	if (err)
+		return err;
 
 	(void )memset(&stbuf, 0, sizeof(struct intnl_stat));
 	stbuf.st_mode = mode & 07777;
