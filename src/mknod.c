@@ -116,7 +116,6 @@ PREPEND(__, SYSIO_INTERFACE_NAME(xmknod))(int __ver,
 		goto out;
 
 	err = _sysio_mknod(pno, mode, *dev);
-error:
 	P_PUT(pno->p_parent);
 	P_PUT(pno);
 out:
