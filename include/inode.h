@@ -171,6 +171,20 @@ struct inode {
 #endif
 
 /*
+ * Check association; Logical true if so, otherwise false.
+ *
+ * NB: The given i-node should be locked or otherwise protected from
+ * manipulation by others.
+ */
+#ifdef I_ASSOCIATIONS
+#define I_ISASSOC(_ino) \
+    ((_ino)->i_assoc.lh_first)
+#else
+#define I_ISASSOC(_ino) \
+    (0)
+#endif
+
+/*
  * Init an i-node record.
  */
 #define I_INIT(ino, fs, stat, ops, fid, immunity, private) \
@@ -200,6 +214,15 @@ struct inode {
 #else
 #define _I_CHECK_LOCK(_ino, _test)
 #endif
+
+/*
+ * Attempt to kill an inode.
+ */
+#define I_GONE(_ino) \
+    do { \
+        _I_CHECK_LOCK((_ino), 1); \
+	_sysio_i_gone(_ino); \
+    } while (0)
 
 #define I_LOCK(_ino) \
 	do { \
@@ -241,7 +264,7 @@ struct inode {
         _I_CHECK_LOCK((_ino), 1); \
 	assert((_ino)->i_ref); \
 	if (!--(_ino)->i_ref && (_ino)->i_zombie) \
-	    _sysio_i_gone((_ino)); \
+	    I_GONE(_ino); \
     } while (0)
 
 #define I_RELE(_ino) \
@@ -268,29 +291,6 @@ struct inode {
 	_I_RELE_NO_LOCK(_ino); \
 	I_UNLOCK(_ino); \
     } while (0)
-
-/*
- * Attempt to kill an inode.
- */
-#define I_GONE(_ino) \
-    do { \
-        _I_CHECK_LOCK((_ino), 1); \
-	_sysio_i_gone(_ino); \
-    } while (0)
-
-/*
- * Check association; Logical true if so, otherwise false.
- *
- * NB: The given i-node should be locked or otherwise protected from
- * manipulation by others.
- */
-#ifdef I_ASSOCIATIONS
-#define I_ISASSOC(_ino) \
-    ((_ino)->i_assoc.lh_first)
-#else
-#define I_ISASSOC(_ino) \
-    (0)
-#endif
 
 /*
  * The "quick string" record (inspired by the structure of the same name
