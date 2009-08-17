@@ -69,7 +69,8 @@ _sysio_p_unlink(struct pnode *pno)
 	if (S_ISDIR(pno->p_base->pb_ino->i_stbuf.st_mode))
 		return -EISDIR;
 	err = _sysio_permitted(pno->p_parent, W_OK);
-		return -EPERM;
+	if (err)
+		return err;
 	/*
 	 * Call the FS implementation.
 	 */
