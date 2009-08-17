@@ -68,6 +68,8 @@ _sysio_p_unlink(struct pnode *pno)
 		return -ENOENT;					/* huh? */
 	if (S_ISDIR(pno->p_base->pb_ino->i_stbuf.st_mode))
 		return -EISDIR;
+	err = _sysio_permitted(pno->p_parent, W_OK);
+		return -EPERM;
 	/*
 	 * Call the FS implementation.
 	 */
@@ -103,9 +105,6 @@ SYSIO_INTERFACE_NAME(unlink)(const char *path)
 			pno = NULL;
 			break;
 		}
-		err = _sysio_permitted(pno->p_parent, W_OK);
-		if (err)
-			break;
 		err = _sysio_p_unlink(pno);
 		if (err)
 			break;
