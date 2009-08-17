@@ -76,10 +76,10 @@ struct file_handle_info_sattr {
 /*
  * Set an attribute value in the passed buffer.
  */
-#define _FHISATTR_SET(_fhisattr, _n, _v) \
+#define _FHISATTR_SET(_fhisattr, _n, _f, _v) \
 	do { \
-		(_fhisattr)->fhisattr_ ##_n _set = 1; \
-		(_fhisattr)->fhisattr_ ##_n = (_v); \
+		(_fhisattr)->fhisattr_##_n##_set = (_f); \
+		(_fhisattr)->fhisattr_##_n = (_v); \
 	} while (0)
 
 /*
@@ -87,17 +87,17 @@ struct file_handle_info_sattr {
  * attribute record.
  */
 #define FHISATTR_SET_MODE(_fhisattr, _v) \
-	_FHISATTR_SET((_fhisattr), mode, (_v) & 07777)
+	_FHISATTR_SET((_fhisattr), mode, 1, (_v) & 07777)
 #define FHISATTR_SET_UID(_fhisattr, _v) \
-	_FHISATTR_SET((_fhisattr), uid, (_v))
+	_FHISATTR_SET((_fhisattr), uid, 1, (_v))
 #define FHISATTR_SET_GID(_fhisattr, _v) \
-	_FHISATTR_SET((_fhisattr), gid, (_v))
+	_FHISATTR_SET((_fhisattr), gid, 1, (_v))
 #define FHISATTR_SET_SIZE(_fhisattr, _v) \
-	_FHISATTR_SET((_fhisattr), size, (_v))
+	_FHISATTR_SET((_fhisattr), size, 1, (_v))
 #define FHISATTR_SET_ATIME(_fhisattr, _v) \
-	_FHISATTR_SET((_fhisattr), atime, (_v))
+	_FHISATTR_SET((_fhisattr), atime, 1, (_v))
 #define FHISATTR_SET_MTIME(_fhisattr, _v) \
-	_FHISATTR_SET((_fhisattr), mtime, (_v))
+	_FHISATTR_SET((_fhisattr), mtime, 1, (_v))
 
 /*
  * Clear all attribute values in passed file handle info set attribute record
@@ -105,12 +105,12 @@ struct file_handle_info_sattr {
  */
 #define FHISATTR_CLEAR(_fhisattr) \
 	do { \
-		FHISATTR_MODE_SET((_fhisattr), 0); \
-		FHISATTR_UID_SET((_fhisattr), -1); \
-		FHISATTR_GID_SET((_fhisattr), -1); \
-		FHISATTR_SIZE_SET((_fhisattr), 0); \
-		FHISATTR_ATIME_SET((_fhisattr), 0); \
-		FHISATTR_MTIME_SET((_fhisattr), 0); \
+		_FHISATTR_SET((_fhisattr), mode, 0, 0); \
+		_FHISATTR_SET((_fhisattr), uid, 0, -1); \
+		_FHISATTR_SET((_fhisattr), gid, 0, -1); \
+		_FHISATTR_SET((_fhisattr), size, 0, 0); \
+		_FHISATTR_SET((_fhisattr), atime, 0, 0); \
+		_FHISATTR_SET((_fhisattr), mtime, 0, 0); \
 	} while (0);
 
 /*
