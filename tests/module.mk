@@ -20,5 +20,15 @@ TESTS_EXTRA = \
 	tests/test_stddir.c \
 	tests/test_symlink.c \
 	tests/test_unlink.c \
+	tests/test_fhichmod.c \
+	tests/test_fhicreate.c \
+	tests/test_fhilink.c \
+	tests/test_fhilist.c \
+	tests/test_fhimkdir.c \
 	tests/test_fhipath.c \
+	tests/test_fhirename.c \
+	tests/test_fhirmdir.c \
+	tests/test_fhisymlink.c \
+	tests/test_fhitrunc.c \
+	tests/test_fhiunlink.c \
 	tests/Makefile.am tests/Makefile.in tests/module.mk

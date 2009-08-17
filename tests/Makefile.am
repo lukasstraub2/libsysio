@@ -5,7 +5,9 @@ STATVFS_PROG=
 endif
 
 if WITH_FILE_HANDLE_INTERFACE
-FHI_PROG=test_fhipath
+FHI_PROG=test_fhichmod test_fhicreate test_fhilink test_fhilist test_fhimkdir \
+	test_fhipath test_fhirename test_fhirmdir \
+	test_fhisymlink test_fhitrunc test_fhiunlink
 else
 FHI_PROG=
 endif
@@ -109,9 +111,51 @@ test_statvfs_SOURCES=test_statvfs.c $(CMNSRC)
 test_statvfs_CFLAGS=$(CFL)
 test_statvfs_DEPENDENCIES=$(LIBS)
 
-test_fhipath_SOURCES=test_fhipath.c $(CMNSRC)
+CMNFHISRC=fhi_support.c
+
+test_fhichmod_SOURCES=test_fhichmod.c $(CMNFHISRC) $(CMNSRC)
+test_fhichmod_CFLAGS=$(CFL)
+test_fhichmod_DEPENDENCIES=$(LIBS)
+
+test_fhicreate_SOURCES=test_fhicreate.c $(CMNFHISRC) $(CMNSRC)
+test_fhicreate_CFLAGS=$(CFL)
+test_fhicreate_DEPENDENCIES=$(LIBS)
+
+test_fhilink_SOURCES=test_fhilink.c $(CMNFHISRC) $(CMNSRC)
+test_fhilink_CFLAGS=$(CFL)
+test_fhilink_DEPENDENCIES=$(LIBS)
+
+test_fhilist_SOURCES=test_fhilist.c $(CMNFHISRC) $(CMNSRC)
+test_fhilist_CFLAGS=$(CFL)
+test_fhilist_DEPENDENCIES=$(LIBS)
+
+test_fhimkdir_SOURCES=test_fhimkdir.c $(CMNFHISRC) $(CMNSRC)
+test_fhimkdir_CFLAGS=$(CFL)
+test_fhimkdir_DEPENDENCIES=$(LIBS)
+
+test_fhipath_SOURCES=test_fhipath.c $(CMNFHISRC) $(CMNSRC)
 test_fhipath_CFLAGS=$(CFL)
 test_fhipath_DEPENDENCIES=$(LIBS)
+
+test_fhirename_SOURCES=test_fhirename.c $(CMNFHISRC) $(CMNSRC)
+test_fhirename_CFLAGS=$(CFL)
+test_fhirename_DEPENDENCIES=$(LIBS)
+
+test_fhirmdir_SOURCES=test_fhirmdir.c $(CMNFHISRC) $(CMNSRC)
+test_fhirmdir_CFLAGS=$(CFL)
+test_fhirmdir_DEPENDENCIES=$(LIBS)
+
+test_fhisymlink_SOURCES=test_fhisymlink.c $(CMNFHISRC) $(CMNSRC)
+test_fhisymlink_CFLAGS=$(CFL)
+test_fhisymlink_DEPENDENCIES=$(LIBS)
+
+test_fhitrunc_SOURCES=test_fhitrunc.c $(CMNFHISRC) $(CMNSRC)
+test_fhitrunc_CFLAGS=$(CFL)
+test_fhitrunc_DEPENDENCIES=$(LIBS)
+
+test_fhiunlink_SOURCES=test_fhiunlink.c $(CMNFHISRC) $(CMNSRC)
+test_fhiunlink_CFLAGS=$(CFL)
+test_fhiunlink_DEPENDENCIES=$(LIBS)
 
 drv_data.c: $(CONFIG_DEPENDENCIES) $(top_srcdir)/tests/gendrvdata.sh
 	test -z "drv_data.c" && rm -f drv_data.c; \
