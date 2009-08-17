@@ -920,8 +920,8 @@ SYSIO_INTERFACE_NAME(fhi_link)(struct file_handle_info_dirop_args *from,
 }
 
 int
-SYSIO_INTERFACE_NAME(fhi_symlink)(struct file_handle_info_dirop_args *from,
-				  const char *to)
+SYSIO_INTERFACE_NAME(fhi_symlink)(const char *from,
+				  struct file_handle_info_dirop_args *to)
 {
 	struct intent intent;
 	struct pnode *pno;
@@ -929,21 +929,21 @@ SYSIO_INTERFACE_NAME(fhi_symlink)(struct file_handle_info_dirop_args *from,
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
 	SYSIO_INTERFACE_ENTER(fhi_symlink,
-			      "%hY%s%s",
-			      from->fhida_dir, from->fhida_path,
-			      to);
+			      "%s%hY%s",
+			      from,
+			      to->fhida_dir, to->fhida_path);
 
 	do {
 		INTENT_INIT(&intent, INT_CREAT, NULL, NULL);
 		err =
-		    fhi_namei(from->fhida_dir,
-			      from->fhida_path,
+		    fhi_namei(to->fhida_dir,
+			      to->fhida_path,
 			      ND_NEGOK|ND_WANTPARENT,
 			      &intent,
 			      &pno);
 		if (err)
 			break;
-		err = _sysio_p_symlink(to, pno);
+		err = _sysio_p_symlink(from, pno);
 		P_PUT(pno->p_parent);
 		P_PUT(pno);
 	} while (0);

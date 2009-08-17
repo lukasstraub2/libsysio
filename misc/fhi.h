@@ -173,9 +173,9 @@ extern int SYSIO_INTERFACE_NAME(fhi_link)(struct file_handle_info_dirop_args
 					   *from,
 					  struct file_handle_info_dirop_args
 					   *to);
-extern int SYSIO_INTERFACE_NAME(fhi_symlink)(struct file_handle_info_dirop_args
-					      *from,
-					     const char *to);
+extern int SYSIO_INTERFACE_NAME(fhi_symlink)(const char *from,
+					     struct file_handle_info_dirop_args
+					      *to);
 extern int SYSIO_INTERFACE_NAME(fhi_mkdir)(struct file_handle_info_dirop_args
 					    *where,
 					   mode_t mode);
