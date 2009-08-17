@@ -587,8 +587,18 @@ _sysio_pb_gone(struct pnode_base *pb)
 	TAILQ_REMOVE(&pb_leaf_nodes, pb, pb_links);
 #endif
 	ino = pb->pb_ino;
-	if (ino)
+	if (ino) {
 		I_LOCK(ino);
+		if (ino->i_ref == 1 && ino->i_zombie) {
+			/*
+			 * The PB_UNLOCK, below, will kill it before
+			 * we have a chance to force the issue. Avoid
+			 * the double gone by resetting the pointer
+			 * to NULL.
+			 */
+			ino = NULL;
+		}
+	}
 	PB_SET_ASSOC(pb, NULL);
 	PB_UNLOCK(pb);
 	mutex_destroy(&pb->pb_mutex);
@@ -596,7 +606,7 @@ _sysio_pb_gone(struct pnode_base *pb)
 
 	if (ino) {
 		if (!(ino->i_ref || ino->i_immune || I_ISASSOC(ino)))
-			_sysio_i_gone(ino);
+			I_GONE(ino);
 		else
 			I_UNLOCK(ino);
 	}
