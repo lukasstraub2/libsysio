@@ -60,6 +60,7 @@
 int
 _sysio_p_symlink(const char *oldpath, struct pnode *new)
 {
+	int	err;
 
 	if (new->p_base->pb_ino)
 		return -EEXIST;
