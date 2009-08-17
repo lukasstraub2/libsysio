@@ -417,10 +417,13 @@ SYSIO_INTERFACE_NAME(fhi_getattr)(struct file_handle_info *fhi,
 			      "%hY",
 			      fhi);
 
+	err = 0;
 	do {
 		err = find_alias(fhi, &pno);
-		if (err)
-			return -ESTALE;
+		if (err) {
+			err = -ESTALE;
+			break;
+		}
 
 		(void )memset(buf, 0, sizeof(struct stat64));
 		buf->st_dev = pno->p_base->pb_ino->i_stbuf.st_dev;
@@ -1009,7 +1012,7 @@ SYSIO_INTERFACE_NAME(fhi_rmdir)(struct file_handle_info_dirop_args *where)
 			      &intent,
 			      &pno);
 		if (err)
-			return err;
+			break;
 		err = _sysio_p_rmdir(pno);
 		P_PUT(pno->p_parent);
 		P_PUT(pno);
