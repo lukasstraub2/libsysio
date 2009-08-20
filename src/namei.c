@@ -497,11 +497,13 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 			     : NULL,
 			   (path && next.len) ? path : NULL);
 		if (err) {
+			done = 1;
 			if (err == -ENOENT &&
 			    !next.len &&
 			    (nd->nd_flags & ND_NEGOK))
 				err = 0;
-			done = 1;
+			else
+				break;
 		}
 		path = NULL;				/* Stop that! */
 		/*
