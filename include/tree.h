@@ -73,4 +73,7 @@ extern int _sysio_tree_enumerate(const struct tree_node *tn,
 				 int (*in)(const struct tree_node *, void *),
 				 int (*post)(const struct tree_node *, void *),
 				 void *);
+extern int _sysio_splay(const void *key,
+			struct tree_node **rootp,
+			int (*compar)(const void *, const void *));
 #endif /* !defined(_TREE_H) */

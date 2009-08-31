@@ -52,10 +52,10 @@
  * Returns the value from the last compare; The one that brought, or left,
  * the root node at return.
  */
-static int
-splay(const void *key,
-      struct tree_node **rootp,
-      int (*compar)(const void *, const void *))
+int
+_sysio_splay(const void *key,
+	     struct tree_node **rootp,
+	     int (*compar)(const void *, const void *))
 {
 	struct tree_node spare, *l, *r, *tmp, *root;
 	int	i;
@@ -120,7 +120,7 @@ _sysio_tree_search(struct tree_node *tn,
 	if (!*rootp) {
 		tn->tn_left = tn->tn_right = NULL;
 	} else {
-		i = splay(tn->tn_key, rootp, compar);
+		i = _sysio_splay(tn->tn_key, rootp, compar);
 		if (i < 0) {
 			tn->tn_left = (*rootp)->tn_left;
 			tn->tn_right = *rootp;
@@ -147,7 +147,7 @@ _sysio_tree_find(const void *key,
 
 	if (!*rootp)
 		return NULL;
-	return splay(key, rootp, compar) == 0 ? *rootp : NULL;
+	return _sysio_splay(key, rootp, compar) == 0 ? *rootp : NULL;
 }
 
 /*
@@ -169,7 +169,7 @@ _sysio_tree_delete(const void *key,
 	if (!(*rootp)->tn_left)
 		*rootp = (*rootp)->tn_right;
 	else {
-		splay((*rootp)->tn_key, &(*rootp)->tn_left, compar);
+		_sysio_splay((*rootp)->tn_key, &(*rootp)->tn_left, compar);
 		(*rootp)->tn_left->tn_right = (*rootp)->tn_right;
 		*rootp = (*rootp)->tn_left;
 	}
