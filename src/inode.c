@@ -1082,34 +1082,6 @@ p_remove_aliases(struct mount *mnt, struct pnode_base *pb)
 	return count;
 }
 
-#if 0
-static size_t
-pb_prune(struct mount *mnt, struct pnode_base *pb)
-{
-	size_t	count;
-	struct pnode_base *nxt, *child;
-
-	PB_LOCK(pb);
-	count = 0;
-	nxt = pb->pb_children.lh_first;
-	while ((child = nxt)) {
-		nxt = child->pb_sibs.le_next;
-		count += pb_prune(mnt, child);
-	}
-
-	if (!count) {
-		count += p_remove_aliases(mnt, pb);
-		if (!(pb->pb_aliases.lh_first || pb->pb_children.lh_first)) {
-			_sysio_pb_gone(pb);
-			pb = NULL;
-		}
-	}
-	if (pb)
-		PB_UNLOCK(pb);
-	return count;
-}
-#endif
-
 static size_t
 pb_prune(struct mount *mnt, struct pnode_base *pb)
 {
