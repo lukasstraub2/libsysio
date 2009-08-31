@@ -282,7 +282,7 @@ _sysio_do_unmount(struct mount *mnt)
 	rootpb = root->p_base;
 	PB_LOCK(rootpb);
 	_sysio_p_gone(root);
-	if (!(rootpb->pb_aliases.lh_first || rootpb->pb_children.lh_first))
+	if (!(rootpb->pb_aliases.lh_first || rootpb->pb_children))
 		_sysio_pb_gone(rootpb);
 	else
 		PB_UNLOCK(rootpb);

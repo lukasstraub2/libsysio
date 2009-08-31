@@ -318,8 +318,8 @@ struct pnode_base {
 	    struct pnode_base *pbk_parent;              /* parent */
     } pb_key;
     struct inode *pb_ino;                               /* inode */
-    LIST_HEAD(, pnode_base) pb_children;                /* children if a dir */
-    LIST_ENTRY(pnode_base) pb_sibs;                     /* links to siblings */
+    struct tree_node *pb_children;                      /* children if a dir */
+    struct tree_node pb_sib;                            /* sibling tree rec */
     LIST_HEAD(, pnode) pb_aliases;                      /* aliases */
 #ifdef I_ASSOCIATIONS
     LIST_ENTRY(pnode_base) pb_alinks;                   /* names to same ino */
@@ -342,7 +342,9 @@ struct pnode_base {
 		(_pb)->pb_key.pbk_name = *(_name); \
 		(_pb)->pb_key.pbk_parent = (_parent); \
 		(_pb)->pb_ino = NULL; \
-		LIST_INIT(&(_pb)->pb_children); \
+		(_pb)->pb_children = NULL; \
+		(_pb)->pb_sib.tn_key = (_pb); \
+		(_pb)->pb_sib.tn_left = (_pb)->pb_sib.tn_right = NULL; \
 		LIST_INIT(&(_pb)->pb_aliases); \
 	} while (0)
 
