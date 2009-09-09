@@ -1,19 +1,19 @@
 /*
- *    This Cplant(TM) source code is the property of Sandia National
- *    Laboratories.
+ *   This Cplant(TM) source code is the property of Sandia National
+ *   Laboratories.
  *
- *    This Cplant(TM) source code is copyrighted by Sandia National
- *    Laboratories.
+ *   This Cplant(TM) source code is copyrighted by Sandia National
+ *   Laboratories.
  *
- *    The redistribution of this Cplant(TM) source code is subject to the
- *    terms of the GNU Lesser General Public License
- *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
+ *   The redistribution of this Cplant(TM) source code is subject to the
+ *   terms of the GNU Lesser General Public License
+ *   (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2009 Sandia Corporation. 
- *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
- *    license for use of this work by or on behalf of the US Government.
- *    Export of this program may require a license from the United States
- *    Government.
+ *   Cplant(TM) Copyright 1998-2009 Sandia Corporation. 
+ *   Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
+ *   license for use of this work by or on behalf of the US Government.
+ *   Export of this program may require a license from the United States
+ *   Government.
  */
 
 /*
@@ -21,12 +21,12 @@
  * modify it under the terms of the GNU Lesser General Public
  * License as published by the Free Software Foundation; either
  * version 2.1 of the License, or (at your option) any later version.
- * 
+ *
  * This library is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
  * Lesser General Public License for more details.
- * 
+ *
  * You should have received a copy of the GNU Lesser General Public
  * License along with this library; if not, write to the Free Software
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
@@ -46,7 +46,7 @@
 
 #if defined(AUTOMOUNT_FILE_NAME) && !defined(MAX_MOUNT_DEPTH)
 /*
- * Maximum number of automounts to attempt in path traversal.
+ *Maximum number of automounts to attempt in path traversal.
  */
 #define MAX_MOUNT_DEPTH		64
 #endif
@@ -57,8 +57,8 @@
  * call is not always enough.
  */
 struct file_identifier {
-    void    *fid_data;
-    size_t  fid_len;
+	void	*fid_data;
+	size_t	fid_len;
 };
 
 struct pnode;
@@ -73,99 +73,102 @@ struct io_arguments;
 struct ioctx;
 
 /*
- * Fill directory entry routines.
+ *Fill directory entry routines.
  */
 typedef int (*filldir_t)(void *,
 			 ino_t,
 			 _SYSIO_OFF_T,
-			 const char *,
-			 size_t,
-			 unsigned char);
+			 const char *, size_t, unsigned char);
 
 /*
- * Operations on i-nodes.
+ *Operations on i-nodes.
  *
- * Should this be split up into file and name space operations?
+ *Should this be split up into file and name space operations?
  */
 struct inode_ops {
-    int (*inop_lookup)(struct pnode *pno,
-		       struct inode **ino,
-                       struct intent *intnt,
-                       const char *path);
-    int (*inop_getattr)(struct pnode *pno, struct intnl_stat *stbuf);
-    int (*inop_setattr)(struct pnode *pno,
-                        unsigned mask,
-                        struct intnl_stat *stbuf);
-    ssize_t (*inop_filldirentries)(struct pnode *pno,
-				   _SYSIO_OFF_T *posp,
-				   char *buf,
-				   size_t nbytes);
-    int (*inop_filldirentries2)(struct pnode *pno,
-				_SYSIO_OFF_T *,
-				filldir_t,
-				void *);
-    int (*inop_mkdir)(struct pnode *pno, mode_t mode);
-    int (*inop_rmdir)(struct pnode *pno);
-    int (*inop_symlink)(struct pnode *pno, const char *data);
-    int (*inop_readlink)(struct pnode *pno, char *buf, size_t bufsiz);
-    int (*inop_open)(struct pnode *pno, int flags, mode_t mode);
-    int (*inop_close)(struct pnode *pno);
-    int (*inop_link)(struct pnode *old, struct pnode *new);
-    int (*inop_unlink)(struct pnode *pno);
-    int (*inop_rename)(struct pnode *old, struct pnode *new);
-    int (*inop_read)(struct ioctx *ioctx);
-    int (*inop_write)(struct ioctx *ioctx);
-    _SYSIO_OFF_T (*inop_pos)(struct pnode *pno, _SYSIO_OFF_T off);
-    int (*inop_iodone)(struct ioctx *ioctx);
-    int (*inop_fcntl)(struct pnode *pno, int cmd, va_list ap, int *rtn);
-    int (*inop_sync)(struct pnode *pno);
-    int (*inop_datasync)(struct pnode *pno);
-    int (*inop_ioctl)(struct pnode *pno, unsigned long int request, va_list ap);
-    int (*inop_mknod)(struct pnode *pno, mode_t mode, dev_t dev);
+	int	(*inop_lookup)(struct pnode *pno,
+			       struct inode **ino,
+			       struct intent *intnt,
+			       const char *path);
+	int	(*inop_getattr)(struct pnode *pno, struct intnl_stat *stbuf);
+	int	(*inop_setattr)(struct pnode *pno,
+				unsigned mask,
+				struct intnl_stat *stbuf);
+	ssize_t	(*inop_filldirentries)(struct pnode *pno,
+				       _SYSIO_OFF_T *posp,
+				       char *buf,
+				       size_t nbytes);
+	int	(*inop_filldirentries2)(struct pnode *pno,
+					_SYSIO_OFF_T *,
+					filldir_t,
+					void *);
+	int	(*inop_mkdir)(struct pnode *pno, mode_t mode);
+	int	(*inop_rmdir)(struct pnode *pno);
+	int	(*inop_symlink)(struct pnode *pno, const char *data);
+	int	(*inop_readlink)(struct pnode *pno, char *buf, size_t bufsiz);
+	int	(*inop_open)(struct pnode *pno, int flags, mode_t mode);
+	int	(*inop_close)(struct pnode *pno);
+	int	(*inop_link)(struct pnode *old, struct pnode *new);
+	int	(*inop_unlink)(struct pnode *pno);
+	int	(*inop_rename)(struct pnode *old, struct pnode *new);
+	int	(*inop_read)(struct ioctx *ioctx);
+	int	(*inop_write)(struct ioctx *ioctx);
+	_SYSIO_OFF_T \
+		(*inop_pos)(struct pnode *pno, _SYSIO_OFF_T off);
+	int	(*inop_iodone)(struct ioctx *ioctx);
+	int	(*inop_fcntl)(struct pnode *pno, int cmd, va_list ap, int *rtn);
+	int	(*inop_sync)(struct pnode *pno);
+	int	(*inop_datasync)(struct pnode *pno);
+	int	(*inop_ioctl)(struct pnode *pno,
+			      unsigned long int request,
+			      va_list ap);
+	int	(*inop_mknod)(struct pnode *pno, mode_t mode, dev_t dev);
 #ifdef _HAVE_STATVFS
-    int (*inop_statvfs)(struct pnode *pno, struct intnl_statvfs *buf);
+	int	(*inop_statvfs)(struct pnode *pno, struct intnl_statvfs *buf);
 #endif
-    int (*inop_perms_check)(struct pnode *pno, int amode, int effective);
-    void (*inop_gone)(struct inode *ino);
+	int	(*inop_perms_check)(struct pnode *pno,
+				    int amode,
+				    int effective);
+	void	(*inop_gone)(struct inode *ino);
 };
 
 /*
- * Values for the mask to inop_setattr.
+ *Values for the mask to inop_setattr.
  */
-#define SETATTR_MODE        0x01
-#define SETATTR_MTIME       0x02
-#define SETATTR_ATIME       0x04
-#define SETATTR_UID         0x08
-#define SETATTR_GID         0x10
-#define SETATTR_LEN         0x20
+#define SETATTR_MODE		0x01
+#define SETATTR_MTIME		0x02
+#define SETATTR_ATIME		0x04
+#define SETATTR_UID		0x08
+#define SETATTR_GID		0x10
+#define SETATTR_LEN		0x20
 
 /*
- * An i-node record is maintained for each file object in the system.
+ *An i-node record is maintained for each file object in the system.
  */
 struct inode {
-    struct file_identifier *i_fid;                      /* file ident */
-    struct tree_node i_tnode;                           /* cache tnode record */
-    mutex_t i_mutex;                                    /* record mutex */
-    unsigned i_lckcnt;                                  /* # recursive locks */
-    unsigned
-	i_immune			: 1,		/* immune from GC */
-    	i_zombie			: 1;		/* stale inode */
-    unsigned i_ref;                                     /* soft ref counter */
-    struct inode_ops i_ops;                             /* operations */
-    struct intnl_stat i_stbuf;				/* attrs */
-    struct filesys *i_fs;                               /* file system ptr */
+	struct file_identifier *i_fid;			/* file ident */
+	struct tree_node i_tnode;			/* cache tnode record */
+	mutex_t	i_mutex;				/* record mutex */
+	unsigned i_lckcnt;				/* # recursive locks */
+	unsigned
+		i_immune:1,				/* immune from GC */
+		i_zombie:1;				/* stale inode */
+	unsigned i_ref;					/* soft ref counter */
+	struct inode_ops i_ops;				/* operations */
+	struct intnl_stat i_stbuf;			/* attrs */
+	struct filesys *i_fs;				/* file system ptr */
 #ifdef I_ASSOCIATIONS
-    LIST_HEAD(, pnode_base) i_assoc;                    /* assoc'd pbnodes */
+	LIST_HEAD(, pnode_base) i_assoc;		/* assoc'd pbnodes */
 #endif
-    void    *i_private;                                 /* driver data */
-    TAILQ_ENTRY(inode) i_nodes;                         /* all i-nodes link */
+	void	*i_private;				/* driver data */
+	TAILQ_ENTRY(inode) i_nodes;			/* all i-nodes link */
 };
 
 #ifdef I_ASSOCIATIONS
 #define _I_INIT_MORE(_ino) \
-    do { \
-        LIST_INIT(&(_ino)->i_assoc); \
-    } while (0)
+	do { \
+		LIST_INIT(&(_ino)->i_assoc); \
+	} while (0)
 #else
 #define _I_INIT_MORE(_ino)
 #endif
@@ -178,31 +181,31 @@ struct inode {
  */
 #ifdef I_ASSOCIATIONS
 #define I_ISASSOC(_ino) \
-    ((_ino)->i_assoc.lh_first)
+	((_ino)->i_assoc.lh_first)
 #else
 #define I_ISASSOC(_ino) \
-    (0)
+	(0)
 #endif
 
 /*
  * Init an i-node record.
  */
 #define I_INIT(ino, fs, stat, ops, fid, immunity, private) \
-    do { \
-        (ino)->i_fid = (fid); \
-	(ino)->i_tnode.tn_key = (fid); \
-	(ino)->i_tnode.tn_left = (ino)->i_tnode.tn_right = NULL; \
-	mutex_init(&(ino)->i_mutex, MUTEX_RECURSIVE); \
-        (ino)->i_lckcnt = 0; \
-        (ino)->i_immune = (immunity) ? 1 : 0; \
-        (ino)->i_zombie = 0; \
-        (ino)->i_ref = 0; \
-        (ino)->i_ops = *(ops); \
-        (ino)->i_stbuf = *(stat); \
-        (ino)->i_fs = (fs); \
-        (ino)->i_private = (private); \
-        _I_INIT_MORE(ino); \
-    } while (0)
+	do { \
+		(ino)->i_fid = (fid); \
+		(ino)->i_tnode.tn_key = (fid); \
+		(ino)->i_tnode.tn_left = (ino)->i_tnode.tn_right = NULL; \
+		mutex_init(&(ino)->i_mutex, MUTEX_RECURSIVE); \
+		(ino)->i_lckcnt = 0; \
+		(ino)->i_immune = (immunity) ? 1 : 0; \
+		(ino)->i_zombie = 0; \
+		(ino)->i_ref = 0; \
+		(ino)->i_ops = *(ops); \
+		(ino)->i_stbuf = *(stat); \
+		(ino)->i_fs = (fs); \
+		(ino)->i_private = (private); \
+		_I_INIT_MORE(ino); \
+	} while (0)
 
 #define I_ISLOCKED(_ino) \
 	((_ino)->i_lckcnt)
@@ -219,10 +222,10 @@ struct inode {
  * Attempt to kill an inode.
  */
 #define I_GONE(_ino) \
-    do { \
-        _I_CHECK_LOCK((_ino), 1); \
-	_sysio_i_gone(_ino); \
-    } while (0)
+	do { \
+		_I_CHECK_LOCK((_ino), 1); \
+		_sysio_i_gone(_ino); \
+	} while (0)
 
 #define I_LOCK(_ino) \
 	do { \
@@ -242,55 +245,55 @@ struct inode {
  * Take soft reference to i-node.
  */
 #define _I_REF_NO_LOCK(_ino) \
-    do { \
-	_I_CHECK_LOCK((_ino), 1); \
-        (_ino)->i_ref++; \
-        assert((_ino)->i_ref); \
-    } while (0)
+	do { \
+		_I_CHECK_LOCK((_ino), 1); \
+		(_ino)->i_ref++; \
+		assert((_ino)->i_ref); \
+	} while (0)
 
 #define I_REF(_ino) \
-    do { \
-	I_LOCK(_ino); \
-        _I_REF_NO_LOCK(_ino); \
-	I_UNLOCK(_ino); \
-    } while (0)
+	do { \
+		I_LOCK(_ino); \
+		_I_REF_NO_LOCK(_ino); \
+		I_UNLOCK(_ino); \
+	} while (0)
 
 /*
  * Release soft reference to i-node, destroying it if last reference is
  * removed.
  */
 #define _I_RELE_NO_LOCK(_ino) \
-    do { \
-        _I_CHECK_LOCK((_ino), 1); \
-	assert((_ino)->i_ref); \
-	if (!--(_ino)->i_ref && (_ino)->i_zombie) \
-	    I_GONE(_ino); \
-    } while (0)
+	do { \
+		_I_CHECK_LOCK((_ino), 1); \
+		assert((_ino)->i_ref); \
+		if (!--(_ino)->i_ref && (_ino)->i_zombie) \
+		I_GONE(_ino); \
+	} while (0)
 
 #define I_RELE(_ino) \
-    do { \
-	I_LOCK(_ino); \
-        _I_RELE_NO_LOCK(_ino); \
-	I_UNLOCK(_ino); \
-    } while (0)
+	do { \
+		I_LOCK(_ino); \
+		_I_RELE_NO_LOCK(_ino); \
+		I_UNLOCK(_ino); \
+	} while (0)
 
 /*
  * Lock and reference i-node.
  */
 #define I_GET(_ino) \
-    do { \
-        I_LOCK(_ino); \
-	_I_REF_NO_LOCK(_ino); \
-    } while (0)
+	do { \
+		I_LOCK(_ino); \
+		_I_REF_NO_LOCK(_ino); \
+	} while (0)
 
 /*
  * Unlock and drop reference to i-node.
  */
 #define I_PUT(_ino) \
-    do { \
-	_I_RELE_NO_LOCK(_ino); \
-	I_UNLOCK(_ino); \
-    } while (0)
+	do { \
+		_I_RELE_NO_LOCK(_ino); \
+		I_UNLOCK(_ino); \
+	} while (0)
 
 /*
  * The "quick string" record (inspired by the structure of the same name
@@ -298,9 +301,9 @@ struct inode {
  * information about the string.
  */
 struct qstr {
-    const char *name;
-    size_t  len;
-    unsigned hashval;
+	const char *name;
+	size_t	len;
+	unsigned hashval;
 };
 
 /*
@@ -309,28 +312,28 @@ struct qstr {
  * common information.
  */
 struct pnode_base {
-    mutex_t pb_mutex;                                   /* record mutex */
-    unsigned pb_lckcnt;                                 /* # recursive locks */
-    struct tree_node *pb_ncache;			/* names cache */
-    struct tree_node pb_tentry;				/* cache node entry */
-    struct pnode_base_key {
-	    struct qstr pbk_name;                       /* entry name */
-	    struct pnode_base *pbk_parent;              /* parent */
-    } pb_key;
-    struct inode *pb_ino;                               /* inode */
-    struct tree_node *pb_children;                      /* children if a dir */
-    struct tree_node pb_sib;                            /* sibling tree rec */
-    LIST_HEAD(, pnode) pb_aliases;                      /* aliases */
+	mutex_t	pb_mutex;				/* record mutex */
+	unsigned pb_lckcnt;				/* # recursive locks */
+	struct tree_node *pb_ncache;			/* names cache */
+	struct tree_node pb_tentry;			/* cache node entry */
+	struct pnode_base_key {
+		struct qstr pbk_name;			/* entry name */
+		struct pnode_base *pbk_parent;		/* parent */
+	} pb_key;
+	struct inode *pb_ino;				/* inode */
+	struct tree_node *pb_children;			/* children if a dir */
+	struct tree_node pb_sib;			/* sibling tree rec */
+	LIST_HEAD(, pnode) pb_aliases;			/* aliases */
 #ifdef I_ASSOCIATIONS
-    LIST_ENTRY(pnode_base) pb_alinks;                   /* names to same ino */
+	LIST_ENTRY(pnode_base) pb_alinks;		/* names to same ino */
 #endif
 #ifdef PB_DEBUG
-    TAILQ_ENTRY(pnode_base) pb_links;                   /* leaf pbnodes links */
+	TAILQ_ENTRY(pnode_base) pb_links;		/* leaf pbnodes links */
 #endif
 };
 
 /*
- * Init a path-base record.
+ *Init a path-base record.
  */
 #define PB_INIT(_pb, _name, _parent) \
 	do { \
@@ -374,25 +377,25 @@ struct pnode_base {
 	} while (0)
 
 /*
- * Lock path-base node and get associated i-node if present.
+ *Lock path-base node and get associated i-node if present.
  */
 #define PB_GET(_pb) \
-    do { \
-	PB_LOCK(_pb); \
-	if ((_pb)->pb_ino) \
-	    I_GET((_pb)->pb_ino); \
-    } while (0)
+	do { \
+		PB_LOCK(_pb); \
+		if ((_pb)->pb_ino) \
+		I_GET((_pb)->pb_ino); \
+	} while (0)
 
 /*
- * Unlock path-base node and put associated i-node if present.
+ *Unlock path-base node and put associated i-node if present.
  */
 #define PB_PUT(_pb) \
-    do { \
-	_PB_CHECK_LOCK((_pb), 1); \
-	if ((_pb)->pb_ino) \
-	    I_PUT((_pb)->pb_ino); \
-    	PB_UNLOCK(_pb); \
-    } while (0)
+	do { \
+		_PB_CHECK_LOCK((_pb), 1); \
+		if ((_pb)->pb_ino) \
+		I_PUT((_pb)->pb_ino); \
+		PB_UNLOCK(_pb); \
+	} while (0)
 
 /*
  * Set path-base node association.
@@ -475,15 +478,15 @@ struct pnode_base {
  * The nodes link is bookkeeping.
  */
 struct pnode {
-    mutex_t p_mutex;                                    /* record mutex */
-    unsigned p_lckcnt;                                  /* # recursive locks */
-    unsigned p_ref;                                     /* soft ref count */
-    struct pnode *p_parent;                             /* parent */
-    struct pnode_base *p_base;                          /* base part */
-    struct mount *p_mount;                              /* mount info */
-    struct pnode *p_cover;                              /* covering pnode */
-    LIST_ENTRY(pnode) p_links;                          /* other aliases */
-    TAILQ_ENTRY(pnode) p_idle;                          /* idle list links */
+	mutex_t	p_mutex;				/* record mutex */
+	unsigned p_lckcnt;				/* # recursive locks */
+	unsigned p_ref;					/* soft ref count */
+	struct pnode *p_parent;				/* parent */
+	struct pnode_base *p_base;			/* base part */
+	struct mount *p_mount;				/* mount info */
+	struct pnode *p_cover;				/* covering pnode */
+	LIST_ENTRY(pnode) p_links;			/* other aliases */
+	TAILQ_ENTRY(pnode) p_idle;			/* idle list links */
 };
 
 /*
@@ -529,59 +532,59 @@ struct pnode {
  * Reference path-tree node.
  */
 #define _P_REF_NO_LOCK(_pno) \
-    do { \
-	_P_CHECK_LOCK((_pno), 1); \
-        if (!(_pno)->p_ref++) \
-            TAILQ_REMOVE(&_sysio_idle_pnodes, (_pno), p_idle); \
-        assert((_pno)->p_ref); \
-    } while (0)
+	do { \
+		_P_CHECK_LOCK((_pno), 1); \
+		if (!(_pno)->p_ref++) \
+		TAILQ_REMOVE(&_sysio_idle_pnodes, (_pno), p_idle); \
+		assert((_pno)->p_ref); \
+	} while (0)
 
 #define P_REF(_pno) \
-    do { \
-	P_LOCK(_pno); \
-        _P_REF_NO_LOCK(_pno); \
-	P_UNLOCK(_pno); \
-    } while (0)
+	do { \
+		P_LOCK(_pno); \
+		_P_REF_NO_LOCK(_pno); \
+		P_UNLOCK(_pno); \
+	} while (0)
 
 /*
  * Release reference to path-tree node.
  */
 #define _P_RELE_NO_LOCK(_pno) \
-    do { \
-	_P_CHECK_LOCK((_pno), 1); \
-        assert((_pno)->p_ref); \
-        if (!--(_pno)->p_ref) \
-            TAILQ_INSERT_TAIL(&_sysio_idle_pnodes, (_pno), p_idle); \
-    } while (0)
+	do { \
+		_P_CHECK_LOCK((_pno), 1); \
+		assert((_pno)->p_ref); \
+		if (!--(_pno)->p_ref) \
+		TAILQ_INSERT_TAIL(&_sysio_idle_pnodes, (_pno), p_idle); \
+	} while (0)
 
 #define P_RELE(_pno) \
-    do { \
-	P_LOCK(_pno); \
-        _P_RELE_NO_LOCK(_pno); \
-	P_UNLOCK(_pno); \
-    } while (0)
+	do { \
+		P_LOCK(_pno); \
+		_P_RELE_NO_LOCK(_pno); \
+		P_UNLOCK(_pno); \
+	} while (0)
 
 /*
  * Lock and reference pnode and get associated path-base node.
  */
 #define P_GET(_pno) \
-    do { \
-	P_LOCK(_pno); \
-        _P_REF_NO_LOCK(_pno); \
-	PB_GET((_pno)->p_base); \
-    } while (0)
+	do { \
+		P_LOCK(_pno); \
+		_P_REF_NO_LOCK(_pno); \
+		PB_GET((_pno)->p_base); \
+	} while (0)
 
 /*
  * Unlock and drop reference to pnode and put associated path-base node.
  * i-node.
  */
 #define P_PUT(_pno) \
-    do { \
-	_P_CHECK_LOCK((_pno), 1); \
-	PB_PUT((_pno)->p_base); \
-        _P_RELE_NO_LOCK(_pno); \
-	P_UNLOCK(_pno); \
-    } while (0)
+	do { \
+		_P_CHECK_LOCK((_pno), 1); \
+		PB_PUT((_pno)->p_base); \
+		_P_RELE_NO_LOCK(_pno); \
+		P_UNLOCK(_pno); \
+	} while (0)
 
 /*
  * Path node meta-call.
@@ -661,51 +664,51 @@ struct pnode {
  * about what they want to accomplish in the end.
  */
 struct intent {
-    unsigned int_opmask;                
-    void    *int_arg1;
-    void    *int_arg2;
+	unsigned int_opmask;
+	void	*int_arg1;
+	void	*int_arg2;
 };
 
 /*
  * Intent operations.
  */
-#define INT_GETATTR         0x01                        /* get attrs */
-#define INT_SETATTR         0x02                        /* set attrs */
-#define INT_UPDPARENT       0x04                        /* insert/delete */
-#define INT_OPEN            0x08                        /* open */
-#define INT_CREAT           (0x10|INT_UPDPARENT)        /* creat obj */
-#define INT_READLINK        0x20                        /* readlink */
+#define INT_GETATTR		0x01			/* get attrs */
+#define INT_SETATTR		0x02			/* set attrs */
+#define INT_UPDPARENT		0x04			/* insert/delete */
+#define INT_OPEN		0x08			/* open */
+#define INT_CREAT		(0x10|INT_UPDPARENT)	/* creat obj */
+#define INT_READLINK		0x20			/* readlink */
 
 #define INTENT_INIT(intnt, mask, arg1, arg2) \
-    do { \
-        (intnt)->int_opmask = (mask); \
-        (intnt)->int_arg1 = (arg1); \
-        (intnt)->int_arg2 = (arg2); \
-    } while (0)
+	do { \
+		(intnt)->int_opmask = (mask); \
+		(intnt)->int_arg1 = (arg1); \
+		(intnt)->int_arg2 = (arg2); \
+	} while (0)
 
 /*
  * Bundled up arguments to _sysio_path_walk.
  */
 struct nameidata {
-    unsigned nd_flags;                                  /* flags (see below) */
-    const char *nd_path;                                /* path arg */
-    struct pnode *nd_pno;                               /* returned pnode */
-    struct pnode *nd_root;                              /* system/user root */
-    struct intent *nd_intent;                           /* intent (NULL ok) */
-    unsigned nd_slicnt;					/* symlink indirects */
+	unsigned nd_flags;				/* flags (see below) */
+	const char *nd_path;				/* path arg */
+	struct pnode *nd_pno;				/* returned pnode */
+	struct pnode *nd_root;				/* system/user root */
+	struct intent *nd_intent;			/* intent (NULL ok) */
+	unsigned nd_slicnt;				/* symlink indirects */
 #ifdef AUTOMOUNT_FILE_NAME
-    unsigned nd_amcnt;					/* automounts */
+	unsigned nd_amcnt;				/* automounts */
 #endif
 };
 
 /*
  * Values for nameidata flags field.
  */
-#define ND_NOFOLLOW	0x01				/* no follow symlinks */
-#define ND_NEGOK	0x02				/* last missing is ok */
-#define ND_NOPERMCHECK	0x04				/* don't check perms */
-#define ND_NXMNT	0x08				/* don't cross mounts */
-#define ND_WANTPARENT	0x10				/* want parent too */
+#define ND_NOFOLLOW		0x01			/* no follow symlinks */
+#define ND_NEGOK		0x02			/* last missing is ok */
+#define ND_NOPERMCHECK		0x04			/* don't check perms */
+#define ND_NXMNT		0x08			/* don't cross mounts */
+#define ND_WANTPARENT		0x10			/* want parent too */
 
 #ifdef AUTOMOUNT_FILE_NAME
 #define _ND_INIT_AUTOMOUNT(nd)	((nd)->nd_amcnt = 0)
@@ -714,29 +717,29 @@ struct nameidata {
 #endif
 
 #define _ND_INIT_OTHERS(nd) \
-    _ND_INIT_AUTOMOUNT(nd)
+	_ND_INIT_AUTOMOUNT(nd)
 
 /*
  * Init nameidata record.
  */
 #define ND_INIT(nd, flags, path, root, intnt) \
-    do { \
-	(nd)->nd_flags = (flags); \
-        (nd)->nd_path = (path); \
-        (nd)->nd_pno = NULL; \
-        (nd)->nd_root = (root); \
-        (nd)->nd_intent = (intnt); \
-        (nd)->nd_slicnt = 0; \
-	_ND_INIT_OTHERS(nd); \
-    } while (0)
+	do { \
+		(nd)->nd_flags = (flags); \
+		(nd)->nd_path = (path); \
+		(nd)->nd_pno = NULL; \
+		(nd)->nd_root = (root); \
+		(nd)->nd_intent = (intnt); \
+		(nd)->nd_slicnt = 0; \
+		_ND_INIT_OTHERS(nd); \
+	} while (0)
 
 /*
  * IO completion callback record.
  */
 struct ioctx_callback {
-    TAILQ_ENTRY(ioctx_callback) iocb_next;             /* list link */
-    void    (*iocb_f)(struct ioctx *, void *);         /* cb func */
-    void    *iocb_data;                                /* cb data */
+	TAILQ_ENTRY(ioctx_callback) iocb_next;		/* list link */
+	void	(*iocb_f)(struct ioctx *, void *);	/* cb func */
+	void	*iocb_data;				/* cb data */
 };
 
 /*
@@ -744,40 +747,40 @@ struct ioctx_callback {
  * holds the completion information. It's too big :-(
  */
 struct ioctx {
-    LIST_ENTRY(ioctx) ioctx_link;                       /* AIO list link */
-    unsigned
-        ioctx_fast                      : 1,		/* from stack space */
-	ioctx_done			: 1,		/* transfer complete */
-	ioctx_write			: 1;		/* op is a write */
-    struct pnode *ioctx_pno;				/* p-node */
-    const struct iovec *ioctx_iov;                      /* scatter/gather vec */
-    size_t  ioctx_iovlen;                               /* iovec length */
-    const struct intnl_xtvec *ioctx_xtv;                /* extents */
-    size_t  ioctx_xtvlen;                               /* xtv length */
-    ssize_t ioctx_cc;                                   /* rtn char count */
-    int ioctx_errno;                                    /* error number */
-    TAILQ_HEAD(, ioctx_callback) ioctx_cbq;             /* callback queue */
-    void *ioctx_private;				/* driver data */
+	LIST_ENTRY(ioctx) ioctx_link;			/* AIO list link */
+	unsigned
+		ioctx_fast:1,				/* from stack space */
+		ioctx_done:1,				/* transfer complete */
+		ioctx_write:1;				/* op is a write */
+	struct pnode *ioctx_pno;			/* p-node */
+	const struct iovec *ioctx_iov;			/* scatter/gather vec */
+	size_t	ioctx_iovlen;				/* iovec length */
+	const struct intnl_xtvec *ioctx_xtv;		/* extents */
+	size_t	ioctx_xtvlen;				/* xtv length */
+	ssize_t	ioctx_cc;				/* rtn char count */
+	int	ioctx_errno;				/* error number */
+	TAILQ_HEAD(, ioctx_callback) ioctx_cbq;		/* callback queue */
+	void	*ioctx_private;				/* driver data */
 };
 
 /*
  * Init IO context record.
  */
 #define IOCTX_INIT(ioctx, fast, wr, pno, iov, iovlen, xtv, xtvlen) \
-    do { \
-	(ioctx)->ioctx_fast = (fast); \
-	(ioctx)->ioctx_done = 0; \
-	(ioctx)->ioctx_write = (wr) ? 1 : 0; \
-        (ioctx)->ioctx_pno = (pno); \
-        (ioctx)->ioctx_iov = (iov); \
-        (ioctx)->ioctx_iovlen = (iovlen); \
-        (ioctx)->ioctx_xtv = (xtv); \
-        (ioctx)->ioctx_xtvlen = (xtvlen); \
-        (ioctx)->ioctx_cc = 0; \
-        (ioctx)->ioctx_errno = 0; \
-        TAILQ_INIT(&(ioctx)->ioctx_cbq); \
-        (ioctx)->ioctx_private = NULL; \
-    } while (0)
+	do { \
+		(ioctx)->ioctx_fast = (fast); \
+		(ioctx)->ioctx_done = 0; \
+		(ioctx)->ioctx_write = (wr) ? 1 : 0; \
+		(ioctx)->ioctx_pno = (pno); \
+		(ioctx)->ioctx_iov = (iov); \
+		(ioctx)->ioctx_iovlen = (iovlen); \
+		(ioctx)->ioctx_xtv = (xtv); \
+		(ioctx)->ioctx_xtvlen = (xtvlen); \
+		(ioctx)->ioctx_cc = 0; \
+		(ioctx)->ioctx_errno = 0; \
+		TAILQ_INIT(&(ioctx)->ioctx_cbq); \
+		(ioctx)->ioctx_private = NULL; \
+	} while (0)
 
 /*
  * Return whether access to a pnode is read-only.
@@ -791,22 +794,23 @@ extern TAILQ_HEAD(inodes_head, inode) _sysio_inodes;
 extern TAILQ_HEAD(pnodes_head, pnode) _sysio_idle_pnodes;
 
 extern int _sysio_i_init(void);
+
 #ifdef ZERO_SUM_MEMORY
 extern void _sysio_i_shutdown(void);
 #endif
 extern struct inode *_sysio_i_new(struct filesys *fs,
-                                  struct file_identifier *fid,
+				  struct file_identifier *fid,
 				  struct intnl_stat *stat,
 				  unsigned immunity,
-                                  struct inode_ops *ops,
-                                  void *private);
+				  struct inode_ops *ops,
+				  void *private);
 extern struct inode *_sysio_i_find(struct filesys *fs,
-                                   struct file_identifier *fid);
+				   struct file_identifier *fid);
 extern void _sysio_i_gone(struct inode *ino);
 extern void _sysio_i_undead(struct inode *ino);
 extern struct pnode_base *_sysio_pb_new(struct qstr *name,
-                                        struct pnode_base *parent,
-                                        struct inode *ino);
+					struct pnode_base *parent,
+					struct inode *ino);
 extern void _sysio_pb_gone(struct pnode_base *pb);
 extern void _sysio_pb_disconnect(struct pnode_base *pb);
 extern int _sysio_p_path(struct pnode *pno, char **bufp, size_t size);
@@ -814,25 +818,24 @@ extern int _sysio_p_path(struct pnode *pno, char **bufp, size_t size);
 extern void _sysio_p_show(const char *pre, struct pnode *pno);
 #endif
 extern int _sysio_p_find_alias(struct pnode *parent,
-                               struct qstr *name,
-                               struct pnode **pnop);
+			       struct qstr *name,
+			       struct pnode **pnop);
 extern int _sysio_p_validate(struct pnode *pno,
-                             struct intent *intnt,
-                             const char *path);
+			     struct intent *intnt,
+			     const char *path);
 extern struct pnode *_sysio_p_new_alias(struct pnode *parent,
-                                        struct pnode_base *pb,
-                                        struct mount *mnt);
+					struct pnode_base *pb,
+					struct mount *mnt);
 extern void _sysio_p_gone(struct pnode *pno);
 extern size_t _sysio_p_prune(struct pnode *root);
 extern void _sysio_p_get2(struct pnode *pno1, struct pnode *pno2);
 extern int _sysio_pb_pathof(struct pnode_base *pb,
-			    char separator,
-			    char **pathp);
+			    char separator, char **pathp);
 extern char *_sysio_pb_path(struct pnode_base *pb, char separator);
 extern ssize_t _sysio_p_filldirentries(struct pnode *pno,
 				       char *buf,
 				       size_t nbytes,
-				       _SYSIO_OFF_T *__restrict basep);
+				       _SYSIO_OFF_T * __restrict basep);
 extern int _sysio_p_setattr(struct pnode *pno,
 			    unsigned mask,
 			    struct intnl_stat *stbuf);
@@ -843,15 +846,17 @@ extern int _sysio_p_rmdir(struct pnode *pno);
 extern ssize_t _sysio_p_readlink(struct pnode *pno, char *buf, size_t bufsiz);
 extern int _sysio_p_rename(struct pnode *old, struct pnode *new);
 extern int _sysio_p_iiox(int (*f)(struct ioctx *),
-			  struct pnode *pno,
-			  _SYSIO_OFF_T limit,
-			  const struct iovec *iov, size_t iov_count,
-			  void (*release_iov)(struct ioctx *, void *),
-			  const struct intnl_xtvec *xtv, size_t xtv_count,
-			  void (*release_xtv)(struct ioctx *, void *),
-			  void (*completio)(struct ioctx *, void *),
-			  void *data,
-			  struct ioctx **ioctxp);
+			 struct pnode *pno,
+			 _SYSIO_OFF_T limit,
+			 const struct iovec *iov,
+			 size_t iov_count,
+			 void (*release_iov)(struct ioctx *, void *),
+			 const struct intnl_xtvec *xtv,
+			 size_t xtv_count,
+			 void (*release_xtv)(struct ioctx *, void *),
+			 void (*completio)(struct ioctx *, void *),
+			 void *data,
+			 struct ioctx **ioctxp);
 extern void _sysio_do_noop(void);
 extern void _sysio_do_illop(void);
 extern int _sysio_do_ebadf(void);
@@ -868,18 +873,18 @@ extern void _sysio_next_component(const char *path, struct qstr *name);
 extern int _sysio_epermitted(struct pnode *pno, int amode, int effective);
 extern int _sysio_permitted(struct pnode *pno, int amode);
 extern int _sysio_namei(struct pnode *pno,
-                        const char *path,
-                        unsigned flags,
-                        struct intent *intnt,
-                        struct pnode **pnop);
+			const char *path,
+			unsigned flags,
+			struct intent *intnt,
+			struct pnode **pnop);
 extern int _sysio_p_chdir(struct pnode *pno);
 extern int _sysio_ioctx_init(void);
 extern void _sysio_ioctx_enter(struct ioctx *ioctx);
 extern struct ioctx *_sysio_ioctx_new(struct pnode *pno,
 				      int wr,
-                                      const struct iovec *iov,
+				      const struct iovec *iov,
 				      size_t iovlen,
-                                      const struct intnl_xtvec *xtv,
+				      const struct intnl_xtvec *xtv,
 				      size_t xtvlen);
 extern int _sysio_ioctx_cb(struct ioctx *ioctx,
 			   void (*f)(struct ioctx *, void *),
