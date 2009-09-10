@@ -271,12 +271,9 @@ extern void _sysio_run_trace_q(void *q,
 			       const char *fmt,
 			       ...);
 
-extern mutex_t _sysio_biglock;
-
-/* Interface enter/leave hook functions  */
-#define SYSIO_ENTER(tag, fmt, ...)					\
+/* Trace enter/leave hook functions  */
+#define _SYSIO_TRACE_ENTER(tag, fmt, ...)				\
 	do { \
-		mutex_lock(&_sysio_biglock);				\
 		_sysio_run_trace_q(_sysio_entry_trace_q,		\
 				   __FILE__, __func__, __LINE__,	\
 				   SYSIO_TTAG(tag),			\
@@ -284,22 +281,35 @@ extern mutex_t _sysio_biglock;
 				   __VA_ARGS__);			\
 	} while (0)
 
-#define SYSIO_LEAVE(tag, fmt, ...)					\
+#define _SYSIO_TRACE_LEAVE(tag, fmt, ...)				\
 	do { \
 		_sysio_run_trace_q(_sysio_exit_trace_q,			\
 				   __FILE__, __func__, __LINE__,	\
 				   SYSIO_TTAG(tag),			\
 				   (fmt),				\
 				   __VA_ARGS__);			\
-		mutex_unlock(&_sysio_biglock);				\
 	} while (0)
 
 #else /* !defined(SYSIO_TRACING) */
-#define SYSIO_ENTER(tag, fmt, ...)					\
+#define _SYSIO_TRACE_ENTER(tag, fmt, ...)				\
 	do { } while (0)
-#define SYSIO_LEAVE(tag, fmt, ...)					\
+#define _SYSIO_TRACE_LEAVE(tag, fmt, ...)				\
 	do { } while (0)
 #endif /* !defined(SYSIO_TRACING) */
+
+extern mutex_t _sysio_biglock;
+
+/* Interface enter/leave hook functions  */
+#define SYSIO_ENTER(tag, fmt, ...)					\
+	do {								\
+		mutex_lock(&_sysio_biglock);				\
+		_SYSIO_TRACE_ENTER(tag, fmt, __VA_ARGS__);		\
+	} while (0)
+#define SYSIO_LEAVE(tag, fmt, ...)					\
+	do {								\
+		_SYSIO_TRACE_LEAVE(tag, fmt, __VA_ARGS__);		\
+		mutex_unlock(&_sysio_biglock);				\
+	} while (0)
 
 /* Accounting for IO stats; Read and write character count. */
 #if defined(REDSTORM)
