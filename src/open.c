@@ -179,7 +179,8 @@ SYSIO_INTERFACE_NAME(open)(const char *path, int flags, ...)
 	 * Ask for the open/creat.
 	 */
 	rtn = _sysio_open(pno, flags, mode);
-	P_PUT(pno->p_parent);
+	if (ndflags & ND_WANTPARENT)
+		P_PUT(pno->p_parent);
 	if (rtn)
 		goto error;
 	/*
