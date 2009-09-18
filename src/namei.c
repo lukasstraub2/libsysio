@@ -348,7 +348,7 @@ _sysio_path_walk(struct pnode *parent, struct nameidata *nd)
 			ino = nd->nd_pno->p_base->pb_ino;
 		}
 #ifdef AUTOMOUNT_FILE_NAME
-		else if ((nd->nd_flags & ND_NXMNT) &&
+		else if (!(nd->nd_flags & ND_NXMNT) &&
 			 ino &&
 			 nd->nd_amcnt < MAX_MOUNT_DEPTH &&
 			 S_ISDIR(ino->i_stbuf.st_mode) &&
