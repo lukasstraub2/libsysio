@@ -533,7 +533,7 @@ _sysio_pb_new(struct qstr *name, struct pnode_base *parent, struct inode *ino)
 
 	if (pb->pb_key.pbk_parent) {
 #if defined(PB_DEBUG)
-		if (!parent->pb_children.lh_first) {
+		if (!parent->pb_children) {
 			/*
 			 * The parent is no longer a leaf. We
 			 * need to remove it from that list.
