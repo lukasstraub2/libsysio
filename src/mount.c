@@ -538,7 +538,7 @@ _sysio_sub_fsswop_mount(const char *source,
 		FS_REF(nameidata.nd_pno->p_mount->mnt_fs);
 		*mntp = mnt;
 	}
-	P_RELE(nameidata.nd_pno);
+	P_PUT(nameidata.nd_pno);
 	return err;
 }
 
