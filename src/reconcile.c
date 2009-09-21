@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2004 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2009 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -36,7 +36,7 @@
  * Lee Ward
  * Sandia National Laboratories, New Mexico
  * P.O. Box 5800
- * Albuquerque, NM 87185-1110
+ * Albuquerque, NM 87185-1319
  *
  * lee@sandia.gov
  */
@@ -86,15 +86,14 @@ _sysio_validx(const struct intnl_xtvec *xtv, size_t xtvlen,
 	      _SYSIO_OFF_T limit)
 {
 	ssize_t	acc, cc;
-	struct iovec iovec;
-	struct intnl_xtvec xtvec;
+	struct iovec iovec = { NULL, 0 };
+	struct intnl_xtvec xtvec = { 0, 0 };
 	_SYSIO_OFF_T off;
 
 	if (!(xtvlen && iovlen))
 		return -EINVAL;
 
 	acc = 0;
-	xtvec.xtv_len = iovec.iov_len = 0;
 	do {
 		while (!xtvec.xtv_len) {
 			if (!xtvlen--)
