@@ -262,6 +262,28 @@ static struct mount *native_internal_mount = NULL;
 #define I2NI(ino)	((struct native_inode *)((ino)->i_private))
 
 /*
+ * Simple stat of path or file.
+ */
+static int
+native_simple_stat(const char *path, struct inode *ino, struct intnl_stat *buf)
+{
+	int	err;
+	struct native_inode *nino;
+	struct _sysio_native_stat stbuf;
+
+	if (path)
+		err = syscall(SYSIO_SYS_stat, path, &stbuf);
+	else if ((nino = ino ? I2NI(ino) : NULL) && nino->ni_fd >= 0)
+		err = syscall(SYSIO_SYS_fstat, nino->ni_fd, &stbuf);
+	else
+		abort();
+	if (err)
+		return -errno;
+	SYSIO_COPY_STAT(&stbuf, buf);
+	return 0;
+}
+
+/*
  * stat -- by path.
  */
 static int
@@ -270,33 +292,18 @@ native_stat(const char *path,
 	    time_t t,
 	    struct intnl_stat *buf)
 {
-	struct native_inode *nino;
+	struct intnl_stat mybuf;
 	int	err;
-	struct _sysio_native_stat stbuf;
 
-	nino = ino ? I2NI(ino) : NULL;
-
-	if (path)
-		err = syscall(SYSIO_SYS_stat, path, &stbuf);
-	else if (nino && nino->ni_fd >= 0)
-		err = syscall(SYSIO_SYS_fstat, nino->ni_fd, &stbuf);
-	else
-		abort();
-	if (err) {
-		if (nino)
-			nino->ni_attrtim = 0;
-		return -errno;
-	}
-	if (nino) {
-		nino->ni_attrtim = t;
-		SYSIO_COPY_STAT(&stbuf, &ino->i_stbuf);
-		if (buf)
-			*buf = ino->i_stbuf;
-		return 0;
-	}
 	if (!buf)
-		return 0;
-	SYSIO_COPY_STAT(&stbuf, buf);
+		buf = &mybuf;
+	err = native_simple_stat(path, ino, buf);
+	if (err)
+		t = 0;
+	else if (ino)
+		ino->i_stbuf = *buf;
+	if (ino)
+		I2NI(ino)->ni_attrtim = t;
 	return 0;
 }
 
@@ -607,33 +614,28 @@ native_ibind(struct filesys *fs,
 	     time_t t,
 	     struct inode **inop)
 {
-	struct intnl_stat ostbuf, stbuf;
+	struct intnl_stat buf;
 	int	err;
 	struct inode *ino;
 
-	if (*inop)
-		ostbuf = (*inop)->i_stbuf;
-
-	err = native_stat(path, *inop, t, &stbuf);
+	err = native_simple_stat(path, *inop, &buf);
 	if (err)
 		return err;
-
-	/* 
-	 * Validate?
-	 */
+	t += FS2NFS(fs)->nfs_atimo;
 	if (*inop) {
-		if (!native_i_invalid(*inop, &ostbuf))
-			return 0;
-		/*
-		 * Invalidate.
+		/* 
+		 * Revalidate.
 		 */
+		if (!native_i_invalid(*inop, &buf)) {
+			(*inop)->i_stbuf = buf;
+			I2NI(*inop)->ni_attrtim = t;
+			return 0;
+		}
 		_sysio_i_undead(*inop);
 		*inop = NULL;
 	}
-
-	if (!(ino = native_iget(fs, t + FS2NFS(fs)->nfs_atimo, &stbuf)))
+	if (!(ino = native_iget(fs, t, &buf)))
 		return -ENOMEM;
-
 	*inop = ino;
 	return 0;
 }
@@ -876,7 +878,11 @@ out:
 	/*
 	 * We must refresh the cached attributes.
 	 */
-	if (!err && native_stat(path, ino, _SYSIO_LOCAL_TIME(), NULL) != 0)
+	if (!err &&
+	    native_stat(path,
+			ino,
+			_SYSIO_LOCAL_TIME() + FS2NFS(ino->i_fs)->nfs_atimo,
+			NULL) != 0)
 		abort();
 	if (path)
 		free(path);
