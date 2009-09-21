@@ -296,11 +296,11 @@ SYSIO_INTERFACE_NAME(fhi_iowait)(ioid_t ioid)
 	do {
 		ioctx = _sysio_ioctx_find(ioid);
 		if (!ioctx) {
-			err = -EINVAL;
+			cc = -EINVAL;
 			break;
 		}
 		if (!_sysio_ioctx_done(ioctx)) {
-			err = -EWOULDBLOCK;
+			cc = -EWOULDBLOCK;
 			break;
 		}
 		pno = ioctx->ioctx_pno;
@@ -563,6 +563,7 @@ SYSIO_INTERFACE_NAME(fhi_lookup)(struct file_handle_info *parent_fhi,
 			      iopmask,
 			      result);
 
+	len = 0;
 	do {
 		INTENT_INIT(&intent, iopmask, NULL, NULL);
 		err = fhi_namei(parent_fhi, path, ND_NOFOLLOW, &intent, &pno);
@@ -1045,7 +1046,7 @@ SYSIO_INTERFACE_NAME(fhi_getdirentries64)(struct file_handle_info *fhi,
 	do {
 		err = find_alias(fhi, &pno);
 		if (err) {
-			err = -ESTALE;
+			cc = -ESTALE;
 			break;
 		}
 
