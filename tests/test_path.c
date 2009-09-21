@@ -198,6 +198,7 @@ statit(const char *path)
 	/*
 	 * Print path and type.
 	 */
+	cc = 0;
 	if (S_ISLNK(stbuf.st_mode)) {
 		cc = SYSIO_INTERFACE_NAME(readlink)(path, buf, sizeof(buf));
 		if (cc < 0) {
