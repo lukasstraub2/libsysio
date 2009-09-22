@@ -304,7 +304,7 @@ _sysio_i_gone(struct inode *ino)
 
 	if (ino->i_ref)
 		abort();
-#ifdef I_ASSOCIATIIONS
+#ifdef I_ASSOCIATIONS
 	assert(!I_ISASSOC(ino));
 #endif
 	if (!ino->i_zombie) 
