@@ -397,6 +397,22 @@ struct pnode_base {
 		PB_UNLOCK(_pb); \
 	} while (0)
 
+#ifdef I_ASSOCIATIONS
+#define _PB_ADD_ASSOC(_pb) \
+	do { \
+		LIST_INSERT_HEAD(&(_pb)->pb_ino->i_assoc, \
+				 (_pb), \
+				 pb_alinks); \
+	} while (0)
+#define _PB_REMOVE_ASSOC(_pb) \
+	do { \
+		LIST_REMOVE((_pb), pb_alinks); \
+	} while (0)
+#else
+#define _PB_ADD_ASSOC(_pb)
+#define _PB_REMOVE_ASSOC(_pb)
+#endif
+
 /*
  * Set path-base node association.
  *
@@ -408,40 +424,22 @@ struct pnode_base {
  * NB(2): We no longer support re-association. Now, an association can be
  * set, anew, or cleared (only when destroying the path-base node.
  */
-#ifdef I_ASSOCIATIONS
 #define PB_SET_ASSOC(_pb, _ino) \
 	do { \
 		_PB_CHECK_LOCK((_pb), 1); \
 		if ((_pb)->pb_ino) { \
 			assert(!(_ino)); \
 			_I_CHECK_LOCK((_pb)->pb_ino, 1); \
-			LIST_REMOVE((_pb), pb_alinks); \
+			_PB_REMOVE_ASSOC(_pb); \
 			_I_RELE_NO_LOCK((_pb)->pb_ino); \
 		} \
 		(_pb)->pb_ino = (_ino); \
 		if ((_pb)->pb_ino) { \
 			_I_CHECK_LOCK((_pb)->pb_ino, 1); \
-			LIST_INSERT_HEAD(&(_pb)->pb_ino->i_assoc, \
-					 (_pb), \
-					 pb_alinks); \
+			_PB_ADD_ASSOC(_pb); \
 			_I_REF_NO_LOCK((_pb)->pb_ino); \
 		} \
 	} while (0)
-#else
-#define PB_SET_ASSOC(_pb, _ino) \
-	do { \
-		assert(!((_pb)->pb_ino && (_ino))); \
-		if ((_pb)->pb_ino) { \
-			_I_CHECK_LOCK((_pb)->pb_ino, 1); \
-			_I_RELE_NO_LOCK((_pb)->pb_ino); \
-		} \
-		(_pb)->pb_ino = (_ino); \
-		if ((_pb)->pb_ino) { \
-			_I_CHECK_LOCK((_pb)->pb_ino, 1); \
-			_I_REF_NO_LOCK((_pb)->pb_ino); \
-		} \
-	} while (0)
-#endif
 
 /*
  * Since a file system may be multiply mounted, in different parts of the local
