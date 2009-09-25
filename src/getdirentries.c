@@ -173,7 +173,7 @@ _p_getdirentries(struct pnode *pno,
 }
 
 static ssize_t
-_getdirentries(int fd,
+getdirentries_common(int fd,
 	       char *buf,
 	       size_t nbytes,
 	       _SYSIO_OFF_T * __restrict basep,
@@ -258,7 +258,7 @@ PREPEND(_, SYSIO_INTERFACE_NAME(getdirentries64))(int fd,
 						  off_t * __restrict basep)
 {
 
-	return _getdirentries(fd, buf, nbytes, basep, (filldir_t )filldir64);
+	return getdirentries_common(fd, buf, nbytes, basep, (filldir_t )filldir64);
 }
 
 #undef getdirentries64
@@ -332,7 +332,7 @@ SYSIO_INTERFACE_NAME(getdirentries)(int fd,
 #endif
 
 	pos = *basep;
-	cc = _getdirentries(fd, buf, nbytes, &pos, (filldir_t )filldir);
+	cc = getdirentries_common(fd, buf, nbytes, &pos, (filldir_t )filldir);
 	if (cc > 0)
 		*basep = pos;
 	return _cast cc;
