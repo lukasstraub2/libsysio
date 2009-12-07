@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2004 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2009 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -36,7 +36,7 @@
  * Lee Ward
  * Sandia National Laboratories, New Mexico
  * P.O. Box 5800
- * Albuquerque, NM 87185-1110
+ * Albuquerque, NM 87185-1319
  *
  * lee@sandia.gov
  */
@@ -217,7 +217,9 @@ static struct inode_ops native_i_ops = {
 	native_inop_pos,
 	native_inop_iodone,
 	native_inop_fcntl,
+	NULL,
 	native_inop_sync,
+	NULL,
 	native_inop_datasync,
 	native_inop_ioctl,
 	native_inop_mknod,

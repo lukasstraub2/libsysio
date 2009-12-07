@@ -260,7 +260,8 @@ _sysio_i_new(struct filesys *fs,
 		operations.inop_pos = o->inop_pos;
 		operations.inop_iodone = o->inop_iodone;
 		operations.inop_fcntl = o->inop_fcntl;
-		operations.inop_datasync = o->inop_datasync;
+		operations.inop_old_datasync = o->inop_old_datasync;
+		operations.inop_idatasync = o->inop_idatasync;
 		operations.inop_ioctl = o->inop_ioctl;
 	}
 	I_INIT(ino, fs, stat, &operations, fid, immunity, private);

@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2004 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2009 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -36,7 +36,7 @@
  * Lee Ward
  * Sandia National Laboratories, New Mexico
  * P.O. Box 5800
- * Albuquerque, NM 87185-1110
+ * Albuquerque, NM 87185-1319
  *
  * lee@sandia.gov
  */
@@ -336,4 +336,14 @@ extern ssize_t SYSIO_INTERFACE_NAME(write64x)(int fd,
 					      const struct xtvec64 *xtv,
 					      size_t xtv_count);
 #endif
+
+/*
+ * Sync file
+ */
+extern ioid_t SYSIO_INTERFACE_NAME(ifsync)(int fd);
+
+/*
+ * Sync file data
+ */
+extern ioid_t SYSIO_INTERFACE_NAME(ifdatasync)(int fd);
 #endif /* ! _XTIO_H_ */

@@ -637,6 +637,7 @@ iio64x(int (*f)(struct ioctx *),
 				  iov, iov_count, NULL,
 				  xtv, xtv_count, NULL,
 				  NULL, NULL,
+				  NULL,
 				  ioctxp);
 		if (err) {
 			if (err == -EBADF)

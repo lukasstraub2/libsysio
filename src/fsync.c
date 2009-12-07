@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2009 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -36,7 +36,7 @@
  * Lee Ward
  * Sandia National Laboratories, New Mexico
  * P.O. Box 5800
- * Albuquerque, NM 87185-1110
+ * Albuquerque, NM 87185-1319
  *
  * lee@sandia.gov
  */
@@ -50,17 +50,63 @@
 #include <sys/queue.h>
 
 #include "sysio.h"
+#include "xtio.h"
 #include "inode.h"
 #include "file.h"
 
-int
-SYSIO_INTERFACE_NAME(fsync)(int fd)
+struct fake_args {
+	int	(*f)(struct pnode *);
+};
+
+static int
+fakeit(struct ioctx *ioctx)
+{
+	struct fake_args *f;
+
+	f = ioctx->ioctx_args;
+	ioctx->ioctx_cc = (*(f->f))(ioctx->ioctx_pno);
+	ioctx->ioctx_done = 1;
+
+	return 0;
+}
+
+static int
+_sysio_p_sync(struct pnode *pno, struct ioctx **ioctxp)
+{
+	void	*args;
+	struct fake_args fake;
+	int	(*f)(struct ioctx *);
+	int	err;
+
+	args = NULL;
+	if (pno->p_base->pb_ino->i_ops.inop_isync)
+		f = PNOP_FUNC(pno, isync);
+	else {
+		f = fakeit;
+		fake.f = PNOP_FUNC(pno, old_sync);
+		args = &fake;
+	}
+	err =
+	    _sysio_p_iiox(f,
+			  pno,
+			  -1,
+			  NULL, 0, NULL,
+			  NULL, 0, NULL,
+			  NULL, NULL,
+			  args,
+			  ioctxp);
+	return err;
+}
+
+ioid_t
+SYSIO_INTERFACE_NAME(ifsync)(int fd)
 {
 	int	err;
 	struct file *fil;
+	struct ioctx *ioctx;
 	SYSIO_INTERFACE_DISPLAY_BLOCK;
 
-	SYSIO_INTERFACE_ENTER(fsync, "%d", fd);
+	SYSIO_INTERFACE_ENTER(ifsync, "%d", fd);
 	err = 0;
 	do {
 		fil = _sysio_fd_find(fd);
@@ -68,29 +114,83 @@ SYSIO_INTERFACE_NAME(fsync)(int fd)
 			err = -EBADF;
 		if (err)
 			break;
-		err = PNOP_SYNC(fil->f_pno);
+		err = _sysio_p_sync(fil->f_pno, &ioctx);
 		FIL_PUT(fil);
 	} while (0);
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fsync, "%d", 0);
+	SYSIO_INTERFACE_RETURN(err ? IOID_FAIL : ioctx, err, ifsync, "%p", 0);
+}
+
+int
+SYSIO_INTERFACE_NAME(fsync)(int fd)
+{
+	ioid_t	ioid;
+
+	ioid = SYSIO_INTERFACE_NAME(ifsync)(fd);
+	if (ioid == IOID_FAIL)
+		return -1;
+	return SYSIO_INTERFACE_NAME(iowait(ioid));
+}
+
+static int
+_sysio_p_datasync(struct pnode *pno, struct ioctx **ioctxp)
+{
+	void	*args;
+	struct fake_args fake;
+	int	(*f)(struct ioctx *);
+	int	err;
+
+	args = NULL;
+	if (pno->p_base->pb_ino->i_ops.inop_idatasync)
+		f = PNOP_FUNC(pno, idatasync);
+	else {
+		f = fakeit;
+		fake.f = PNOP_FUNC(pno, old_datasync);
+		args = &fake;
+	}
+	err =
+	    _sysio_p_iiox(f,
+			  pno,
+			  -1,
+			  NULL, 0, NULL,
+			  NULL, 0, NULL,
+			  NULL, NULL,
+			  args,
+			  ioctxp);
+	return err;
+}
+
+ioid_t
+SYSIO_INTERFACE_NAME(ifdatasync)(int fd)
+{
+	int	err;
+	struct file *fil;
+	struct ioctx *ioctx;
+	SYSIO_INTERFACE_DISPLAY_BLOCK;
+
+	SYSIO_INTERFACE_ENTER(ifdatasync, "%d", fd);
+	err = 0;
+	do {
+		fil = _sysio_fd_find(fd);
+		if (!FIL_FILEOK(fil))
+			err = -EBADF;
+		if (err)
+			break;
+		err = _sysio_p_datasync(fil->f_pno, &ioctx);
+		FIL_PUT(fil);
+	} while (0);
+	SYSIO_INTERFACE_RETURN(err ? IOID_FAIL : ioctx,
+			       err,
+			       ifdatasync,
+			       "%p", 0);
 }
 
 int
 SYSIO_INTERFACE_NAME(fdatasync)(int fd)
 {
-	int	err;
-	struct file *fil;
-	SYSIO_INTERFACE_DISPLAY_BLOCK;
+	ioid_t	ioid;
 
-	SYSIO_INTERFACE_ENTER(fdatasync, "%d", fd);
-	err = 0;
-	do {
-		fil = _sysio_fd_find(fd);
-		if (!FIL_FILEOK(fil))
-			err = -EBADF;
-		if (err)
-			break;
-		err = PNOP_DATASYNC(fil->f_pno);
-		FIL_PUT(fil);
-	} while (0);
-	SYSIO_INTERFACE_RETURN(err ? -1 : 0, err, fdatasync, "%d", 0);
+	ioid = SYSIO_INTERFACE_NAME(ifdatasync)(fd);
+	if (ioid == IOID_FAIL)
+		return -1;
+	return SYSIO_INTERFACE_NAME(iowait(ioid));
 }

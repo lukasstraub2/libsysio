@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2007 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2009 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -36,7 +36,7 @@
  * Lee Ward
  * Sandia National Laboratories, New Mexico
  * P.O. Box 5800
- * Albuquerque, NM 87185-1110
+ * Albuquerque, NM 87185-1319
  *
  * lee@sandia.gov
  */
@@ -102,11 +102,11 @@ _sysio_ioctx_enter(struct ioctx *ioctx)
  */
 struct ioctx *
 _sysio_ioctx_new(struct pnode *pno,
-		 int wr,
 		 const struct iovec *iov,
 		 size_t iovlen,
 		 const struct intnl_xtvec *xtv,
-		 size_t xtvlen)
+		 size_t xtvlen,
+		 void *args)
 {
 	struct ioctx *ioctx;
 
@@ -120,10 +120,10 @@ _sysio_ioctx_new(struct pnode *pno,
 
 	IOCTX_INIT(ioctx,
 		   0,
-		   wr,
 		   pno,
 		   iov, iovlen,
-		   xtv, xtvlen);
+		   xtv, xtvlen,
+		   args);
 
 	/*
 	 * Link request onto the outstanding requests queue.

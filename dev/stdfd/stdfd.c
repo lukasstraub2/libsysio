@@ -91,7 +91,7 @@ _sysio_stdfd_init()
 	stdfd_operations.inop_write = stdfd_write;
 	stdfd_operations.inop_iodone = stdfd_iodone;
 	stdfd_operations.inop_fcntl = stdfd_fcntl;
-	stdfd_operations.inop_datasync = stdfd_datasync;
+	stdfd_operations.inop_old_datasync = stdfd_datasync;
 	stdfd_operations.inop_ioctl = stdfd_ioctl;
 
 	mjr =

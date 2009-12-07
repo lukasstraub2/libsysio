@@ -72,6 +72,7 @@ _sysio_post_io(int (*f)(struct ioctx *ioctx),
 	       void (*release_xtv)(struct ioctx *, void *),
 	       void (*completio)(struct ioctx *, void *),
 	       struct file *fil,
+	       void *args,
 	       struct ioctx **ioctxp)
 {
 	struct ioctx *ioctx;
@@ -85,9 +86,9 @@ _sysio_post_io(int (*f)(struct ioctx *ioctx),
 	 */
 	ioctx =
 	    _sysio_ioctx_new(pno,
-			     0,
 			     iov, iov_count,
-			     xtv, xtv_count);
+			     xtv, xtv_count,
+			     args);
 	if (ioctx == NULL)
 		return -ENOMEM;
 	do {
@@ -161,6 +162,7 @@ _do_p_aio(int (*f)(struct ioctx *ioctx),
 				   iov, 1, free_arg,
 				   xtv, 1, free_arg,
 				   NULL, NULL,
+				   NULL,
 				   ioctxp);
 	}
 	if (err) {
@@ -213,10 +215,10 @@ _sysio_p_iiox(int (*f)(struct ioctx *),
 	      void (*release_xtv)(struct ioctx *, void *),
 	      void (*completio)(struct ioctx *, void *),
 	      void *data,
+	      void *args,
 	      struct ioctx **ioctxp)
 {
 	int	err;
-	ssize_t	cc;
 
 	err = 0;
 	do {
@@ -233,14 +235,20 @@ _sysio_p_iiox(int (*f)(struct ioctx *),
 			break;
 		}
 
-		/*
-		 * Valid maps?
-		 */
-		cc =
-		    _sysio_validx(xtv, xtv_count, iov, iov_count, limit);
-		if (cc < 0) {
-			err = cc;
-			break;
+		if (limit && xtv && iov) {
+			ssize_t	cc;
+
+			/*
+			 * Valid maps?
+		 	*/
+			cc =
+			    _sysio_validx(xtv, xtv_count,
+					  iov, iov_count,
+					  limit);
+			if (cc < 0) {
+				err = cc;
+				break;
+			}
 		}
 		/*
 		 * Post the operation.
@@ -250,7 +258,9 @@ _sysio_p_iiox(int (*f)(struct ioctx *),
 				   pno,
 				   iov, iov_count, release_iov,
 				   xtv, xtv_count, release_xtv,
-				   completio, data,
+				   completio,
+				   data,
+				   args,
 				   ioctxp);
 	} while (0);
 	return err;
@@ -291,6 +301,7 @@ _sysio_iiox(direction writing,
 			  iov, iov_count, release_iov,
 			  xtv, xtv_count, release_xtv,
 			  completio, fil,
+			  NULL,
 			  ioctxp);
 	return err;
 }

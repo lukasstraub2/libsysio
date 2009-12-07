@@ -9,7 +9,7 @@
  *    terms of the GNU Lesser General Public License
  *    (see cit/LGPL or http://www.gnu.org/licenses/lgpl.html)
  *
- *    Cplant(TM) Copyright 1998-2006 Sandia Corporation. 
+ *    Cplant(TM) Copyright 1998-2009 Sandia Corporation. 
  *    Under the terms of Contract DE-AC04-94AL85000, there is a non-exclusive
  *    license for use of this work by or on behalf of the US Government.
  *    Export of this program may require a license from the United States
@@ -36,7 +36,7 @@
  * Lee Ward
  * Sandia National Laboratories, New Mexico
  * P.O. Box 5800
- * Albuquerque, NM 87185-1110
+ * Albuquerque, NM 87185-1319
  *
  * lee@sandia.gov
  */
@@ -179,8 +179,8 @@ typedef enum {
 	SYSIO_TTAG(dup2),
 	SYSIO_TTAG(dup),
 	SYSIO_TTAG(vfcntl),
-	SYSIO_TTAG(fsync),
-	SYSIO_TTAG(fdatasync),
+	SYSIO_TTAG(ifsync),
+	SYSIO_TTAG(ifdatasync),
 	SYSIO_TTAG(getdirentries),
 #ifdef _LARGEFILE64_SOURCE
 	SYSIO_TTAG(getdirentries64),

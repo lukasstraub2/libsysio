@@ -83,7 +83,7 @@ _sysio_stddev_init()
 	stddev_operations.inop_read = stddev_read;
 	stddev_operations.inop_write = stddev_write;
 	stddev_operations.inop_iodone = stddev_iodone;
-	stddev_operations.inop_datasync = stddev_datasync;
+	stddev_operations.inop_old_datasync = stddev_datasync;
 	stddev_operations.inop_ioctl = stddev_ioctl;
 
 	mjr =

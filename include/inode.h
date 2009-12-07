@@ -117,8 +117,10 @@ struct inode_ops {
 		(*inop_pos)(struct pnode *pno, _SYSIO_OFF_T off);
 	int	(*inop_iodone)(struct ioctx *ioctx);
 	int	(*inop_fcntl)(struct pnode *pno, int cmd, va_list ap, int *rtn);
-	int	(*inop_sync)(struct pnode *pno);
-	int	(*inop_datasync)(struct pnode *pno);
+	int	(*inop_isync)(struct ioctx *ioctx);
+	int	(*inop_old_sync)(struct pnode *pno);
+	int	(*inop_idatasync)(struct ioctx *ioctx);
+	int	(*inop_old_datasync)(struct pnode *pno);
 	int	(*inop_ioctl)(struct pnode *pno,
 			      unsigned long int request,
 			      va_list ap);
@@ -748,8 +750,7 @@ struct ioctx {
 	LIST_ENTRY(ioctx) ioctx_link;			/* AIO list link */
 	unsigned
 		ioctx_fast:1,				/* from stack space */
-		ioctx_done:1,				/* transfer complete */
-		ioctx_write:1;				/* op is a write */
+		ioctx_done:1;				/* transfer complete */
 	struct pnode *ioctx_pno;			/* p-node */
 	const struct iovec *ioctx_iov;			/* scatter/gather vec */
 	size_t	ioctx_iovlen;				/* iovec length */
@@ -757,6 +758,7 @@ struct ioctx {
 	size_t	ioctx_xtvlen;				/* xtv length */
 	ssize_t	ioctx_cc;				/* rtn char count */
 	int	ioctx_errno;				/* error number */
+	void	*ioctx_args;				/* op args */
 	TAILQ_HEAD(, ioctx_callback) ioctx_cbq;		/* callback queue */
 	void	*ioctx_private;				/* driver data */
 };
@@ -764,11 +766,10 @@ struct ioctx {
 /*
  * Init IO context record.
  */
-#define IOCTX_INIT(ioctx, fast, wr, pno, iov, iovlen, xtv, xtvlen) \
+#define IOCTX_INIT(ioctx, fast, pno, iov, iovlen, xtv, xtvlen, args) \
 	do { \
 		(ioctx)->ioctx_fast = (fast); \
 		(ioctx)->ioctx_done = 0; \
-		(ioctx)->ioctx_write = (wr) ? 1 : 0; \
 		(ioctx)->ioctx_pno = (pno); \
 		(ioctx)->ioctx_iov = (iov); \
 		(ioctx)->ioctx_iovlen = (iovlen); \
@@ -776,6 +777,7 @@ struct ioctx {
 		(ioctx)->ioctx_xtvlen = (xtvlen); \
 		(ioctx)->ioctx_cc = 0; \
 		(ioctx)->ioctx_errno = 0; \
+		(ioctx)->ioctx_args = (args); \
 		TAILQ_INIT(&(ioctx)->ioctx_cbq); \
 		(ioctx)->ioctx_private = NULL; \
 	} while (0)
@@ -854,6 +856,7 @@ extern int _sysio_p_iiox(int (*f)(struct ioctx *),
 			 void (*release_xtv)(struct ioctx *, void *),
 			 void (*completio)(struct ioctx *, void *),
 			 void *data,
+			 void *args,
 			 struct ioctx **ioctxp);
 extern void _sysio_do_noop(void);
 extern void _sysio_do_illop(void);
@@ -879,11 +882,11 @@ extern int _sysio_p_chdir(struct pnode *pno);
 extern int _sysio_ioctx_init(void);
 extern void _sysio_ioctx_enter(struct ioctx *ioctx);
 extern struct ioctx *_sysio_ioctx_new(struct pnode *pno,
-				      int wr,
 				      const struct iovec *iov,
 				      size_t iovlen,
 				      const struct intnl_xtvec *xtv,
-				      size_t xtvlen);
+				      size_t xtvlen,
+				      void *args);
 extern int _sysio_ioctx_cb(struct ioctx *ioctx,
 			   void (*f)(struct ioctx *, void *),
 			   void *data);
