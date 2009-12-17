@@ -174,10 +174,10 @@ _p_getdirentries(struct pnode *pno,
 
 static ssize_t
 getdirentries_common(int fd,
-	       char *buf,
-	       size_t nbytes,
-	       _SYSIO_OFF_T * __restrict basep,
-	       filldir_t fill)
+		     char *buf,
+		     size_t nbytes,
+		     _SYSIO_OFF_T * __restrict basep,
+		     filldir_t fill)
 {
 	struct file *fil;
 	ssize_t	cc;
@@ -255,10 +255,26 @@ static ssize_t
 PREPEND(_, SYSIO_INTERFACE_NAME(getdirentries64))(int fd,
 						  char *buf,
 						  size_t nbytes,
-						  off_t * __restrict basep)
+						  off64_t * __restrict basep)
 {
+	_SYSIO_OFF_T ibase;
+	ssize_t	cc;
 
-	return getdirentries_common(fd, buf, nbytes, basep, (filldir_t )filldir64);
+	ibase = *basep;
+	if (ibase != *basep) {
+		errno = EINVAL;
+		return -1;
+	}
+
+	cc =
+	    getdirentries_common(fd,
+				 buf,
+				 nbytes,
+				 &ibase,
+				 (filldir_t )filldir64);
+	if (cc >= 0)
+		*basep = ibase;
+	return cc;
 }
 
 #undef getdirentries64

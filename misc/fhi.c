@@ -1031,8 +1031,9 @@ ssize_t
 SYSIO_INTERFACE_NAME(fhi_getdirentries64)(struct file_handle_info *fhi,
 					  char *buf,
 					  size_t nbytes,
-					  off_t * __restrict basep)
+					  off64_t * __restrict basep)
 {
+	_SYSIO_OFF_T ibase;
 	struct pnode *pno;
 	int	err;
 	ssize_t	cc;
@@ -1045,6 +1046,11 @@ SYSIO_INTERFACE_NAME(fhi_getdirentries64)(struct file_handle_info *fhi,
 			      basep);
 
 	do {
+		ibase = *basep;
+		if (ibase != *basep) {
+			cc =- EINVAL;
+			break;
+		}
 		err = find_alias(fhi, &pno);
 		if (err) {
 			cc = -ESTALE;
@@ -1054,10 +1060,13 @@ SYSIO_INTERFACE_NAME(fhi_getdirentries64)(struct file_handle_info *fhi,
 		cc = _sysio_open(pno, O_RDONLY, 0);
 		if (cc)
 			break;
-		cc = _sysio_p_filldirentries(pno, buf, nbytes, basep);
+		cc = _sysio_p_filldirentries(pno, buf, nbytes, &ibase);
 		if (PNOP_CLOSE(pno) != 0)
 			abort();
 		P_PUT(pno);
+		if (cc < 0)
+			break;
+		*basep = ibase;
 	} while (0);
 
 	SYSIO_INTERFACE_RETURN(cc,
