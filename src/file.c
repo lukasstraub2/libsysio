@@ -114,9 +114,10 @@ _sysio_fgone(struct file *fil)
 					     PATH_SEPARATOR,
 					     &path) != 0)
 				path = error_path;
-			_sysio_cprintf("[lu]\"%s\" pnode won't close (%d)\n",
+			_sysio_cprintf("[%lu]\"%s\" pnode won't close (%d)\n",
 				       fil->f_pno->p_mount->mnt_fs->fs_id,
-				       path);
+				       path,
+				       err);
 			if (path != error_path)
 				free(path);
 			break;
