@@ -12,7 +12,7 @@ else
 FHI_PROG=
 endif
 
-noinst_PROGRAMS = test_copy test_stats test_path test_list \
+noinst_PROGRAMS = test_copy test_acopy test_stats test_path test_list \
 	test_getcwd test_link test_unlink test_symlink \
 	test_rename test_regions test_stddir test_fcntl_lock test_mknod \
 	test_mkdir test_chown $(STATVFS_PROG) $(FHI_PROG)
@@ -50,6 +50,10 @@ LIBS=$(LIBBUILD_DIR)/libsysio.a
 test_copy_SOURCES=test_copy.c $(CMNSRC)
 test_copy_CFLAGS=$(CFL)
 test_copy_DEPENDENCIES=$(LIBS)
+
+test_acopy_SOURCES=test_acopy.c $(CMNSRC)
+test_acopy_CFLAGS=$(CFL)
+test_acopy_DEPENDENCIES=$(LIBS)
 
 test_stats_SOURCES=test_stats.c $(CMNSRC)
 test_stats_CFLAGS=$(CFL)
